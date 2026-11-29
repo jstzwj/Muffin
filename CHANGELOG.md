@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.17] - 2026-11-29
+
 ### Fixed
 
 - Keep plain Tab in the source editor instead of moving focus away, and preserve selected text when inserting a source-mode hyperlink.
@@ -894,7 +896,8 @@ An internal-architecture release. No user-visible behavior changes — every edi
 - **List indentation** - Fixed list item indent/outdent logic
 - **Cross-platform build** - Added `libxcb-util-dev` dependency for Linux CI and offscreen rendering environment for macOS tests
 
-[Unreleased]: https://github.com/jstzwj/Muffin/compare/v0.7.4...HEAD
+[Unreleased]: https://github.com/jstzwj/Muffin/compare/v0.7.17...HEAD
+[0.7.17]: https://github.com/jstzwj/Muffin/compare/v0.7.16...v0.7.17
 [0.7.4]: https://github.com/jstzwj/Muffin/releases/tag/v0.7.4
 [0.7.3]: https://github.com/jstzwj/Muffin/releases/tag/v0.7.3
 [0.7.2]: https://github.com/jstzwj/Muffin/releases/tag/v0.7.2
