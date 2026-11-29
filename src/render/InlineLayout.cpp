@@ -41,7 +41,10 @@ QPair<qreal, qreal> InlineLayout::intrinsicWidths() const {
   if (!textLayout_)
     return {};
   const auto intrinsic = intrinsicTextWidths(*textLayout_, wrapMode_ == QTextOption::NoWrap, anywhereMinimum_);
-  return {intrinsic.minContent, intrinsic.maxContent};
+  // The indent takes room on the first line, whose box cannot be narrower than
+  // its widest item; a hanging indent leaves that line alone.
+  const qreal indent = textIndent_.hanging ? 0 : textIndent_.amount;
+  return {intrinsic.minContent + indent, intrinsic.maxContent + indent};
 }
 namespace {
 Q_LOGGING_CATEGORY(inlineBuildPerf, "muffin.perf.detail", QtWarningMsg)
@@ -206,6 +209,7 @@ void InlineLayout::build(const QVector<InlineNode>& inlines, QString sourceText,
   lineHeightMultiplier_ = options.lineHeightMultiplier;
   zoomScale_ = theme.zoomPercent() / 100.0;
   textShadow_ = options.textShadow;
+  textIndent_ = options.textIndent;
   alignment_ = options.alignment;
   wrapMode_ = options.wrapMode;
   anywhereMinimum_ = options.anywhereMinimum;
@@ -387,6 +391,13 @@ qreal InlineLayout::lastLineBaselineY() const {
     return 0;
   const auto line = textLayout_->lineAt(textLayout_->lineCount() - 1);
   return line.y() + line.ascent();
+}
+
+qreal InlineLayout::firstLineX() const {
+  if (!textLayout_ || textLayout_->lineCount() == 0)
+    return 0;
+  const auto line = textLayout_->lineAt(0);
+  return line.isValid() ? line.x() : 0;
 }
 
 void InlineLayout::paint(QPainter& painter, QPointF origin, qreal hoverPhase, qreal focusPhase,
@@ -2208,6 +2219,7 @@ void InlineLayout::buildTextLayout(const RenderTheme& theme, qreal width, const 
   const qreal lineWidth = qMax<qreal>(1.0, width);
   qreal height = 0.0;
   qreal maxWidth = 0.0;
+  const QString& layoutText = textLayout_->text();
   diag::ScopedPerfProbe wrapPerf("inline.wrapAndMetrics", inlineBuildPerf());
   textLayout_->beginLayout();
   while (true) {
@@ -2215,10 +2227,15 @@ void InlineLayout::buildTextLayout(const RenderTheme& theme, qreal width, const 
     if (!line.isValid()) {
       break;
     }
-    line.setLineWidth(lineWidth);
+    const int lineStart = line.textStart();
+    const bool afterForcedBreak = lineStart > 0 && layoutText.at(lineStart - 1) == QChar::LineSeparator;
+    // CSS `text-indent`: an indented line is narrower by the offset and starts
+    // there, so where it ends, how it aligns and where it wraps follow from the
+    // narrower line, as they do in a browser.
+    const qreal indent = textIndent_.offset(static_cast<int>(lineBoxes_.size()), afterForcedBreak);
+    line.setLineWidth(qMax<qreal>(1.0, lineWidth - indent));
     InlineLineBox lineBox(
         baseFont, lineHeightMultiplier_ > 0 ? cssLineHeightPx(baseFont.pointSizeF(), lineHeightMultiplier_) : 0);
-    const int lineStart = line.textStart();
     const int lineEnd = lineStart + line.textLength();
     while (firstRun < lineRuns.size() && lineRuns[firstRun].end <= lineStart)
       ++firstRun;
@@ -2281,7 +2298,7 @@ void InlineLayout::buildTextLayout(const RenderTheme& theme, qreal width, const 
           blockAtom->height + blockAtom->box.usedBox.margin.top() + blockAtom->box.usedBox.margin.bottom();
       line.setPosition({0, height});
     } else {
-      allocatedHeight = lineBox.placeLine(line, height);
+      allocatedHeight = lineBox.placeLine(line, height, indent);
     }
     lineBoxes_.push_back(QRectF(0, height, lineWidth, allocatedHeight));
     for (auto& atom : htmlAtoms_) {
@@ -2319,7 +2336,7 @@ void InlineLayout::buildTextLayout(const RenderTheme& theme, qreal width, const 
       }
     }
     height += allocatedHeight;
-    maxWidth = qMax(maxWidth, line.naturalTextWidth());
+    maxWidth = qMax(maxWidth, line.naturalTextWidth() + qMax<qreal>(0, indent));
   }
   textLayout_->endLayout();
 
@@ -2747,7 +2764,9 @@ InlineLayout::TextLayoutPointHit InlineLayout::textLayoutHitForPoint(QPointF loc
     const qreal x = localPos.x();
     const auto caretX = [&](int offset) { return line.cursorToX(offset); };
     const auto valid = [&](int offset) { return textLayout_->isValidCursorPosition(offset); };
-    int caret = qBound(lineStart, line.xToCursor(x - line.x()), lineEnd);
+    // xToCursor takes the click in the layout's coordinates and allows for the
+    // line's own position itself; an indented first line does not start at 0.
+    int caret = qBound(lineStart, line.xToCursor(x), lineEnd);
     qreal best = qAbs(x - caretX(caret));
     const auto consider = [&](int candidate) {
       if (candidate < lineStart || candidate > lineEnd || !valid(candidate))

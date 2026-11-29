@@ -407,6 +407,31 @@ the retained HTML text layouts. Entering the group reveals editable source using
 the existing projection policy. This does not add orthogonal writing modes,
 arbitrary `vertical-align` values or browser-complete inline formatting.
 
+### First line indentation
+
+`text-indent` is an inherited text property of every block that flows inline
+content: paragraphs, headings, list items, table cells and HTML text. An
+indented line starts at that distance from the inline-start edge of the content
+box and gives up the same amount of width, so its end edge, its alignment and
+its wrap position are those of the narrower line. The first line is indented,
+`hanging` moves the indent to every line after it, and `each-line` also indents
+the first line after a forced break.
+
+The length is computed on the element that declares it and inherits as such
+(`2em` keeps the size of that element's font); a percentage stays open until the
+containing block is known. The value grammar is one length or percentage plus
+either keyword in any order, validated by the shared cascade and by
+`@supports`. A negative length is refused: Qt keeps the caret of a wrapped line
+inside `[0, right edge]`, so an outdented line would paint where its caret could
+not follow. The declaration is dropped like any value the engine cannot draw, and
+the audit reports it; `hanging` with a positive length is the hanging indent.
+
+Carets, hit testing, selection, decorations and replaced content read the line
+through the same layout, so nothing resolves the indent twice.
+`MuffinTextIndentConformanceTest` compares the caret of every word with the
+geometry Chromium produced for the same CSS and font
+(`scripts/probe_text_indent_css.mjs`).
+
 Selected WPT sources are pinned with their revision, checksums and license under
 `tests/fixtures/theme/wpt`. Adaptations document their scope; the ordinary native
 tests consume committed Chromium geometry without a network or browser dependency.

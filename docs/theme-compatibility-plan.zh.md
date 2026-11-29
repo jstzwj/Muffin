@@ -967,3 +967,18 @@ cmark 产品算法与第三方源码未修改；独立手动诊断目标编译�
 同 EXE/不同 Core DLL，1/10/30 MiB、1 GiB、有效标记和候选密集样例，三轮正反交错共 **36 份**。AST/源码坐标/共享文本指纹、节点统计、完整标记偏移摘要和文本索引汇总一致。1 GiB 收集中位数 **20,116.15→353.16ms（下降98.24%）**；4,000 个有效标记 **4.87→3.87ms**，候选密集 **51.63→50.80ms**。完整解析约 **24.8→24.9 秒**、文本索引约 **6.94→7.41 秒**，未声称其他阶段统一改善；采样峰值私有提交均约 **11.89 GiB**。
 
 Release 构建、定向 **4/4（1.44 秒）**及全量 **341/341（455.49 秒）**通过，dist 已刷新并核对三个产物摘要。详见[实现与正式测量](benchmarks/pending-marker-prefilter-2026-10-18.md)及[完整汇总](benchmarks/pending-marker-prefilter-2026-10-18.json)。初次正向工具样例无有效标记，已保留并排除，修正为 LF 与编辑降级模型后重跑全部矩阵。本轮不是前台 GUI 首屏/滚动延迟复测。
+
+## `text-indent` 与 Typora 块语义（2026-11-29）
+
+issue #33：主题里的 `#write > p.md-p { text-indent: 2em }` 不生效。原因是两个互相独立的缺口：引擎没有实现 `text-indent`，声明被解析并留在计算样式里，却不在继承属性表中，也没有任何消费者；宿主结构没有给出 Typora 的段落语义，`p.md-p`、`p.md-end-block`、`p[mdtype="paragraph"]`、`li.md-list-item`、`ul.ul-list`/`ol.ol-list` 和图片的 `span.md-image` 包裹层都不存在，这些选择器连正文段落也匹配不到。离线审计此前把 `text-indent` 归为“尚无完整校验”，提示不了这个问题。
+
+`text-indent` 现在是继承的文本属性。级联校验它的语法：一个长度或百分比，加可选的 `hanging` 和 `each-line`，顺序任意、各出现一次。长度在声明它的元素的字号上冻结后写回，所以 `2em` 继承的是换算后的长度，百分比留给包含块；`@supports` 和审计共用这一校验。排版时，被缩进的行从起始边让出同样的宽度并移动原点，行尾、对齐和换行位置都由变窄的行决定，与浏览器一致。`hanging` 把缩进移到首行以外的行，`each-line` 让强制换行后的行也算首行。光标、命中、选区、装饰和行内替换内容读取的是同一份行几何，没有第二次换算。段落、标题、列表项、表格单元格和 HTML 文本走同一条路径。
+
+明确的边界：
+
+- 负值被拒绝，级联因此丢弃该声明并保留前一条有效声明，审计报告为不支持的值。Qt 在换行模式下把光标 x 夹在 `[0, 行右边缘]`，放在负 x 位置的行画得出来，光标和命中却会被夹到 0；要正确支持，需要给 Markdown 路径的三处文字原语和 HTML 文本的多个消费者做原点平移。悬挂缩进用 `hanging` 配正值表达。
+- 原生引擎中的从右向左段落靠左排，Qt 不自动右对齐。缩进规则与其他段落相同，不按浏览器 `dir=auto` 的几何对账，只比较有无缩进时各行起点的差。
+
+Typora 块语义进入共享样式树契约，原型与真实节点同源：每个块带 `mdtype`；段落是 `p.md-end-block.md-p`，标题带 `md-end-block` 和 `md-heading`，列表是 `ul.ul-list` 或 `ol.ol-list`，列表项带 `md-list-item`；代码围栏、数学块和表格行带 `md-end-block`。图片是 `span.md-image[md-inline=imgtag] > img`，所以 `#write p > .md-image:only-child`、`p:has(.md-image)` 的命中与 Typora 相同，`p > img` 不再命中。行内元素创建时把类登记进祖先的 `:has()` 索引，此前只有标签。
+
+验证：`scripts/probe_text_indent_css.mjs` 用 Chromium 156 为 22 个场景生成 `tests/fixtures/theme/text-indent-browser.json`，固定字体，300 px 宽。`MuffinTextIndentConformanceTest` 逐词比较光标 x（1 px 内）、行号、点击回环、块高、选区范围和图片起点，覆盖 `em`、百分比、`calc()`、`hanging`、`each-line` 与硬换行、居中、右对齐、两端对齐、继承与 `initial`、列表项、引用、标题，以及图片开头、独占和超宽的段落；另含级联、宿主语义和 issue 里两种写法的原样回归。

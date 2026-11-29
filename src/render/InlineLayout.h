@@ -2,6 +2,7 @@
 #include "render/LayoutBox.h"
 #include "render/InlineDisplayMap.h"
 #include "render/InlineComposition.h"
+#include "render/InlineFormatting.h"
 #include "render/InlineTextFormats.h"
 #include "render/TextShadowPainter.h"
 
@@ -79,6 +80,8 @@ public:
     TextTransform textTransform = TextTransform::None;
     // CSS `text-shadow` on the element; present=false ⇒ none.
     TextShadow textShadow;
+    // CSS `text-indent` of the block, resolved against its containing block.
+    TextIndentLines textIndent;
     // Render a single '\n' soft break as a line break instead of joining it
     // into the paragraph (CommonMark). Defaults off so standalone/test layouts stay CommonMark.
     bool breakOnSingleNewline = false;
@@ -122,6 +125,9 @@ public:
   // apart under a large theme line-height.
   qreal firstLineBaselineY() const;
   qreal lastLineBaselineY() const;
+  // Inline-start edge of the first line, where its first caret and any text
+  // typed there begin. Differs from 0 under CSS `text-indent`.
+  qreal firstLineX() const;
   // Paint the laid-out text + atoms at `origin`. When a hover and/or focus colour
   // was supplied at build and the corresponding phase > 0, the heading's OWN text
   // runs are recoloured toward a blended target (focus applied first, then hover)
@@ -338,6 +344,7 @@ private:
   QTextOption::WrapMode wrapMode_ = QTextOption::WrapAtWordBoundaryOrAnywhere;
   bool anywhereMinimum_ = false;
   TextShadow textShadow_; // present=false ⇒ no shadow
+  TextIndentLines textIndent_;
   std::shared_ptr<const LayoutBox> codeStyle_;
   QVector<LayoutBox> inlineBoxes_;
   QVector<QRectF> lineBoxes_;

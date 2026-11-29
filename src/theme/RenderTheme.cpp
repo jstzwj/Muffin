@@ -627,6 +627,11 @@ TextShadow RenderTheme::textShadowForElement(const QString& key, const MarkdownN
   return TextShadow{};
 }
 
+TextIndent RenderTheme::textIndentForElement(const QString& key, const MarkdownNode* node) const {
+  const auto* style = node ? elementStyleForNode(*node, key) : elementStyle(key);
+  return style ? style->text.textIndent : TextIndent{};
+}
+
 QFont RenderTheme::fontForStyle(const ThemeElementStyle& style, QFont font) const {
   diag::ScopedPerfProbe perf("theme.fontForStyle", themeDetailPerf());
   const QString cacheKey = QString::number(style.fingerprint) + QLatin1Char('/') + font.key() + QLatin1Char('/') +

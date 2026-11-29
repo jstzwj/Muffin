@@ -1,0 +1,2341 @@
+{
+  "browser": "156.0.8078.4",
+  "viewport": {
+    "width": 300,
+    "height": 1600
+  },
+  "font": {
+    "family": "MuffinFixtureSans",
+    "files": {
+      "github/open-sans-v17-latin-ext_latin-regular.woff2": "537d46273fe124bbced2f098f26222fa3155741e9d76f906c3c39e7fa09bf6a8",
+      "github/open-sans-v17-latin-ext_latin-italic.woff2": "8ddc89881ca5f355826d20b2229266c56a2c8d7be69ff9533b1891b55dc15825",
+      "github/open-sans-v17-latin-ext_latin-700.woff2": "59a3166f7bacce6a65bf901ad20f141b619bca39a1318ea5efbdaa587b48a800",
+      "github/open-sans-v17-latin-ext_latin-700italic.woff2": "a250cc9c90a94d628301cbeaca7d8aa6276cda73c8a32af07d3ede513447931a"
+    }
+  },
+  "cases": [
+    {
+      "id": "none",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 0,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 45.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 83.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 143.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 185.125,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 243.265625,
+            "line": 0
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 27.671875,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 70.828125,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 103.234375,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 153.203125,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 213.6875,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 242.546875,
+            "line": 1
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 266.34375,
+            "line": 1
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 66.375,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 84.390625,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 0,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "first-2em",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:2em}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 32,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 77.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 115.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 175.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 217.125,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 35.15625,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 62.84375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 105.984375,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 138.40625,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 188.359375,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 248.859375,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 277.71875,
+            "line": 1
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 16.578125,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 82.96875,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 100.96875,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 32,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "first-40px",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:40px}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 40,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 85.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 123.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 183.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 225.125,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 35.15625,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 62.84375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 105.984375,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 138.40625,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 188.359375,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 248.859375,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 277.71875,
+            "line": 1
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 16.578125,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 82.96875,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 100.96875,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 40,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "percent",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:10%}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 30,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 75.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 113.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 173.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 215.125,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 35.15625,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 62.84375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 105.984375,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 138.40625,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 188.359375,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 248.859375,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 277.71875,
+            "line": 1
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 16.578125,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 82.96875,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 100.96875,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 30,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "calc",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:calc(1em + 12px)}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 28,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 73.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 111.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 171.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 213.125,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 35.15625,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 62.84375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 105.984375,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 138.40625,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 188.359375,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 248.859375,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 277.71875,
+            "line": 1
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 16.578125,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 82.96875,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 100.96875,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 28,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "hanging",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:40px hanging}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 0,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 45.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 83.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 143.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 185.125,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 243.265625,
+            "line": 0
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 40,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 67.671875,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 110.828125,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 143.234375,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 193.203125,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 253.6875,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 40,
+            "line": 2
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 63.796875,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 80.375,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 146.765625,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 164.765625,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 0,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "center",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:40px;text-align:center}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 50.4375,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 96.0625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 133.546875,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 194.03125,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 235.5625,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 1.3125,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 36.46875,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 64.15625,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 107.296875,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 139.71875,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 189.671875,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 250.171875,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 279.03125,
+            "line": 1
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 86.5,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 103.078125,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 169.46875,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 187.46875,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 50.4375,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "right",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:40px;text-align:right}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 60.875,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 106.5,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 143.984375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 204.46875,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 246,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 2.640625,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 37.796875,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 65.484375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 108.625,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 141.046875,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 191,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 251.5,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 280.359375,
+            "line": 1
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 173,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 189.578125,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 255.96875,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 273.96875,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 60.875,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "justify",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:40px;text-align:justify}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 40,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 90.84375,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 133.546875,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 199.25,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 246,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 35.53125,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 63.59375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 107.109375,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 139.90625,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 190.25,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 251.109375,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 280.359375,
+            "line": 1
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 16.578125,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 82.96875,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 100.96875,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 40,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "inherited-2em",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}#write{text-indent:2em}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p><h2>Heading sample</h2>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho\n\n## Heading sample",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 32,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 77.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 115.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 175.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 217.125,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 35.15625,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 62.84375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 105.984375,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 138.40625,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 188.359375,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 248.859375,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 277.71875,
+            "line": 1
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 16.578125,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 82.96875,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 100.96875,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 32,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "inherited-larger-font",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}#write{font-size:20px;text-indent:2em}p{font-size:40px}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 140,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 40,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 154.0625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 151.203125,
+            "line": 1
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 145.359375,
+            "line": 2
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 233.28125,
+            "line": 2
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 0,
+            "line": 3
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 107.859375,
+            "line": 3
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 0,
+            "line": 4
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 124.890625,
+            "line": 4
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 0,
+            "line": 5
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 72.140625,
+            "line": 5
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 131.640625,
+            "line": 5
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 0,
+            "line": 6
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 165.953125,
+            "line": 6
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 210.96875,
+            "line": 6
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 40,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "explicit-initial",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}#write{text-indent:40px}p{text-indent:initial}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 0,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 45.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 83.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 143.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 185.125,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 243.265625,
+            "line": 0
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 27.671875,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 70.828125,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 103.234375,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 153.203125,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 213.6875,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 242.546875,
+            "line": 1
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 266.34375,
+            "line": 1
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 66.375,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 84.390625,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 0,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "hard-break",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:40px}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta<br>epsilon zeta eta theta iota kappa</p>",
+      "markdown": "alpha beta gamma delta  \nepsilon zeta eta theta iota kappa",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 40,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 40,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 85.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 123.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 183.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 22,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "zeta",
+            "offset": 30,
+            "x": 58.140625,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 35,
+            "x": 93.3125,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 39,
+            "x": 120.984375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 45,
+            "x": 164.140625,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 50,
+            "x": 196.546875,
+            "line": 1
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 40,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "each-line",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:40px each-line}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta<br>epsilon zeta eta theta iota kappa</p>",
+      "markdown": "alpha beta gamma delta  \nepsilon zeta eta theta iota kappa",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 40,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 40,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 85.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 123.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 183.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 22,
+            "x": 40,
+            "line": 1
+          },
+          {
+            "t": "zeta",
+            "offset": 30,
+            "x": 98.140625,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 35,
+            "x": 133.3125,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 39,
+            "x": 160.984375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 45,
+            "x": 204.140625,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 50,
+            "x": 236.546875,
+            "line": 1
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 40,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "hanging-each-line",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:40px hanging each-line}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p>alpha beta gamma delta<br>epsilon zeta eta theta iota kappa</p>",
+      "markdown": "alpha beta gamma delta  \nepsilon zeta eta theta iota kappa",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 40,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 0,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 45.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 83.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 143.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 22,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "zeta",
+            "offset": 30,
+            "x": 58.140625,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 35,
+            "x": 93.3125,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 39,
+            "x": 120.984375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 45,
+            "x": 164.140625,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 50,
+            "x": 196.546875,
+            "line": 1
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 0,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "list-item",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}ul{padding-left:60px}li{list-style:none;text-indent:40px}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<ul><li>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</li></ul>",
+      "markdown": "- alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "li",
+      "expected": {
+        "width": 240,
+        "height": 80,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 40,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 85.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 123.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 183.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 58.140625,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 93.3125,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 120.984375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 164.140625,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 49.953125,
+            "line": 2
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 110.453125,
+            "line": 2
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 139.3125,
+            "line": 2
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 163.109375,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 0,
+            "line": 3
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 66.375,
+            "line": 3
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 84.390625,
+            "line": 3
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 40,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "list-item-inherited",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}ul{padding-left:60px;text-indent:40px}li{list-style:none}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<ul><li>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</li></ul>",
+      "markdown": "- alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "li",
+      "expected": {
+        "width": 240,
+        "height": 80,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 40,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 85.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 123.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 183.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 58.140625,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 93.3125,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 120.984375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 164.140625,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 49.953125,
+            "line": 2
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 110.453125,
+            "line": 2
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 139.3125,
+            "line": 2
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 163.109375,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 0,
+            "line": 3
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 66.375,
+            "line": 3
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 84.390625,
+            "line": 3
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 40,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "quote",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}blockquote{text-indent:40px}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<blockquote><p>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p></blockquote>",
+      "markdown": "> alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "blockquote p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 40,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 85.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 123.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 183.59375,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 225.125,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 35.15625,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 62.84375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 105.984375,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 138.40625,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 188.359375,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 248.859375,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 277.71875,
+            "line": 1
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 16.578125,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 82.96875,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 100.96875,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 40,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "heading",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}h2{text-indent:40px}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<h2>alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</h2>",
+      "markdown": "## alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "h2",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 40,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 89,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 129.34375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 193.296875,
+            "line": 0
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 238.515625,
+            "line": 0
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 38.015625,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 68.234375,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 115.921875,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 151.46875,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 205.125,
+            "line": 1
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 269.453125,
+            "line": 1
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 25.1875,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 43.46875,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 114.046875,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 133.203125,
+            "line": 2
+          }
+        ],
+        "images": [],
+        "caret0": {
+          "x": 40,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "image-first",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:40px}img{width:120px;height:10px}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\">alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho</p>",
+      "markdown": "![i](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==)alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 60,
+        "words": [
+          {
+            "t": "alpha",
+            "offset": 0,
+            "x": 160,
+            "line": 0
+          },
+          {
+            "t": "beta",
+            "offset": 6,
+            "x": 205.625,
+            "line": 0
+          },
+          {
+            "t": "gamma",
+            "offset": 11,
+            "x": 243.109375,
+            "line": 0
+          },
+          {
+            "t": "delta",
+            "offset": 17,
+            "x": 0,
+            "line": 1
+          },
+          {
+            "t": "epsilon",
+            "offset": 23,
+            "x": 41.53125,
+            "line": 1
+          },
+          {
+            "t": "zeta",
+            "offset": 31,
+            "x": 99.671875,
+            "line": 1
+          },
+          {
+            "t": "eta",
+            "offset": 36,
+            "x": 134.84375,
+            "line": 1
+          },
+          {
+            "t": "theta",
+            "offset": 40,
+            "x": 162.515625,
+            "line": 1
+          },
+          {
+            "t": "iota",
+            "offset": 46,
+            "x": 205.671875,
+            "line": 1
+          },
+          {
+            "t": "kappa",
+            "offset": 51,
+            "x": 238.078125,
+            "line": 1
+          },
+          {
+            "t": "lambda",
+            "offset": 57,
+            "x": 0,
+            "line": 2
+          },
+          {
+            "t": "mu",
+            "offset": 64,
+            "x": 60.484375,
+            "line": 2
+          },
+          {
+            "t": "nu",
+            "offset": 67,
+            "x": 89.34375,
+            "line": 2
+          },
+          {
+            "t": "xi",
+            "offset": 70,
+            "x": 113.140625,
+            "line": 2
+          },
+          {
+            "t": "omicron",
+            "offset": 73,
+            "x": 129.734375,
+            "line": 2
+          },
+          {
+            "t": "pi",
+            "offset": 81,
+            "x": 196.109375,
+            "line": 2
+          },
+          {
+            "t": "rho",
+            "offset": 84,
+            "x": 214.125,
+            "line": 2
+          }
+        ],
+        "images": [
+          {
+            "left": 40,
+            "top": 6,
+            "width": 120,
+            "height": 10
+          }
+        ],
+        "caret0": {
+          "x": 160,
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": "image-only",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:40px}img{width:120px;height:10px}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\"></p>",
+      "markdown": "![i](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==)",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 20,
+        "words": [],
+        "images": [
+          {
+            "left": 40,
+            "top": 6,
+            "width": 120,
+            "height": 10
+          }
+        ],
+        "caret0": null
+      }
+    },
+    {
+      "id": "image-wide",
+      "css": "#write{padding:0;margin:0;max-width:none;width:300px}p,h2,li{margin:0;font-size:16px;line-height:20px}blockquote,ul{margin:0;padding:0}p{text-indent:40px}img{width:300px;height:10px}#write,#write *{font-family:MuffinFixtureSans!important}",
+      "html": "<p><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==\"></p>",
+      "markdown": "![i](data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==)",
+      "target": "p",
+      "expected": {
+        "width": 300,
+        "height": 20,
+        "words": [],
+        "images": [
+          {
+            "left": 40,
+            "top": 6,
+            "width": 300,
+            "height": 10
+          }
+        ],
+        "caret0": null
+      }
+    }
+  ]
+}

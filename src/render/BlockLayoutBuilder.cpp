@@ -2,6 +2,7 @@
 #include "theme/MarkdownFlow.h"
 #include "render/BlockLayoutRules.h"
 #include "render/BlockFormattingCache.h"
+#include "render/InlineFormatting.h"
 #include "theme/NodeCssElement.h"
 #include "render/LayoutBox.h"
 #include "render/CollapsedTableBorders.h"
@@ -579,6 +580,8 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildParagraphLike(const Markdo
   options.alignment = theme.textAlignmentForElement(elementKey, &node);
   options.textTransform = static_cast<TextTransform>(theme.textTransformForElement(elementKey, &node));
   options.textShadow = theme.textShadowForElement(elementKey, &node);
+  options.textIndent =
+      TextIndentLines::of(theme.textIndentForElement(elementKey, &node), containingWidth, theme.zoomPercent() / 100.0);
   {
     diag::ScopedPerfProbe inlinePerf("block.inline", blockBuildDetailPerf());
     BuildAccumTimer t(inlineLayoutNs_, perfEnabled_);
@@ -1216,6 +1219,8 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildListItem(const MarkdownNod
     options.alignment = theme.textAlignmentForElement(elementKey, &node);
     options.textTransform = static_cast<TextTransform>(theme.textTransformForElement(elementKey, &node));
     options.textShadow = theme.textShadowForElement(elementKey, &node);
+    options.textIndent =
+        TextIndentLines::of(theme.textIndentForElement(elementKey, &node), contentWidth, theme.zoomPercent() / 100.0);
     applyPreedit(options);
     inlineLayout->build(source.paragraph ? source.paragraph->inlines() : QVector<InlineNode>(), listSourceText, theme,
                         contentWidth, theme.textFontForElement(elementKey, &node), options);
@@ -1520,6 +1525,8 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildTable(const MarkdownNode& 
       InlineLayout::BuildOptions options;
       options.styleNode = cellNode.get();
       options.lineHeightMultiplier = theme.lineHeightMultiplierForElement(key, cellNode.get());
+      options.textIndent = TextIndentLines::of(theme.textIndentForElement(key, cellNode.get()), columnWidth,
+                                               theme.zoomPercent() / 100.0);
       options.baseTextColor =
           theme.textColorForElement(cell.header ? QStringLiteral("th") : QStringLiteral("td"), cellNode.get());
       options.documentPath = documentPath_;

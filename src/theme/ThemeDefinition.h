@@ -534,6 +534,24 @@ struct TextShadow {
   bool present = false;
 };
 
+// CSS `text-indent`: the offset of a block's first line from its inline-start
+// edge. The length is the one computed on the declaring element and inherits as
+// such, so `2em` keeps the size of the font that declared it while a
+// percentage still waits for the containing block. `hanging` moves every line
+// but the first; `eachLine` also the lines that follow a forced break.
+struct TextIndent {
+  bool operator==(const TextIndent&) const = default;
+  CssLengthPercentage length{CssLengthStatus::Valid, 0, 0, false};
+  bool hanging = false;
+  bool eachLine = false;
+  bool isZero() const {
+    return length.status != CssLengthStatus::Valid || (qFuzzyIsNull(length.px) && qFuzzyIsNull(length.fraction));
+  }
+  qreal used(qreal containingPx) const {
+    return length.status == CssLengthStatus::Valid ? length.used(containingPx) : 0;
+  }
+};
+
 struct ThemeElementTextStyle {
   QString fontFamily;
   qreal fontSizePx = 0.0;
@@ -554,6 +572,7 @@ struct ThemeElementTextStyle {
   // header free of a projection include.
   int textTransform = 0;
   TextShadow textShadow; // CSS `text-shadow` on the element; present=false ⇒ none
+  TextIndent textIndent; // CSS `text-indent` on the element; isZero ⇒ flush
   qreal strokeWidth = 0;
   QColor strokeColor;
 };

@@ -1396,7 +1396,7 @@ void BlockLayout::paintInlineBlock(QPainter& painter, const RenderTheme& theme, 
       painter.save();
       painter.setFont(theme.paragraphFont());
       painter.setPen(theme.mutedTextColor());
-      const QPointF textOrigin = inlineTextOrigin() + QPointF(0, -scrollY);
+      const QPointF textOrigin = inlineTextOrigin() + QPointF(inlineLayout_->firstLineX(), -scrollY);
       // Align with the first text line's baseline (line-height aware) so the
       // placeholder sits where the caret and typed text will, not at the raw
       // block top + ascent.

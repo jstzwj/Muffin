@@ -152,6 +152,7 @@ struct HtmlComputedStyle {
   int fontWeight = QFont::Normal;
   QFont::Style fontStyle = QFont::StyleNormal;
   Qt::Alignment textAlign = Qt::AlignLeft;
+  TextIndent textIndent;
   HtmlTextDecoration textDecoration = HtmlTextDecoration::None;
   QMarginsF margin;
   QMarginsF padding;

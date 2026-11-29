@@ -260,12 +260,18 @@ std::unique_ptr<HtmlTextLayout> HtmlTextMeasurer::buildInlineLayout(const HtmlBo
   qreal height = 0;
   qreal maxWidth = 0;
   size_t firstSpan = 0;
+  TextIndentLines textIndent =
+      TextIndentLines::of(blockBox.style().textIndent, availableWidth, blockBox.style().cssScale);
+  int lineIndex = 0;
   while (true) {
     TextLine line = layout->createLine();
     if (!line.isValid()) {
       break;
     }
-    line.setLineWidth(qMax<qreal>(1.0, availableWidth));
+    const int lineStart = line.textStart();
+    const bool afterForcedBreak = lineStart > 0 && layoutText.at(lineStart - 1) == QChar::LineSeparator;
+    const qreal indent = textIndent.offset(lineIndex++, afterForcedBreak);
+    line.setLineWidth(qMax<qreal>(1.0, availableWidth - indent));
     InlineLineBox lineBox(baseFont, result->lineHeight);
     while (firstSpan < spans.size() && spans[firstSpan].start + spans[firstSpan].length <= line.textStart())
       ++firstSpan;
@@ -278,7 +284,7 @@ std::unique_ptr<HtmlTextLayout> HtmlTextMeasurer::buildInlineLayout(const HtmlBo
       if (atom.start >= line.textStart() && atom.start < line.textStart() + line.textLength()) {
         lineBox.includeAtomic(atom.baseline, atom.size.height(), atom.margin);
       }
-    const qreal lineHeight = lineBox.placeLine(line, height);
+    const qreal lineHeight = lineBox.placeLine(line, height, indent);
     result->lineBoxes.emplace_back(0, height, availableWidth, lineHeight);
     for (auto& atom : result->atoms)
       if (atom.start >= line.textStart() && atom.start < line.textStart() + line.textLength()) {
@@ -288,7 +294,7 @@ std::unique_ptr<HtmlTextLayout> HtmlTextMeasurer::buildInlineLayout(const HtmlBo
             atom.rect.x() + blockBox.style().padding.left() + blockBox.style().borderWidth.left();
         atom.box->geometry().top = atom.rect.y() + blockBox.style().padding.top() + blockBox.style().borderWidth.top();
       }
-    maxWidth = qMax(maxWidth, line.naturalTextWidth());
+    maxWidth = qMax(maxWidth, line.naturalTextWidth() + qMax<qreal>(0, indent));
     height += lineHeight;
   }
   layout->endLayout();

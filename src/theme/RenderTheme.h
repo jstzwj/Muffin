@@ -122,6 +122,8 @@ public:
   int textTransformForElement(const QString& key, const MarkdownNode* node = nullptr) const;
   // CSS `text-shadow` for an element (present=false ⇒ none).
   TextShadow textShadowForElement(const QString& key, const MarkdownNode* node = nullptr) const;
+  // CSS `text-indent` of a block; isZero ⇒ its lines start flush.
+  TextIndent textIndentForElement(const QString& key, const MarkdownNode* node = nullptr) const;
   // Structural-selector support: true when the theme needs the live tree. The
   // builder passes the node into the getters above so structural rules resolve.
   bool hasStructuralRules() const { return hasStructuralRules_; }

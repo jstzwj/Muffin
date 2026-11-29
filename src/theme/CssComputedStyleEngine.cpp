@@ -58,7 +58,8 @@ const QSet<QString>& inheritedProperties() {
                                       QStringLiteral("word-spacing"),    QStringLiteral("text-transform"),
                                       QStringLiteral("list-style-type"), QStringLiteral("list-style-position"),
                                       QStringLiteral("white-space"),     QStringLiteral("overflow-wrap"),
-                                      QStringLiteral("word-break"),      QStringLiteral("border-collapse")};
+                                      QStringLiteral("word-break"),      QStringLiteral("border-collapse"),
+                                      QStringLiteral("text-indent")};
   return props;
 }
 
@@ -1402,6 +1403,35 @@ bool validDeclarationValue(const QString& property, const QString& raw, const QH
   };
   if (property == "aspect-ratio")
     return parseCssAspectRatio(value).has_value();
+  if (property == QLatin1String("text-indent")) {
+    // <length-percentage> and either keyword, once each and in any order. A
+    // line cannot start left of its block: the caret of an outdented line has
+    // no geometry yet, so a negative length is refused like any value the
+    // engine cannot draw. `hanging` expresses a hanging indent with a
+    // positive one.
+    bool length = false, hanging = false, eachLine = false;
+    for (const auto& part : splitTopLevelSpaces(value)) {
+      const auto keyword = part.toLower();
+      if (keyword == QLatin1String("hanging")) {
+        if (hanging)
+          return false;
+        hanging = true;
+      } else if (keyword == QLatin1String("each-line")) {
+        if (eachLine)
+          return false;
+        eachLine = true;
+      } else {
+        if (length)
+          return false;
+        const auto parsed = parseCssLengthPercentage(QStringView(part), {});
+        if (parsed.status != CssLengthStatus::Valid ||
+            (!keyword.startsWith(QLatin1String("calc(")) && (parsed.px < 0 || parsed.fraction < 0)))
+          return false;
+        length = true;
+      }
+    }
+    return length;
+  }
   if (property == "font-weight") {
     if (oneOf({"normal", "bold", "bolder", "lighter"}))
       return true;
@@ -1662,6 +1692,7 @@ bool CssComputedStyleEngine::supportsDeclaration(const QString& property, const 
                                           "overflow-y",
                                           "overflow-wrap",
                                           "word-break",
+                                          "text-indent",
                                           "row-gap",
                                           "column-gap"};
   if (validated.contains(property))
@@ -2265,6 +2296,25 @@ void CssComputedStyleEngine::computeValues(CssComputedStyle& style, const CssCom
       style.properties_.insert(QStringLiteral("line-height"),
                                QString::number(qMax<qreal>(0, height.used(style.fontSizePx)), 'g', 12) +
                                    QStringLiteral("px"));
+  }
+  // `text-indent` carries its keywords beside the length. Freeze that length
+  // here, in the scope of the font that declared it, and write the value back
+  // without its units so the keywords alone remain to be read.
+  context.emPx = style.fontSizePx * style.textScale;
+  context.remPx = style.rootFontSizePx * style.textScale;
+  if (const QString indent = style.resolvedValue(QStringLiteral("text-indent")); !indent.isEmpty()) {
+    QStringList tokens;
+    for (const auto& part : splitTopLevelSpaces(indent)) {
+      const auto length = parseCssLengthPercentage(QStringView(part), context);
+      if (length.status != CssLengthStatus::Valid) {
+        tokens << part;
+        continue;
+      }
+      style.computedLengths_.insert(QStringLiteral("text-indent"), length);
+      tokens << (length.hasPercentage ? QString::number(length.fraction * 100, 'g', 12) + QLatin1Char('%')
+                                      : QString::number(length.px, 'g', 12) + QStringLiteral("px"));
+    }
+    style.properties_.insert(QStringLiteral("text-indent"), tokens.join(QLatin1Char(' ')));
   }
   // Freeze font-relative units in the defining element's scope. Percentages
   // remain symbolic, including when an explicit inherit copies a box length.

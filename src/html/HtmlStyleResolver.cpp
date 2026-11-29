@@ -106,6 +106,7 @@ void HtmlStyleResolver::resolve(HtmlBox& root, qreal baseFontSize, const HtmlCol
         target.lineHeight = style.text.lineHeight > 0 ? computed.fontSizePx * fontScale * style.text.lineHeight : -1;
         if (style.text.alignment)
           target.textAlign = style.text.alignment;
+        target.textIndent = style.text.textIndent;
         if (!target.color.isValid())
           target.color = palette.text;
         const QString decoration = computed.resolvedValue(QStringLiteral("text-decoration-line")) + QLatin1Char(' ') +

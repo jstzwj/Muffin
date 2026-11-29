@@ -698,6 +698,12 @@ ThemeElementStyle makeElementStyleForComputed(const QString& key, const CssCompu
       extractColor(style.resolvedValue(QStringLiteral("text-decoration-color")), style.customProperties());
 
   out.text.alignment = parseTextAlign(style.rawValue(QStringLiteral("text-align")), style.customProperties());
+  out.text.textIndent.length = style.length(QStringLiteral("text-indent"));
+  for (const auto& token : splitTopLevelSpaces(style.resolvedValue(QStringLiteral("text-indent")))) {
+    const auto keyword = token.toLower();
+    out.text.textIndent.hanging = out.text.textIndent.hanging || keyword == QLatin1String("hanging");
+    out.text.textIndent.eachLine = out.text.textIndent.eachLine || keyword == QLatin1String("each-line");
+  }
   const QString ttRaw = style.resolvedValue(QStringLiteral("text-transform")).trimmed().toLower();
   if (ttRaw == QStringLiteral("uppercase")) {
     out.text.textTransform = 1;

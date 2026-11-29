@@ -386,6 +386,15 @@ foreach(_browser_layout_test MuffinCssFlexLayoutTest MuffinCssGridLayoutTest Muf
 endforeach()
 # The classes and `mdtype` Typora themes select, on the shared style tree.
 muffin_add_test(NAME MuffinTyporaHostSemanticsTest SOURCE tests/theme/TyporaHostSemanticsTest.cpp LINK MuffinUi RESOURCE_LOCK)
+# CSS text-indent against Chromium used geometry, and the selectors of issue #33.
+muffin_add_test(NAME MuffinTextIndentConformanceTest SOURCE tests/theme/TextIndentConformanceTest.cpp LINK MuffinUi RESOURCE_LOCK)
+muffin_use_theme_fonts(MuffinTextIndentConformanceTest)
+target_compile_definitions(MuffinTextIndentConformanceTest PRIVATE MUFFIN_BINARY_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+  MUFFIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+if(UNIX AND NOT APPLE AND EXISTS "/etc/fonts/fonts.conf")
+  set_property(TEST MuffinTextIndentConformanceTest APPEND PROPERTY ENVIRONMENT_MODIFICATION
+    "FONTCONFIG_FILE=set:/etc/fonts/fonts.conf" "FONTCONFIG_PATH=set:/etc/fonts")
+endif()
 # Opt-in diagnostic: compare actual Qt font backends without changing the
 # editor's layout device. Its JSON and raster output belong in build/.
 add_executable(MuffinFontBackendProbe EXCLUDE_FROM_ALL scripts/font_backend_probe.cpp)
