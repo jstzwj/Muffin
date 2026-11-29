@@ -384,6 +384,8 @@ foreach(_browser_layout_test MuffinCssFlexLayoutTest MuffinCssGridLayoutTest Muf
       "FONTCONFIG_FILE=set:/etc/fonts/fonts.conf" "FONTCONFIG_PATH=set:/etc/fonts")
   endif()
 endforeach()
+# The classes and `mdtype` Typora themes select, on the shared style tree.
+muffin_add_test(NAME MuffinTyporaHostSemanticsTest SOURCE tests/theme/TyporaHostSemanticsTest.cpp LINK MuffinUi RESOURCE_LOCK)
 # Opt-in diagnostic: compare actual Qt font backends without changing the
 # editor's layout device. Its JSON and raster output belong in build/.
 add_executable(MuffinFontBackendProbe EXCLUDE_FROM_ALL scripts/font_backend_probe.cpp)

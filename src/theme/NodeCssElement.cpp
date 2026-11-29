@@ -77,6 +77,35 @@ bool hasSyntheticAlertTitle(const MarkdownNode& node) {
   return node.parent() && node.parent()->alertKind() != AlertKind::None;
 }
 
+// The constructs Typora keeps apart in `mdtype` although a tag of Muffin's is
+// shared: front matter and a code fence are both `pre`.
+QString typoraMdtypeForNode(const MarkdownNode& node) {
+  switch (node.type()) {
+  case BlockType::FrontMatter:
+    return QStringLiteral("meta_block");
+  case BlockType::MathBlock:
+    return QStringLiteral("math_block");
+  case BlockType::HtmlBlock:
+    return QStringLiteral("html_block");
+  case BlockType::LinkDefinition:
+    return QStringLiteral("def_link");
+  case BlockType::FootnoteDefinition:
+    return QStringLiteral("def_footnote");
+  default:
+    return {};
+  }
+}
+
+// Inline HTML brings its own classes; a Markdown image brings the one class of
+// its wrapper. Both have to be built before a class can be looked for in them.
+bool inlineTreeHasAuthoredClass(const QVector<InlineNode>& nodes) {
+  for (const auto& node : nodes)
+    if (node.type() == InlineType::HtmlInline || node.type() == InlineType::Image ||
+        inlineTreeHasAuthoredClass(node.children()))
+      return true;
+  return false;
+}
+
 } // namespace
 
 QString cssTagForNode(const MarkdownNode& node) {
@@ -195,6 +224,8 @@ const CssElement* NodeCssElementBuilder::ensure(const MarkdownNode& node) const 
     element->presentationDeclarations = container->attributes.presentationDeclarations;
   }
   addDocumentHostClasses(*element);
+  if (const auto mdtype = typoraMdtypeForNode(node); !mdtype.isEmpty())
+    element->attributes.insert(QStringLiteral("mdtype"), mdtype);
   if (node.type() == BlockType::Document) {
     element->id = QStringLiteral("write");
     element->tag = QStringLiteral("div");
@@ -236,7 +267,8 @@ const CssElement* NodeCssElementBuilder::ensure(const MarkdownNode& node) const 
   } else if (node.type() == BlockType::Table) {
     element->classes << QStringLiteral("md-table");
   } else if (node.type() == BlockType::MathBlock) {
-    element->classes << QStringLiteral("md-math-block") << QStringLiteral("mathjax-block");
+    element->classes << QStringLiteral("md-math-block") << QStringLiteral("mathjax-block")
+                     << QStringLiteral("md-end-block");
   }
   if (node.type() == BlockType::CodeFence || node.type() == BlockType::FrontMatter) {
     element->attributes.insert(QStringLiteral("data-code-block"), QStringLiteral("true"));
@@ -335,7 +367,7 @@ const CssElement* NodeCssElementBuilder::build(const MarkdownNode& node, const Q
     if (parent->tag != "pre" && !kind.isEmpty()) {
       auto* wrapper = makeOwned();
       wrapper->tag = QStringLiteral("span");
-      wrapper->attributes.insert(QStringLiteral("md-inline"), kind);
+      addInlineWrapperIdentity(*wrapper, kind);
       wrapper->parent = parent;
       child->parent = wrapper;
     }
@@ -367,9 +399,12 @@ const CssElement* NodeCssElementBuilder::buildInline(const MarkdownNode& owner, 
     QHash<const CssElement*, CssElement*> previousChildren;
     QHash<const CssElement*, int> childIndices;
     QHash<const CssElement*, QHash<QString, int>> typeIndices;
-    const auto childElement = [&](const CssElement* parent, const QString& tag) {
+    // An element's tag and classes are what an ancestor's `:has()` reads, so
+    // both reach every ancestor as the element is created.
+    const auto childElement = [&](const CssElement* parent, const QString& tag, const QStringList& classes = {}) {
       auto* child = makeOwned();
       child->tag = tag;
+      child->classes = classes;
       child->parent = parent;
       child->childIndex = childIndices[parent]++;
       inlineChildren_[parent].append(child);
@@ -381,8 +416,13 @@ const CssElement* NodeCssElementBuilder::buildInline(const MarkdownNode& owner, 
       for (const auto* ancestor = parent; ancestor; ancestor = ancestor->parent) {
         auto* writable = const_cast<CssElement*>(ancestor);
         writable->hasDescendantTags.insert(tag);
-        if (ancestor == parent)
+        for (const auto& name : classes)
+          writable->hasDescendantClasses.insert(name);
+        if (ancestor == parent) {
           writable->hasChildTags.insert(tag);
+          for (const auto& name : classes)
+            writable->hasChildClasses.insert(name);
+        }
       }
       return child;
     };
@@ -453,8 +493,10 @@ const CssElement* NodeCssElementBuilder::buildInline(const MarkdownNode& owner, 
             if (node.type() == InlineType::InlineMath)
               kind = QStringLiteral("math");
             if (!kind.isEmpty()) {
-              auto* wrapper = childElement(inlineParent, QStringLiteral("span"));
-              wrapper->attributes.insert(QStringLiteral("md-inline"), kind);
+              const auto wrapperClass = inlineWrapperClass(kind);
+              auto* wrapper = childElement(inlineParent, QStringLiteral("span"),
+                                           wrapperClass.isEmpty() ? QStringList{} : QStringList{wrapperClass});
+              addInlineWrapperIdentity(*wrapper, kind);
               inlineParent = wrapper;
             }
             auto* child = childElement(inlineParent, tag);
@@ -542,7 +584,11 @@ bool NodeCssElementBuilder::mayHaveCounterSubjects(const MarkdownNode& node,
   for (const auto& subject : subjects) {
     if ((!subject.tag.isEmpty() && subject.tag != tag) || !subject.id.isEmpty())
       continue;
-    if (!subject.classes.isEmpty() && node.type() == BlockType::Paragraph)
+    // An ordinary paragraph has the host classes and no other, so a subject
+    // that asks for more cannot be its.
+    if (!subject.classes.isEmpty() && node.type() == BlockType::Paragraph &&
+        std::none_of(subject.classes.cbegin(), subject.classes.cend(),
+                     [](const auto& name) { return typoraParagraphClasses().contains(name); }))
       continue;
     if (subject.mayMatch(*ensure(node))) {
       blockCandidate = true;
@@ -594,11 +640,12 @@ bool NodeCssElementBuilder::mayHaveInlineSubjects(const CssElement& element,
     if (ancestry.mayMatch(ancestorProbe))
       inlineSubjects.append(subject);
   }
-  // Markdown inlines have no authored classes/ids. HTML can introduce arbitrary
-  // subjects, variables and counter declarations, so retain its full subtree.
+  // Markdown inlines have no authored classes/ids but the `md-image` wrapper of
+  // an image. HTML can introduce arbitrary subjects, variables and counter
+  // declarations, so retain its full subtree.
   std::function<bool(const QVector<InlineNode>&)> possible = [&](const auto& nodes) {
     for (const auto& node : nodes) {
-      if (node.type() == InlineType::HtmlInline)
+      if (node.type() == InlineType::HtmlInline || node.type() == InlineType::Image)
         return true;
       const auto tag = cssTagForInline(node.type());
       if (!tag.isEmpty()) {
@@ -980,7 +1027,7 @@ bool NodeCssElementBuilder::hasClassUncached(const CssElement& element, const QS
     return false;
   if (node->type() == BlockType::Table && element.tag == "figure")
     return ensure(*node)->classes.contains(className) || (!directChild && hasClass(*ensure(*node), className, false));
-  if (inlineTreeHasHtml(node->inlines()) || hasSyntheticAlertTitle(*node))
+  if (inlineTreeHasAuthoredClass(node->inlines()) || hasSyntheticAlertTitle(*node))
     buildInline(*node, 0);
   if ((directChild ? element.hasChildClasses : element.hasDescendantClasses).contains(className))
     return true;

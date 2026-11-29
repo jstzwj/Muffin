@@ -63,13 +63,23 @@ have the same defaults without relying on an application's resource initializer.
 
 Markdown formatting exposes `span[md-inline]` wrappers around its native inline
 tags (strong, em, code, a, del, mark, sub and sup); inline math uses `md-inline=math`.
-Raw inline HTML keeps its authored tree. Task lists/items expose `task-list` and
-`md-task-list-item`, checkbox attributes and checked state. Alerts expose
-`md-alert-*` and separate `md-alert-text-container` / `md-alert-text-*` title spans;
-fences expose `md-fences`, `md-fencescode`, `lang` and `data-language` metadata.
-Markdown tables are contained in `figure.table-figure`; the wrapper owns its
-padding, border and background, and sibling selectors navigate the wrapper.
-These mappings belong to the shared style tree, not to individual themes.
+An image is wrapped in `span.md-image[md-inline=imgtag]`, the wrapper Typora's themes
+select: `#write p > .md-image:only-child` and `p:has(.md-image)` reach an image and
+`p > img` reaches nothing, as in Typora. Raw inline HTML keeps its authored tree.
+Task lists/items expose `task-list` and `md-task-list-item`, checkbox attributes and
+checked state. Alerts expose `md-alert-*` and separate `md-alert-text-container` /
+`md-alert-text-*` title spans; fences expose `md-fences`, `md-fencescode`, `lang` and
+`data-language` metadata. Markdown tables are contained in `figure.table-figure`; the
+wrapper owns its padding, border and background, and sibling selectors navigate the
+wrapper. These mappings belong to the shared style tree, not to individual themes.
+
+Every block also carries the Markdown construct Typora names in its `mdtype`
+attribute: `paragraph`, `heading`, `blockquote`, `list`, `list_item`, `fences`,
+`meta_block`, `math_block`, `html_block`, `table`, `table_row`, `table_cell`, `hr`,
+`def_link` and `def_footnote`. A paragraph is `p.md-end-block.md-p`, a heading
+`h1`–`h6.md-end-block.md-heading`, a list `ul.ul-list` or `ol.ol-list` and its item
+`li.md-list-item`. `md-end-block` marks the blocks a caret can end in: paragraphs,
+headings, fences, math blocks and table rows.
 
 The page uses the same background and border painter as element boxes. Image
 layers are retained in CSS order and composited back to front over the solid

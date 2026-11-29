@@ -23,14 +23,60 @@ inline void addHtmlPresentationHints(CssElement& element) {
 
 // Theme compatibility classes describe the Markdown host, rather than a
 // selector-matching exception. Prototypes and live nodes use this same contract.
+//
+// Typora names the Markdown construct behind every block in its `mdtype`
+// attribute, marks the blocks a caret can end in as `md-end-block`, and gives
+// the paragraph and the list their own classes. Themes select by all three
+// (`#write > p.md-p`, `p[mdtype="paragraph"]`, `li.md-list-item`, `ul.ul-list`).
+// A tag that stands for more than one construct (front matter and a code fence
+// share `pre`) gets its `mdtype` from the node; see typoraMdtypeForNode.
+inline const QStringList& typoraParagraphClasses() {
+  static const QStringList classes{QStringLiteral("md-end-block"), QStringLiteral("md-p")};
+  return classes;
+}
 inline void addDocumentHostClasses(CssElement& element) {
-  if (element.tag.size() == 2 && element.tag[0] == QLatin1Char('h') && element.tag[1] >= QLatin1Char('1') &&
-      element.tag[1] <= QLatin1Char('6'))
+  const auto& tag = element.tag;
+  const auto endsBlock = [&] { element.classes << QStringLiteral("md-end-block"); };
+  if (tag.size() == 2 && tag[0] == QLatin1Char('h') && tag[1] >= QLatin1Char('1') && tag[1] <= QLatin1Char('6')) {
+    endsBlock();
     element.classes << QStringLiteral("md-heading");
-  if (element.tag == QStringLiteral("pre"))
+    element.attributes.insert(QStringLiteral("mdtype"), QStringLiteral("heading"));
+  }
+  if (tag == QLatin1String("pre")) {
     element.classes << QStringLiteral("md-fences");
+    endsBlock();
+    element.attributes.insert(QStringLiteral("mdtype"), QStringLiteral("fences"));
+  }
+  if (tag == QLatin1String("p")) {
+    element.classes += typoraParagraphClasses();
+    element.attributes.insert(QStringLiteral("mdtype"), QStringLiteral("paragraph"));
+  }
+  if (tag == QLatin1String("blockquote"))
+    element.attributes.insert(QStringLiteral("mdtype"), QStringLiteral("blockquote"));
+  if (tag == QLatin1String("ul") || tag == QLatin1String("ol")) {
+    element.classes << (tag == QLatin1String("ul") ? QStringLiteral("ul-list") : QStringLiteral("ol-list"));
+    element.attributes.insert(QStringLiteral("mdtype"), QStringLiteral("list"));
+  }
+  if (tag == QLatin1String("li")) {
+    element.classes << QStringLiteral("md-list-item");
+    element.attributes.insert(QStringLiteral("mdtype"), QStringLiteral("list_item"));
+  }
+  if (tag == QLatin1String("table"))
+    element.attributes.insert(QStringLiteral("mdtype"), QStringLiteral("table"));
+  if (tag == QLatin1String("tr")) {
+    endsBlock();
+    element.attributes.insert(QStringLiteral("mdtype"), QStringLiteral("table_row"));
+  }
+  if (tag == QLatin1String("td") || tag == QLatin1String("th"))
+    element.attributes.insert(QStringLiteral("mdtype"), QStringLiteral("table_cell"));
+  if (tag == QLatin1String("hr"))
+    element.attributes.insert(QStringLiteral("mdtype"), QStringLiteral("hr"));
 }
 
+// Typora wraps a Markdown inline in `span[md-inline=<kind>]` and the semantic
+// tag inside it. An image's wrapper is `span.md-image`: the image path belongs
+// to the wrapper when it is expanded, so themes select the wrapper rather than
+// the img (`#write p > .md-image:only-child`, `p:has(.md-image)`).
 inline QString markdownInlineKind(const QString& tag) {
   if (tag == "strong")
     return QStringLiteral("strong");
@@ -48,7 +94,17 @@ inline QString markdownInlineKind(const QString& tag) {
     return QStringLiteral("sub");
   if (tag == "sup")
     return QStringLiteral("sup");
+  if (tag == "img")
+    return QStringLiteral("imgtag");
   return {};
+}
+inline QString inlineWrapperClass(const QString& kind) {
+  return kind == QLatin1String("imgtag") ? QStringLiteral("md-image") : QString();
+}
+inline void addInlineWrapperIdentity(CssElement& wrapper, const QString& kind) {
+  wrapper.attributes.insert(QStringLiteral("md-inline"), kind);
+  if (const auto name = inlineWrapperClass(kind); !name.isEmpty() && !wrapper.classes.contains(name))
+    wrapper.classes << name;
 }
 
 // The document host is shared by Markdown, HTML and theme previews. Elements
@@ -120,7 +176,7 @@ public:
       QString parentKey = space >= 0 ? key.left(space) : QStringLiteral("#write");
       if (key == QStringLiteral("code") || key == QStringLiteral("kbd") || key == QStringLiteral("a") ||
           key == QStringLiteral("mark") || key == QStringLiteral("del") || key == QStringLiteral("em") ||
-          key == QStringLiteral("strong"))
+          key == QStringLiteral("strong") || key == QStringLiteral("img"))
         parentKey = QStringLiteral("p");
       if (key == QStringLiteral("li"))
         parentKey = QStringLiteral("ul");
@@ -144,7 +200,7 @@ public:
       if (parentKey == "p" && !kind.isEmpty()) {
         auto wrapper = std::make_shared<CssElement>();
         wrapper->tag = QStringLiteral("span");
-        wrapper->attributes.insert(QStringLiteral("md-inline"), kind);
+        addInlineWrapperIdentity(*wrapper, kind);
         wrapper->parent = value->parent;
         if (cacheable_)
           wrapper->cacheId = nextCssElementIdentity();
