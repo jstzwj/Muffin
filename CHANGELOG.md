@@ -9,8 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.17] - 2026-11-29
 
+### Added
+
+- Highlight the code of Mermaid blocks.
+- Port erDiagram from Mermaid's own grammar, layout, styles and looks. `a[alias]`, attribute comments, direction, `classDef`, `class`, `style` and quoted names parse, and the renderer follows Mermaid's erBox and styles. The syntax the earlier port had invented (roles, `ENTITY "alias"`, unlabelled relationships, title, cssClass) is gone.
+- Wait out the system's refusal in atomic writes. Windows can refuse a file for a moment while another process looks at it, an antivirus scanner, a search indexer or a sync client; a save, a rename with link updates, draft recovery and the exports now retry instead of failing with "Access is denied".
+
 ### Fixed
 
+- Fit document images to the page and preserve fine detail: raster images are downsampled at the display's pixel density, and remote HTML images are retained during layout. ([#31](https://github.com/jstzwj/Muffin/issues/31))
+- Keep the typewriter caret in its band at the document edges. With "always keep the caret in the middle" on, a new document and a jump back to the document start put the caret in the middle of the view; with it off, the caret on the last line no longer stays near the bottom. An edit that moves the caret out of the band is followed at once. ([#35](https://github.com/jstzwj/Muffin/issues/35))
+- Scroll lines of text per wheel notch, not a quarter of the window. A notch covers as many lines as the system's lines-per-notch setting says, three by default, whatever the window size.
+- Pair Markdown emphasis markers as CommonMark does, so `*staticField` keeps its asterisk instead of turning italic.
+- Mermaid: measure labels as Blink does in every diagram family; break Dagre's alignment ties in upstream's order, so a graph whose branches tie gets the same layout every time; carry cluster relationships like Mermaid; close the class and state diagrams' geometry gaps against Mermaid 11.16.0; keep CSS colors in eight bits per channel.
 - Keep plain Tab in the source editor instead of moving focus away, and preserve selected text when inserting a source-mode hyperlink.
 - Restore the selected range and its direction when undoing text replacement or deletion in live editing, and keep those operations separate from neighbouring typing.
 - Disable unsupported hyperlink and underline selections before invocation, explain formatting restrictions in menu hints, and enable inline formatting within individual table cells.
