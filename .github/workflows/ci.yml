@@ -255,6 +255,10 @@ jobs:
         if: failure() && runner.os == 'Windows'
         shell: pwsh
         run: |
+          if (-not (Test-Path 'CMakePresets.json')) {
+            Write-Host 'No CMakePresets.json present; skipping visual crash capture.'
+            exit 0
+          }
           $diagnostics = Join-Path $PWD 'build/crash-diagnostics'
           New-Item -ItemType Directory -Force $diagnostics | Out-Null
           Invoke-WebRequest https://download.sysinternals.com/files/Procdump.zip -OutFile "$diagnostics/procdump.zip"
