@@ -1048,6 +1048,62 @@ void testIndentOutdentRetainsMultilineCaret() {
           "Shift+Tab should retain the multiline source caret");
 }
 
+void testTaskListEnterKeepsCaretAfterCheckboxAndTypingWorks() {
+  DocumentSession session;
+  EditorView view;
+  EditorController controller;
+  controller.attach(&session, &view);
+  view.resize(800, 400);
+
+  session.setMarkdownText(QStringLiteral("- [x] 待办事项\n- [ ] 待办事项2"), false);
+  view.setDocument(session.document());
+  MarkdownNode* second = listItemAt(session, 0, 1);
+  require(second && second->isTaskItem(), "second item should be a task item");
+
+  const qsizetype endOffset = session.markdownText().size();
+  setSourceCursor(controller.selection(), second, 5, endOffset);
+  view.setSelectionRange(controller.selection().selection());
+
+  require(controller.inputController().insertParagraphBreak(),
+          "Enter at end of task item should create a new unchecked task item");
+  const QString afterEnter = QStringLiteral("- [x] 待办事项\n- [ ] 待办事项2\n- [ ] ");
+  require(session.markdownText().toString() == afterEnter, "Enter should append '- [ ] '");
+
+  MarkdownNode* third = listItemAt(session, 0, 2);
+  require(third && third->isTaskItem(), "new empty task item should parse as task item");
+  const CursorPosition caret = controller.selection().cursorPosition();
+  require(!caret.afterBlock, "caret must stay inside the new task item, not jump out of the list");
+  require(caret.blockId == third->id(), "caret blockId must be the newly created task item");
+  require(caret.text.sourceOffset == afterEnter.size(),
+          "caret sourceOffset must sit after '- [ ] ', not before '[ ] '");
+
+  const BlockLayout* thirdLayout = view.blockLayoutForNode(third->id());
+  if (!thirdLayout) {
+    QApplication::processEvents();
+    thirdLayout = view.blockLayoutForNode(third->id());
+  }
+  require(thirdLayout && thirdLayout->contentSourceStart() == afterEnter.size(),
+          QStringLiteral("empty task item layout contentSourceStart=%1 expected=%2")
+              .arg(thirdLayout ? thirdLayout->contentSourceStart() : -1)
+              .arg(afterEnter.size()));
+
+  // Typing immediately after Enter must insert text after '- [ ] ', never between '- ' and '[ ] '.
+  require(controller.inputController().insertText(QStringLiteral("待办事项3")),
+          "typing into newly created task item should succeed");
+  require(session.markdownText().toString() == QStringLiteral("- [x] 待办事项\n- [ ] 待办事项2\n- [ ] 待办事项3"),
+          "typed text must appear after '- [ ] '");
+
+  // Backspace on a sole empty task item should remove the whole '- [ ] ', leaving no stray '[ ] '.
+  session.setMarkdownText(QStringLiteral("- [ ] "), false);
+  view.setDocument(session.document());
+  MarkdownNode* sole = listItemAt(session, 0, 0);
+  require(sole && sole->isTaskItem(), "sole empty task item should parse as task item");
+  setSourceCursor(controller.selection(), sole, 0, 6);
+  require(controller.inputController().deleteBackward(), "Backspace on sole empty task item should exit list");
+  require(session.markdownText().toString().isEmpty(),
+          "Backspace on sole empty task item must remove '- [ ] ' completely without leaving '[ ] '");
+}
+
 int main(int argc, char** argv) {
   if (qgetenv("QT_QPA_PLATFORM").isEmpty()) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -1075,6 +1131,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testMergeListItemPreservesPreviousSublist);
   RUN_TEST(testMergeListItemPreservesLazyContinuation);
   RUN_TEST(testBackspaceOnEmptySiblingRetreatsToDeepestSubItem);
+  RUN_TEST(testTaskListEnterKeepsCaretAfterCheckboxAndTypingWorks);
 #undef RUN_TEST
   QApplication::clipboard()->clear();
   return 0;

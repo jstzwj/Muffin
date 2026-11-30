@@ -130,10 +130,12 @@ ListItemSource listItemSource(const PieceTable& markdown, const MarkdownNode& no
   }
   result.markerToken = {result.markerStart(), markerDelimiterEnd(markdown, result)};
   result.node = &node;
-  // A checkbox-looking literal inside an indented code block is not a task.
-  // A checkbox belongs to the primary paragraph, never to a child block.
+  // A checkbox-looking literal inside an indented code block is not a task (neither has a
+  // primary paragraph nor isTaskItem()). An empty task item (`- [ ] `) has no primary paragraph
+  // yet still parses with isTaskItem()==true, while same-line nested tasks (`3. 4. - [x] text`)
+  // have a primary paragraph even when cmark's line-start scanner misses isTaskItem().
   result.paragraph = primaryParagraph(node);
-  result.marker.task = result.marker.task && result.paragraph;
+  result.marker.task = result.marker.task && (result.paragraph != nullptr || node.isTaskItem());
   result.marker.contentStart = markerPaddingEnd(markdown, result) - lineStart;
   result.item = {result.markerStart(), qMax(lineEnd, markdown.lineEndOffset(range.lineEnd))};
   if (result.paragraph) {
