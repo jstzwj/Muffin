@@ -1734,8 +1734,8 @@ void InlineLayout::buildMathAtoms(const QVector<InlineNode>& inlines, const Rend
     if (mathText) {
       for (const InlineProjectionSpan& marker : projection_.spans()) {
         if (marker.type == InlineType::InlineMath &&
-            (marker.kind == InlineSpanKind::OpenMarker || marker.kind == InlineSpanKind::CloseMarker) &&
-            marker.sourceStart >= span.sourceStart && marker.sourceEnd <= span.sourceEnd) {
+            ((marker.kind == InlineSpanKind::OpenMarker && marker.sourceEnd == span.sourceStart) ||
+             (marker.kind == InlineSpanKind::CloseMarker && marker.sourceStart == span.sourceEnd))) {
           hasVisibleMarker = true;
           break;
         }

@@ -407,6 +407,36 @@ void testInlineProjectionSpanContracts() {
                          },
                          QStringLiteral("x"), QStringLiteral("x"), "inactive strong span contract");
 
+  InlineProjectionState activeCode;
+  activeCode.cursorSourceOffset = 1;
+  requireProjectionSpans({InlineNode::code(QStringLiteral("#"))}, QStringLiteral("`#`"), activeCode,
+                         {
+                             {InlineType::Code, InlineSpanKind::OpenMarker, 0, 1, 0, 1, 0, 1, 0, 0},
+                             {InlineType::Code, InlineSpanKind::Text, 1, 2, 1, 2, 1, 2, 0, 1},
+                             {InlineType::Code, InlineSpanKind::CloseMarker, 2, 3, 2, 3, 2, 3, 1, 1},
+                         },
+                         QStringLiteral("`#`"), QStringLiteral("#"), "active code span contract");
+  requireProjectionSpans({InlineNode::code(QStringLiteral("#"))}, QStringLiteral("`#`"), inactive,
+                         {
+                             {InlineType::Code, InlineSpanKind::Text, 0, 3, 1, 2, 0, 1, 0, 1},
+                         },
+                         QStringLiteral("#"), QStringLiteral("#"), "inactive code span contract");
+
+  InlineProjectionState activeMath;
+  activeMath.cursorSourceOffset = 1;
+  requireProjectionSpans({InlineNode::inlineMath(QStringLiteral("x"))}, QStringLiteral("$x$"), activeMath,
+                         {
+                             {InlineType::InlineMath, InlineSpanKind::OpenMarker, 0, 1, 0, 1, 0, 1, 0, 0},
+                             {InlineType::InlineMath, InlineSpanKind::Text, 1, 2, 1, 2, 1, 2, 0, 1},
+                             {InlineType::InlineMath, InlineSpanKind::CloseMarker, 2, 3, 2, 3, 2, 3, 1, 1},
+                         },
+                         QStringLiteral("$x$"), QStringLiteral("x"), "active inline math span contract");
+  requireProjectionSpans({InlineNode::inlineMath(QStringLiteral("x"))}, QStringLiteral("$x$"), inactive,
+                         {
+                             {InlineType::InlineMath, InlineSpanKind::Text, 0, 3, 1, 2, 0, 1, 0, 1},
+                         },
+                         QStringLiteral("x"), QStringLiteral("x"), "inactive inline math span contract");
+
   // Link-ness is an orthogonal wrapping attribute (span.link), decoupled from span.type: the link's
   // own structural markers (OpenMarker/HiddenSyntax) carry the Link type, but the WRAPPED content
   // keeps its real type (Text here) and is flagged link=true. This is what lets an image-link
@@ -507,6 +537,95 @@ void testInlineProjectionMappingMatrix() {
                              "leading spaces omitted by CommonMark AST should remain editable text");
 }
 
+void testInlineCodeCaretLeftAndBackspaceAfterCjk() {
+  DocumentSession session;
+  EditorView view;
+  EditorController controller;
+  controller.attach(&session, &view);
+  view.resize(900, 400);
+
+  // User repro: CJK character immediately preceding inline code (`如`#`、` and `（`Cmd+Shift+E`）`).
+  const QString markdown = QStringLiteral("如`#`、`##`、`###`");
+  session.setMarkdownText(markdown, false);
+  view.setDocument(session.document());
+  MarkdownNode* para = blockAt(session, 0);
+  require(para != nullptr, "paragraph should exist");
+
+  // Place caret right after opening backtick (before '#'), sourceOffset = 2.
+  CursorPosition inside;
+  inside.blockId = para->id();
+  inside.text.nodeId = para->id();
+  inside.text.sourceOffset = 2;
+  controller.selection().setCursorPosition(inside);
+  view.setSelectionRange(controller.selection().selection());
+  const BlockLayout* block = view.blockLayoutForNode(para->id());
+  require(block && block->inlineLayout(), "inline layout should exist");
+  const QRectF afterOpenTick = block->inlineLayout()->cursorRectForSourceOffset(2);
+  const QRectF beforeOpenTick = block->inlineLayout()->cursorRectForSourceOffset(1);
+  // Before the fix, active Code Text overlapped OpenMarker so sourceOffset 1 and 2 resolved to
+  // the exact same display position and painted identical caret rects.
+  require(beforeOpenTick != afterOpenTick,
+          "caret before opening backtick must not collapse onto caret after opening backtick");
+
+  // Verify strict monotonic projection mapping across `如` + `` `#` `` + `、`.
+  {
+    InlineProjectionState activeState;
+    activeState.cursorSourceOffset = 2;
+    InlineProjection activeProj(para->inlines(), markdown, activeState);
+    for (qsizetype offset = 0; offset <= 4; ++offset) {
+      qsizetype displayOffset = -1;
+      require(activeProj.displayOffsetForSourceOffset(offset, InlineProjectionBias::Forward, displayOffset),
+              "active code projection forward display mapping should succeed");
+      require(displayOffset == offset,
+              QStringLiteral("active code forward mapping mismatch at offset %1 (got %2)")
+                  .arg(offset)
+                  .arg(displayOffset));
+    }
+  }
+
+  // One Left press moves from after '`' (offset 2) to directly before '`' (offset 1), NOT past '如'.
+  require(pressKey(controller.inputController(), &view, Qt::Key_Left), "first Left should succeed");
+  require(controller.selection().cursorPosition().text.sourceOffset == 1,
+          "first Left from after opening backtick should land before opening backtick");
+  const BlockLayout* afterLeft1 = view.blockLayoutForNode(para->id());
+  require(afterLeft1 && afterLeft1->inlineLayout(), "inline layout should remain valid after Left");
+  require(afterLeft1->inlineLayout()->displayText().contains(QLatin1Char('`')),
+          "inline code markers should stay revealed at opening backtick boundary");
+  require(afterLeft1->inlineLayout()->cursorRectForSourceOffset(1) != afterOpenTick,
+          "visual caret must move off the post-backtick position on first Left press");
+
+  // Second Left press moves one character to before '如' (offset 0).
+  require(pressKey(controller.inputController(), &view, Qt::Key_Left), "second Left should succeed");
+  require(controller.selection().cursorPosition().text.sourceOffset == 0,
+          "second Left should move before preceding CJK character");
+
+  // Backspace from right after opening backtick (offset 2) must delete '`' itself, not '如'.
+  controller.selection().setCursorPosition(inside);
+  view.setSelectionRange(controller.selection().selection());
+  require(controller.inputController().deleteBackward(), "Backspace after opening backtick should succeed");
+  require(session.markdownText().toString() == QStringLiteral("如#`、`##`、`###`"),
+          "Backspace after opening backtick must delete the backtick, not the preceding CJK char");
+
+  // Active inline math must stay un-collapsed (no math atom) while its markers are revealed.
+  session.setMarkdownText(QStringLiteral("值$x+1$后"), false);
+  view.setDocument(session.document());
+  MarkdownNode* mathPara = blockAt(session, 0);
+  const BlockLayout* inactiveMathBlock = view.blockLayoutForNode(mathPara->id());
+  require(inactiveMathBlock && inactiveMathBlock->inlineLayout() &&
+              inactiveMathBlock->inlineLayout()->mathAtomCount() > 0,
+          "inactive inline math should render as a math atom");
+  CursorPosition insideMath;
+  insideMath.blockId = mathPara->id();
+  insideMath.text.nodeId = mathPara->id();
+  insideMath.text.sourceOffset = 2;
+  controller.selection().setCursorPosition(insideMath);
+  view.setSelectionRange(controller.selection().selection());
+  const BlockLayout* activeMathBlock = view.blockLayoutForNode(mathPara->id());
+  require(activeMathBlock && activeMathBlock->inlineLayout() &&
+              activeMathBlock->inlineLayout()->mathAtomCount() == 0,
+          "active inline math must reveal raw TeX without collapsing into a math atom");
+}
+
 int main(int argc, char** argv) {
   if (qgetenv("QT_QPA_PLATFORM").isEmpty()) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -525,6 +644,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testInlineProjectionSpanContracts);
   RUN_TEST(testInlineHtmlImageProjectionContract);
   RUN_TEST(testInlineProjectionMappingMatrix);
+  RUN_TEST(testInlineCodeCaretLeftAndBackspaceAfterCjk);
 #undef RUN_TEST
   QApplication::clipboard()->clear();
   return 0;

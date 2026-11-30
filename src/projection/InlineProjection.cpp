@@ -1352,7 +1352,9 @@ void InlineProjection::appendInline(BuildState& state, const InlineNode& node, q
       appendTextSpan(state, node.type(), InlineSpanKind::OpenMarker, sourceStart, contentStart,
                      state.sourceText->mid(sourceStart, contentStart - sourceStart), false);
     }
-    appendTextSpan(state, node.type(), InlineSpanKind::Text, sourceStart, sourceEnd, contentStart, contentEnd,
+    const qsizetype textSourceStart = active ? contentStart : sourceStart;
+    const qsizetype textSourceEnd = active ? contentEnd : sourceEnd;
+    appendTextSpan(state, node.type(), InlineSpanKind::Text, textSourceStart, textSourceEnd, contentStart, contentEnd,
                    node.text(), true);
     if (active) {
       appendTextSpan(state, node.type(), InlineSpanKind::CloseMarker, contentEnd, sourceEnd,

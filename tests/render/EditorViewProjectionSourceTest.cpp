@@ -275,15 +275,27 @@ void testInlineProjectionExpandsParserContentRangesForDelimitedInlines() {
   require(projection.visibleText() == QStringLiteral("a`b and a`b"),
           QStringLiteral("active content-range code visible mismatch: %1").arg(projection.visibleText()));
 
+  bool foundFirstInactiveSpan = false;
+  bool foundSecondOpenMarker = false;
   bool foundSecondTextSpan = false;
+  bool foundSecondCloseMarker = false;
   for (const InlineProjectionSpan& span : projection.spans()) {
-    if (span.type == InlineType::Code && span.kind == InlineSpanKind::Text && span.sourceStart == 12 &&
-        span.sourceEnd == markdown.size() && span.contentSourceStart == 14 && span.contentSourceEnd == 17) {
+    if (span.type == InlineType::Code && span.kind == InlineSpanKind::Text && span.sourceStart == 0 &&
+        span.sourceEnd == 7 && span.contentSourceStart == 2 && span.contentSourceEnd == 5) {
+      foundFirstInactiveSpan = true;
+    } else if (span.type == InlineType::Code && span.kind == InlineSpanKind::OpenMarker && span.sourceStart == 12 &&
+               span.sourceEnd == 14) {
+      foundSecondOpenMarker = true;
+    } else if (span.type == InlineType::Code && span.kind == InlineSpanKind::Text && span.sourceStart == 14 &&
+               span.sourceEnd == 17 && span.contentSourceStart == 14 && span.contentSourceEnd == 17) {
       foundSecondTextSpan = true;
-      break;
+    } else if (span.type == InlineType::Code && span.kind == InlineSpanKind::CloseMarker && span.sourceStart == 17 &&
+               span.sourceEnd == markdown.size()) {
+      foundSecondCloseMarker = true;
     }
   }
-  require(foundSecondTextSpan, "second code span should consume parser-normalized source/content ranges");
+  require(foundFirstInactiveSpan && foundSecondOpenMarker && foundSecondTextSpan && foundSecondCloseMarker,
+          "code spans should partition parser-normalized source/content ranges cleanly when active");
 }
 void testInlineProjectionAutolinkUsesFullSourceRangeAndLabel() {
   DocumentSession session;
