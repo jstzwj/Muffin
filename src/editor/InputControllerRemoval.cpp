@@ -170,6 +170,85 @@ bool InputController::tryRemoveEmptyLiteralBlock(EditTransaction::Kind kind, con
                              /*exitLiteralEditorFirst=*/true);
 }
 
+bool InputController::tryUnwrapLiteralBlockAtStart(EditTransaction::Kind kind, const QString& label) {
+  if (!ctx_.hasSession() || !ctx_.hasCursor() || !ctx_.selection->selection().isCollapsed()) {
+    return false;
+  }
+  if (ctx_.selection->cursorPosition().text.textOffset > 0) {
+    return false;
+  }
+
+  NodeId blockId;
+  if (codeFenceController_ && codeFenceController_->isEditing()) {
+    blockId = codeFenceController_->currentCodeFenceId();
+  } else if (LiteralBlockController* math = ctx_.literalEditors.value(static_cast<int>(BlockType::MathBlock))) {
+    if (math->isEditing()) {
+      blockId = math->currentBlockId();
+    }
+  }
+  if (!blockId.isValid()) {
+    return false;
+  }
+
+  MarkdownNode* node = ctx_.session->document().node(blockId);
+  if (!node || !node->parent() || node->parent()->type() != BlockType::Document) {
+    return false;
+  }
+  const BlockType nodeType = node->type();
+  if (nodeType != BlockType::CodeFence && nodeType != BlockType::MathBlock) {
+    return false;
+  }
+
+  qsizetype blockStart = -1;
+  qsizetype blockEnd = -1;
+  BlockEditContextResolver resolver = contextResolver();
+  if (!resolver.blockSourceRange(*node, blockStart, blockEnd)) {
+    return false;
+  }
+
+  // Whitespace-only literal content would collapse to a blank line (no block) if unwrapped;
+  // remove the block cleanly instead so the caret lands on a real neighbour.
+  if (node->literal().trimmed().isEmpty()) {
+    const int nodeIndex = topLevelBlockIndex(*node);
+    if (nodeIndex < 0) {
+      return false;
+    }
+    qsizetype deleteStart = 0;
+    qsizetype deleteEnd = 0;
+    if (!computeStandardRemovalRange(blockStart, blockEnd, nodeIndex, deleteStart, deleteEnd)) {
+      return false;
+    }
+    return removeTopLevelBlock(*node, nodeIndex, blockStart, deleteStart, deleteEnd, kind, label,
+                               /*exitLiteralEditorFirst=*/true);
+  }
+
+  const NodeId unwrappedNodeId = node->id();
+  const QString unwrapped = node->literal();
+  if (codeFenceController_ && codeFenceController_->isEditing()) {
+    codeFenceController_->exitEditMode();
+  } else if (LiteralBlockController* math = ctx_.literalEditors.value(static_cast<int>(BlockType::MathBlock))) {
+    if (math->isEditing()) {
+      math->exitEditMode();
+    }
+  }
+
+  const EditOutcome outcome = applyEdit(
+      ctx_,
+      {.sourceStart = blockStart,
+       .removedLength = blockEnd - blockStart,
+       .insertedText = unwrapped,
+       .nodeHints = {LocalEditNodeHint{unwrappedNodeId, blockStart, nodeType}}},
+      {.kind = kind,
+       .label = label,
+       .fallbackSourceOffset = blockStart,
+       .snapshotUndo = true,
+       .layoutImmediately = true});
+  if (outcome.applied && outcome.cursor.isValid()) {
+    syncLiteralEditMode(outcome.cursor.blockId);
+  }
+  return outcome.applied;
+}
+
 bool InputController::tryRemoveEmptyDefinitionBlock(EditTransaction::Kind kind, const QString& label) {
   if (!ctx_.hasSession() || !ctx_.hasCursor()) {
     return false;

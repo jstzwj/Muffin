@@ -49,6 +49,47 @@ struct PerfTimer : diag::ScopedPerfProbe {
   explicit PerfTimer(const char* label) : diag::ScopedPerfProbe(label, inputPerf()) {}
 };
 
+bool isNavigableBlock(BlockType type) {
+  return isEditableTextBlock(type) || isLiteralBlockType(type) || type == BlockType::Table ||
+         type == BlockType::ThematicBreak;
+}
+
+MarkdownNode* firstNavigableDescendant(MarkdownNode& node) {
+  if (isNavigableBlock(node.type())) {
+    return &node;
+  }
+  for (const auto& child : node.children()) {
+    if (MarkdownNode* found = firstNavigableDescendant(*child)) {
+      return found;
+    }
+  }
+  return nullptr;
+}
+
+MarkdownNode* lastNavigableDescendant(MarkdownNode& node) {
+  if (node.type() == BlockType::ListItem) {
+    const MarkdownNode* primary = primaryParagraph(node);
+    for (auto it = node.children().rbegin(); it != node.children().rend(); ++it) {
+      if (it->get() == primary) {
+        continue;
+      }
+      if (MarkdownNode* found = lastNavigableDescendant(*it->get())) {
+        return found;
+      }
+    }
+    return &node;
+  }
+  if (isNavigableBlock(node.type())) {
+    return &node;
+  }
+  for (auto it = node.children().rbegin(); it != node.children().rend(); ++it) {
+    if (MarkdownNode* found = lastNavigableDescendant(*it->get())) {
+      return found;
+    }
+  }
+  return nullptr;
+}
+
 QString plainTextForNode(const MarkdownNode& node) {
   QString text;
   switch (node.type()) {
@@ -632,6 +673,9 @@ bool InputController::deleteBackwardInActiveLiteral() {
   if (tryRemoveEmptyLiteralBlock(EditTransaction::Kind::DeleteText, QStringLiteral("Backspace Empty Block"))) {
     return true;
   }
+  if (tryUnwrapLiteralBlockAtStart(EditTransaction::Kind::DeleteText, QStringLiteral("Unwrap Block"))) {
+    return true;
+  }
   if (LiteralBlockController* active = activeLiteralEditor()) {
     return active->deleteBackward();
   }
@@ -995,29 +1039,28 @@ MarkdownNode* InputController::neighborBlockInDocumentDirection(const MarkdownNo
     // so Down from a parent item used to skip its sublist and jump to the next sibling.
     if (node.type() == BlockType::ListItem) {
       const MarkdownNode* const primary = primaryParagraph(node);
-      BlockEditContextResolver resolver = contextResolver();
       for (const auto& child : node.children()) {
         if (primary != nullptr && child.get() == primary) {
           continue; // the item's own paragraph is where the caret already is
         }
-        if (resolver.firstEditableDescendant(*child) != nullptr) {
-          return child.get(); // raw child (e.g. a nested List); visualEdgeHitForBlock descends
+        if (firstNavigableDescendant(*child) != nullptr) {
+          return child.get(); // raw child (e.g. a nested List or CodeFence); visualEdgeHitForBlock descends
         }
       }
     }
     return nextSiblingAcrossContainers(*mut);
   }
-  // Backward: climb to the previous sibling across containers, then descend to the LAST editable
-  // block in its subtree (so Up from a block that follows a nested list lands on the last nested
-  // item, not the parent). A list item's primary paragraph is an AST child of the ListItem, but the
-  // caret/layout live on the ListItem, so when the previous sibling IS that paragraph, return the
-  // ListItem itself (its own line precedes the nested content the caret came from).
+  // Backward: climb to the previous sibling across containers, then descend to the LAST navigable
+  // block in its subtree (editable text, literal block, table, or thematic break) so Up from a
+  // block that follows a nested list or code fence lands on it instead of getting stuck. A list
+  // item's primary paragraph is an AST child of the ListItem, but the caret/layout live on the
+  // ListItem, so when the previous sibling IS that paragraph, return the ListItem itself.
   if (MarkdownNode* prev = previousSiblingAcrossContainers(*mut)) {
     if (prev->type() == BlockType::Paragraph && prev->parent() != nullptr &&
         prev->parent()->type() == BlockType::ListItem) {
       return prev->parent();
     }
-    return contextResolver().lastEditableDescendant(*prev);
+    return lastNavigableDescendant(*prev);
   }
   return nullptr;
 }
@@ -1092,8 +1135,18 @@ HitTestResult InputController::visualEdgeHitForBlock(NodeId blockId, int directi
     return result;
   }
 
-  if (node->type() == BlockType::Table) {
-    const BlockLayout* tableLayout = ctx_.view->blockLayoutForNode(node->id());
+  // Navigation can target a list item's own text when moving up from its first
+  // nested child. That is already a navigable destination, not a container
+  // whose last descendant should be selected again.
+  MarkdownNode* target = isNavigableBlock(node->type())
+                             ? node
+                             : (direction > 0 ? firstNavigableDescendant(*node) : lastNavigableDescendant(*node));
+  if (!target) {
+    return result;
+  }
+
+  if (target->type() == BlockType::Table) {
+    const BlockLayout* tableLayout = ctx_.view->blockLayoutForNode(target->id());
     if (!tableLayout || tableLayout->tableRows().empty()) {
       return result;
     }
@@ -1118,7 +1171,7 @@ HitTestResult InputController::visualEdgeHitForBlock(NodeId blockId, int directi
     const QPointF origin = cell.textOrigin();
     const qsizetype localSource = cell.text.sourceOffsetAtVisualLineX(line, documentX - origin.x());
     result.zone = HitTestResult::Zone::TableCell;
-    result.blockId = node->id();
+    result.blockId = target->id();
     result.textNodeId = cell.nodeId;
     result.tableRow = rowIndex;
     result.tableColumn = columnIndex;
@@ -1129,20 +1182,28 @@ HitTestResult InputController::visualEdgeHitForBlock(NodeId blockId, int directi
     return result;
   }
 
-  BlockEditContextResolver resolver = contextResolver();
-  // Navigation can target a list item's own text when moving up from its first
-  // nested child. That is already an editable destination, not a container
-  // whose last descendant should be selected again.
-  MarkdownNode* editable = isEditableTextBlock(node->type()) ? node
-                                                             : (direction > 0 ? resolver.firstEditableDescendant(*node)
-                                                                              : resolver.lastEditableDescendant(*node));
-  if (!editable) {
-    return result;
+  const BlockLayout* block = ctx_.view->blockLayoutForNode(target->id());
+  if (isLiteralBlockType(target->type())) {
+    if (block) {
+      const RenderTheme& theme = ctx_.view->theme();
+      const int count = block->literalVisualLineCount(theme);
+      if (count > 0) {
+        const int line = direction > 0 ? 0 : count - 1;
+        const QRectF contentRect = block->literalContentRect(theme);
+        const qsizetype targetLocal = qBound<qsizetype>(
+            0, block->literalOffsetAtVisualLineX(line, documentX - contentRect.left(), theme),
+            target->literal().size());
+        CursorPosition cursor = cursorFor(target->id(), targetLocal);
+        cursor.text.sourceOffset = contextResolver().literalContentStartOffset(*target) + targetLocal;
+        return richHitForCursor(cursor);
+      }
+    }
+    const CursorPosition cursor = cursorForNode(*target, direction > 0 ? 0 : navigationTextLength(*target));
+    return richHitForCursor(cursor);
   }
 
-  const BlockLayout* block = ctx_.view->blockLayoutForNode(editable->id());
   if (!block || !block->inlineLayout()) {
-    const CursorPosition cursor = cursorForNode(*editable, direction > 0 ? 0 : navigationTextLength(*editable));
+    const CursorPosition cursor = cursorForNode(*target, direction > 0 ? 0 : navigationTextLength(*target));
     return richHitForCursor(cursor);
   }
 
@@ -1151,7 +1212,7 @@ HitTestResult InputController::visualEdgeHitForBlock(NodeId blockId, int directi
   const QPointF origin = block->inlineTextOrigin();
   const qsizetype localSource = inlineLayout->sourceOffsetAtVisualLineX(line, documentX - origin.x());
   const CursorPosition cursor =
-      cursorForSourceInNode(contextResolver(), *editable, block->contentSourceStart() + localSource);
+      cursorForSourceInNode(contextResolver(), *target, block->contentSourceStart() + localSource);
   return richHitForCursor(cursor);
 }
 

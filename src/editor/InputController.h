@@ -122,6 +122,7 @@ private:
   bool replaceSelection(QString text, EditTransaction::Kind kind, QString label);
   bool tryRemoveExactWholeBlockSelection(EditTransaction::Kind kind, const QString& label);
   bool tryRemoveEmptyLiteralBlock(EditTransaction::Kind kind, const QString& label);
+  bool tryUnwrapLiteralBlockAtStart(EditTransaction::Kind kind, const QString& label);
   bool tryRemoveEmptyDefinitionBlock(EditTransaction::Kind kind, const QString& label);
   bool tryRemoveThematicBreak(bool forward);
   // Shared top-level block-removal helpers used by the tryRemove* handlers above.

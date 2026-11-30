@@ -427,6 +427,129 @@ void testInputIndentedCodeSecondEnterExitsToParagraph() {
           "code must stay indented, not become fenced");
 }
 
+void testCodeFenceBackspaceAtStartUnwrapsBlock() {
+  DocumentSession session;
+  SelectionController selection;
+  UndoStack undoStack;
+  BrushQueue brushQueue;
+  CodeFenceController codeFence;
+  codeFence.setContext({&session, &selection, &undoStack, &brushQueue});
+
+  InputController input;
+  wireInput(input, session, selection, undoStack, brushQueue);
+  input.setCodeFenceController(&codeFence);
+
+  session.setMarkdownText(QStringLiteral("以下是一个代码块\n\n```\n这里是一代码块\n```"), false);
+  MarkdownNode* code = blockAt(session, 1);
+  require(code && code->type() == BlockType::CodeFence, "second block should be code fence");
+
+  HitTestResult hit;
+  hit.zone = HitTestResult::Zone::Code;
+  hit.blockId = code->id();
+  hit.textNodeId = code->id();
+  hit.textOffset = 0;
+  selection.setHitResult(hit);
+  require(codeFence.enterEditMode(), "enter code edit should work");
+  // Place caret explicitly at offset 0 (enterEditMode moves to end by default).
+  selection.setHitResult(hit);
+  require(selection.cursorPosition().text.textOffset == 0, "caret should sit at start of code content");
+
+  require(input.deleteBackward(), "Backspace at start of code block should unwrap it");
+  require(!codeFence.isEditing(), "code fence editor should exit after unwrap");
+  require(session.markdownText().toString() == QStringLiteral("以下是一个代码块\n\n这里是一代码块"),
+          "Backspace at offset 0 should strip fences and preserve content as paragraph");
+  require(selection.cursorPosition().blockId == blockAt(session, 1)->id() &&
+              selection.cursorPosition().text.textOffset == 0,
+          "caret should land at start of unwrapped paragraph");
+  require(undoStack.canUndo(), "unwrapping code block should push undo");
+
+  // Second Backspace merges the unwrapped paragraph onto the preceding paragraph.
+  require(input.deleteBackward(), "second Backspace should merge with preceding paragraph");
+  require(session.markdownText().toString() == QStringLiteral("以下是一个代码块这里是一代码块"),
+          "second Backspace should merge unwrapped content with previous paragraph");
+}
+
+void testDeleteAtParagraphEndBeforeCodeFence() {
+  DocumentSession session;
+  SelectionController selection;
+  UndoStack undoStack;
+  BrushQueue brushQueue;
+  CodeFenceController codeFence;
+  codeFence.setContext({&session, &selection, &undoStack, &brushQueue});
+
+  InputController input;
+  wireInput(input, session, selection, undoStack, brushQueue);
+  input.setCodeFenceController(&codeFence);
+
+  // Non-empty paragraph before non-empty code fence: Delete unwraps and joins.
+  session.setMarkdownText(QStringLiteral("以下是一个代码块\n\n```\n这里是一代码块\n```"), false);
+  setCursor(selection, blockAt(session, 0), 8);
+  require(input.deleteForward(), "Delete at end of paragraph before code fence should succeed");
+  require(session.markdownText().toString() == QStringLiteral("以下是一个代码块这里是一代码块"),
+          "Delete before non-empty code fence should unwrap and merge onto paragraph");
+  require(selection.cursorPosition().text.sourceOffset == 8, "caret should stay at merge boundary");
+
+  // Non-empty paragraph before empty code fence: Delete removes the empty code fence.
+  session.setMarkdownText(QStringLiteral("before\n\n```\n```\n\nafter"), false);
+  setCursor(selection, blockAt(session, 0), 6);
+  require(input.deleteForward(), "Delete before empty code fence should succeed");
+  require(session.markdownText().toString() == QStringLiteral("before\n\nafter"),
+          "Delete before empty code fence should remove it cleanly");
+  require(selection.cursorPosition().text.sourceOffset == 6, "caret should stay at end of before paragraph");
+
+  // Empty paragraph before code fence: Delete drops the empty paragraph and enters code fence.
+  session.setMarkdownText(QStringLiteral("\n\n```\ncode\n```"), false);
+  require(blockAt(session, 0)->type() == BlockType::Paragraph && blockAt(session, 1)->type() == BlockType::CodeFence,
+          "expected empty paragraph followed by code fence");
+  setCursor(selection, blockAt(session, 0), 0);
+  require(input.deleteForward(), "Delete in empty paragraph before code fence should succeed");
+  require(session.markdownText().toString() == QStringLiteral("```\ncode\n```"),
+          "Delete in empty paragraph before code fence should remove only the empty paragraph");
+  require(blockAt(session, 0)->type() == BlockType::CodeFence &&
+              selection.cursorPosition().blockId == blockAt(session, 0)->id() &&
+              selection.cursorPosition().text.textOffset == 0 && codeFence.isEditing(),
+          "caret should enter the code fence at offset 0");
+}
+
+void testUpArrowFromParagraphAfterCodeFenceEntersCodeBlock() {
+  DocumentSession session;
+  SelectionController selection;
+  UndoStack undoStack;
+  BrushQueue brushQueue;
+  CodeFenceController codeFence;
+  EditorView view;
+  view.resize(800, 400);
+  codeFence.setContext({&session, &selection, &undoStack, &brushQueue, &view});
+
+  InputController input;
+  wireInput(input, session, selection, undoStack, brushQueue, &view);
+  input.setCodeFenceController(&codeFence);
+
+  session.setMarkdownText(QStringLiteral("before\n\n```\nline1\nline2\n```\n\nafter"), false);
+  view.setDocument(session.document());
+  MarkdownNode* before = blockAt(session, 0);
+  MarkdownNode* code = blockAt(session, 1);
+  MarkdownNode* after = blockAt(session, 2);
+  require(before && code && after && code->type() == BlockType::CodeFence, "expected para, code, para");
+
+  setCursor(selection, after, 0);
+  view.setSelectionRange(selection.selection());
+
+  require(pressKey(input, &view, Qt::Key_Up), "Up arrow from paragraph after code fence should succeed");
+  require(selection.cursorPosition().blockId == code->id() && codeFence.isEditing(),
+          "Up arrow from paragraph after code fence must enter the code block");
+  require(selection.cursorPosition().text.textOffset >= 6,
+          "Up arrow from below should land on the last line of the code block");
+
+  require(pressKey(input, &view, Qt::Key_Up), "Up arrow inside code block should move to previous line");
+  require(selection.cursorPosition().blockId == code->id() && selection.cursorPosition().text.textOffset <= 5,
+          "second Up arrow should move to line1");
+
+  require(pressKey(input, &view, Qt::Key_Up), "Up arrow from first line of code block should leave to before");
+  require(selection.cursorPosition().blockId == before->id(),
+          "third Up arrow should land in the preceding paragraph");
+}
+
 int main(int argc, char** argv) {
   if (qgetenv("QT_QPA_PLATFORM").isEmpty()) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -444,6 +567,9 @@ int main(int argc, char** argv) {
   RUN_TEST(testDefinitionDestinationEditDoesNotRestoreStaleSourceText);
   RUN_TEST(testInputIndentedCodePhantomEnterLine);
   RUN_TEST(testInputIndentedCodeSecondEnterExitsToParagraph);
+  RUN_TEST(testCodeFenceBackspaceAtStartUnwrapsBlock);
+  RUN_TEST(testDeleteAtParagraphEndBeforeCodeFence);
+  RUN_TEST(testUpArrowFromParagraphAfterCodeFenceEntersCodeBlock);
 #undef RUN_TEST
   return 0;
 }

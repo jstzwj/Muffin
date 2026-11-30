@@ -310,6 +310,13 @@ TextBlockCommandBuilder::Command TextBlockCommandBuilder::buildTextEdit(const Bl
           context.contentRange.byteStart > context.blockRange.byteStart) {
         return buildRemoveEmptyHeading(context);
       }
+      // Delete at the end of a paragraph that immediately precedes a fenced literal block
+      // (code fence / math) deletes an empty preceding paragraph or empty literal block, or
+      // unwraps a non-empty literal block onto the current paragraph (symmetric to Backspace
+      // across a preceding literal block).
+      if (Command literalMerge = buildMergeWithNextLiteralBlock(context); literalMerge.valid) {
+        return literalMerge;
+      }
       // Delete at the end of a paragraph that immediately precedes a thematic break eats the
       // divider (symmetric inverse of backspace from the paragraph after it).
       if (Command removeRule = buildRemoveFollowingThematicBreak(context); removeRule.valid) {
@@ -730,6 +737,68 @@ TextBlockCommandBuilder::buildMergeWithPreviousLiteralBlock(const BlockEditConte
   command.fallbackSourceOffset = insertPos + paraText.size();
   command.kind = EditTransaction::Kind::DeleteText;
   command.label = QStringLiteral("Merge Into Block");
+  command.structureEdit = true;
+  command.valid = true;
+  command.handled = true;
+  return command;
+}
+
+TextBlockCommandBuilder::Command
+TextBlockCommandBuilder::buildMergeWithNextLiteralBlock(const BlockEditContext& context) const {
+  Command command;
+  if (!session_ || !context.node) {
+    return command;
+  }
+
+  MarkdownNode* next = context.node->nextSibling();
+  if (!next || (next->type() != BlockType::CodeFence && next->type() != BlockType::MathBlock)) {
+    return command;
+  }
+  if (!next->parent() || next->parent()->type() != BlockType::Document) {
+    return command;
+  }
+
+  const PieceTable& markdown = session_->markdownText();
+  const SourceRange nextFull = fullBlockSourceRange(*next, markdown);
+  if (nextFull.byteStart < 0 || nextFull.byteEnd <= nextFull.byteStart || nextFull.byteEnd > markdown.size()) {
+    return command;
+  }
+
+  // Empty paragraph immediately above a fenced literal block: drop the empty paragraph and
+  // pull the caret to offset 0 inside the literal block.
+  if (context.contentText.isEmpty() && context.blockRange.byteStart >= 0 &&
+      context.blockRange.byteStart < nextFull.byteStart) {
+    const qsizetype newlineAt = markdown.indexOf(QLatin1Char('\n'), nextFull.byteStart);
+    const qsizetype openingLength =
+        (newlineAt >= 0 && newlineAt < nextFull.byteEnd) ? (newlineAt + 1 - nextFull.byteStart) : 0;
+    command.sourceStart = context.blockRange.byteStart;
+    command.removedLength = nextFull.byteStart - context.blockRange.byteStart;
+    command.insertedText.clear();
+    command.fallbackSourceOffset = context.blockRange.byteStart + openingLength;
+    command.kind = EditTransaction::Kind::DeleteText;
+    command.label = QStringLiteral("Delete Paragraph Before Block");
+    command.structureEdit = true;
+    command.valid = true;
+    command.handled = true;
+    return command;
+  }
+
+  const qsizetype paraEnd = context.contentRange.byteEnd;
+  if (paraEnd < 0 || paraEnd > nextFull.byteStart) {
+    return command;
+  }
+
+  // Non-empty paragraph before an empty (or whitespace-only) literal block: remove the empty
+  // block cleanly. Before a non-empty literal block: unwrap the fence and join its content onto
+  // the current paragraph so no text is lost and the code/math wrapper can be dissolved.
+  const QString unwrapped = next->literal().trimmed().isEmpty() ? QString() : next->literal();
+  command.sourceStart = paraEnd;
+  command.removedLength = nextFull.byteEnd - paraEnd;
+  command.insertedText = unwrapped;
+  command.fallbackSourceOffset = paraEnd;
+  command.kind = EditTransaction::Kind::DeleteText;
+  command.label = unwrapped.isEmpty() ? QStringLiteral("Delete Following Block")
+                                      : QStringLiteral("Merge Following Block");
   command.structureEdit = true;
   command.valid = true;
   command.handled = true;

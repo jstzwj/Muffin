@@ -360,10 +360,10 @@ void testKeyboardSwitchingBetweenCodeBlocksRoutesInputToTargetBlock() {
   require(controller.inputController().insertText(QStringLiteral("B")),
           "second code input should work after keyboard switch");
 
-  require(session.markdownText().toString().contains(QStringLiteral("Afirst")),
+  require(blockAt(session, 0)->literal() == QStringLiteral("Afirst"),
           "first code edit should remain in first code block");
-  require(session.markdownText().toString().contains(QStringLiteral("Bsecond")),
-          "second code edit should target second code block");
+  require(blockAt(session, 1)->literal() == QStringLiteral("sBecond"),
+          "second code edit should target second code block at preserved column");
   require(!session.markdownText().toString().contains(QStringLiteral("BAfirst")),
           "second keyboard-routed input should not write into first code block");
 }
