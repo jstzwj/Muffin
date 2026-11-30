@@ -489,7 +489,7 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildParagraphLike(const Markdo
       layout->setHeadingBeforeText(it.value().first);
     }
   }
-  if (isEmptyDocumentParagraph(md(), node)) {
+  if (isEmptyDocumentParagraph(md(), node) && preeditText_.isEmpty()) {
     layout->setPlaceholderText(QCoreApplication::translate("muffin::BlockLayoutBuilder", "Start writing..."));
   }
 

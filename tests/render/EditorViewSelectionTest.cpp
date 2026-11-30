@@ -704,6 +704,42 @@ void testEmptyDocumentClickShowsCaret() {
   requirePaintedCaret(view);
 }
 
+void testEmptyDocumentHidesPlaceholderDuringImePreedit() {
+  DocumentSession session;
+  EditorView view;
+  EditorController controller;
+  controller.attach(&session, &view);
+  view.resize(800, 400);
+  view.setDocument(session.document());
+  view.show();
+  view.setFocus();
+  QApplication::processEvents();
+
+  const auto* paragraph = blockAt(session, 0);
+  require(paragraph != nullptr, "empty document should have an initial paragraph");
+  const auto* initialBlock = view.blockLayoutForNode(paragraph->id());
+  require(initialBlock && !initialBlock->placeholderText().isEmpty(),
+          "empty document should show writing prompt before IME preedit");
+
+  QInputMethodEvent compose(QStringLiteral("nihao"), {});
+  QApplication::sendEvent(&view, &compose);
+  QApplication::processEvents();
+  const auto* composingBlock = view.blockLayoutForNode(paragraph->id());
+  require(composingBlock && composingBlock->inlineLayout() && composingBlock->inlineLayout()->hasPreedit(),
+          "IME preedit should splice into the empty document paragraph");
+  require(composingBlock->placeholderText().isEmpty(),
+          "writing prompt must hide while IME preedit is active so they never overlap");
+
+  QInputMethodEvent cancel(QString(), {});
+  QApplication::sendEvent(&view, &cancel);
+  QApplication::processEvents();
+  const auto* restoredBlock = view.blockLayoutForNode(paragraph->id());
+  require(restoredBlock && restoredBlock->inlineLayout() && !restoredBlock->inlineLayout()->hasPreedit(),
+          "cancelling IME preedit should clear composition");
+  require(!restoredBlock->placeholderText().isEmpty(),
+          "writing prompt should reappear after cancelling IME preedit on an empty document");
+}
+
 void testEmptyDocumentCaretSurvivesLayoutAndLockChanges() {
   DocumentSession session;
   EditorView view;
@@ -1932,6 +1968,7 @@ int main(int argc, char** argv) {
 #define RUN_TEST(test) runTest(#test, test)
   RUN_TEST(testEmptyDocumentFocusShowsCaretAndAcceptsInput);
   RUN_TEST(testEmptyDocumentClickShowsCaret);
+  RUN_TEST(testEmptyDocumentHidesPlaceholderDuringImePreedit);
   RUN_TEST(testEmptyDocumentCaretSurvivesLayoutAndLockChanges);
   RUN_TEST(testEditorViewHitTestActivatesInlineSourceEditing);
   RUN_TEST(testEditorViewInlineProjectionStateChanges);

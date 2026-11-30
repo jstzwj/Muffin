@@ -1392,7 +1392,7 @@ void BlockLayout::paintInlineBlock(QPainter& painter, const RenderTheme& theme, 
                            hover.focusedNode == id_ ? hover.focusSourceOffset - contentSourceStart_ : -1,
                            hover.hostStyle);
     }
-    if (!placeholderText_.isEmpty()) {
+    if (!placeholderText_.isEmpty() && !inlineLayout_->hasPreedit()) {
       painter.save();
       painter.setFont(theme.paragraphFont());
       painter.setPen(theme.mutedTextColor());
