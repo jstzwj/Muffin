@@ -1027,7 +1027,7 @@ Make it your default editor now?</source>
 <context>
     <name>muffin::BlockLayoutBuilder</name>
     <message>
-        <location filename="../src/render/BlockLayoutBuilder.cpp" line="492"/>
+        <location filename="../src/render/BlockLayoutBuilder.cpp" line="493"/>
         <source>Start writing...</source>
         <translation>開始撰寫...</translation>
     </message>
@@ -1058,7 +1058,7 @@ Make it your default editor now?</source>
 <context>
     <name>muffin::DocumentSession</name>
     <message>
-        <location filename="../src/document/DocumentSession.cpp" line="872"/>
+        <location filename="../src/document/DocumentSession.cpp" line="889"/>
         <source>Untitled</source>
         <translation>無標題</translation>
     </message>
@@ -1111,13 +1111,13 @@ Make it your default editor now?</source>
     <name>muffin::EditorView</name>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="116"/>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1692"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1691"/>
         <source>(no spelling suggestions)</source>
         <translation>(無拼寫建議)</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="132"/>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1703"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1702"/>
         <source>Ignore &quot;%1&quot;</source>
         <translation>忽略「%1」</translation>
     </message>
@@ -1127,12 +1127,12 @@ Make it your default editor now?</source>
         <translation>載入中…</translation>
     </message>
     <message>
-        <location filename="../src/editor/EditorView.cpp" line="835"/>
+        <location filename="../src/editor/EditorView.cpp" line="834"/>
         <source>Markdown editor</source>
         <translation>Markdown 編輯器</translation>
     </message>
     <message>
-        <location filename="../src/editor/EditorView.cpp" line="836"/>
+        <location filename="../src/editor/EditorView.cpp" line="835"/>
         <source>Rendered Markdown document</source>
         <translation>渲染後的 Markdown 文件</translation>
     </message>
@@ -1140,88 +1140,86 @@ Make it your default editor now?</source>
 <context>
     <name>muffin::FileController</name>
     <message>
-        <location filename="../src/io/FileController.cpp" line="367"/>
+        <location filename="../src/io/FileController.cpp" line="368"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="368"/>
+        <location filename="../src/io/FileController.cpp" line="369"/>
         <source>Markdown and text files (*.md *.markdown *.mdown *.txt);;All files (*.*)</source>
         <translation>Markdown 和文字檔 (*.md *.markdown *.mdown *.txt);;所有檔案 (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="478"/>
+        <location filename="../src/io/FileController.cpp" line="479"/>
         <source>Save As</source>
         <translation>另存新檔</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="603"/>
+        <location filename="../src/io/FileController.cpp" line="619"/>
         <source>The document cannot be encoded as %1.</source>
         <translation>無法將文件編碼為 %1。</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="695"/>
+        <location filename="../src/io/FileController.cpp" line="702"/>
         <source>Markdown files (*.md);;Text files (*.txt);;All files (*.*)</source>
         <translation>Markdown 檔案 (*.md);;文字檔 (*.txt);;所有檔案 (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="510"/>
-        <location filename="../src/io/FileController.cpp" line="658"/>
+        <location filename="../src/io/FileController.cpp" line="511"/>
+        <location filename="../src/io/FileController.cpp" line="665"/>
         <source>Muffin</source>
         <translation>Muffin</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="478"/>
+        <location filename="../src/io/FileController.cpp" line="479"/>
         <source>Markdown files (*.md *.markdown);;Text files (*.txt);;All files (*.*)</source>
         <translation>Markdown 檔案 (*.md *.markdown);;文字檔 (*.txt);;所有檔案 (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="510"/>
+        <location filename="../src/io/FileController.cpp" line="511"/>
         <source>The current document has unsaved changes.</source>
         <translation>目前文件有尚未儲存的變更。</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="529"/>
+        <location filename="../src/io/FileController.cpp" line="530"/>
         <source>File Missing</source>
         <translation>檔案不存在</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="530"/>
+        <location filename="../src/io/FileController.cpp" line="531"/>
         <source>The file &quot;%1&quot; no longer exists on disk. Use Save As to write it to a new location.</source>
         <translation>檔案「%1」已不在磁碟上。請使用「另存新檔」將其儲存到新位置。</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="538"/>
+        <location filename="../src/io/FileController.cpp" line="539"/>
         <source>File Changed on Disk</source>
         <translation>磁碟上的檔案已變更</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="539"/>
+        <location filename="../src/io/FileController.cpp" line="540"/>
         <source>The file &quot;%1&quot; has been changed outside Muffin. Overwrite it?</source>
         <translation>檔案「%1」已在 Muffin 之外被修改。要覆寫嗎？</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="548"/>
-        <location filename="../src/io/FileController.cpp" line="636"/>
+        <location filename="../src/io/FileController.cpp" line="549"/>
+        <location filename="../src/io/FileController.cpp" line="643"/>
         <source>Open Failed</source>
         <translation>開啟失敗</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="563"/>
+        <location filename="../src/io/FileController.cpp" line="564"/>
         <source>Could not detect a lossless text encoding for this file.</source>
         <translation>無法偵測出可無損讀取此檔案的文字編碼。</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="574"/>
-        <location filename="../src/io/FileController.cpp" line="611"/>
-        <location filename="../src/io/FileController.cpp" line="616"/>
+        <location filename="../src/io/FileController.cpp" line="623"/>
         <source>Save Failed</source>
         <translation>儲存失敗</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="563"/>
-        <location filename="../src/io/FileController.cpp" line="602"/>
-        <location filename="../src/io/FileController.cpp" line="642"/>
+        <location filename="../src/io/FileController.cpp" line="564"/>
+        <location filename="../src/io/FileController.cpp" line="618"/>
+        <location filename="../src/io/FileController.cpp" line="649"/>
         <source>Encoding Error</source>
         <translation>編碼錯誤</translation>
     </message>
@@ -1230,27 +1228,27 @@ Make it your default editor now?</source>
         <translation type="vanished">不支援的編碼：%1</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="643"/>
+        <location filename="../src/io/FileController.cpp" line="650"/>
         <source>Failed to decode file with encoding: %1</source>
         <translation>使用編碼 %1 解碼檔案失敗</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="658"/>
+        <location filename="../src/io/FileController.cpp" line="665"/>
         <source>The document has unsaved changes. Save before reopening with a new encoding?</source>
         <translation>文件有未儲存的變更。是否在以新編碼重新開啟前儲存？</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="695"/>
+        <location filename="../src/io/FileController.cpp" line="702"/>
         <source>Move To</source>
         <translation>移動到</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="704"/>
+        <location filename="../src/io/FileController.cpp" line="711"/>
         <source>Move Failed</source>
         <translation>移動失敗</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="704"/>
+        <location filename="../src/io/FileController.cpp" line="711"/>
         <source>Could not move file to:
 %1</source>
         <translation>無法將檔案移動到：
@@ -1511,7 +1509,7 @@ Make it your default editor now?</source>
         <translation>開啟資料夾</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1936"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1940"/>
         <source>Show / Hide Sidebar</source>
         <translation>顯示 / 隱藏側邊欄</translation>
     </message>
@@ -1520,7 +1518,7 @@ Make it your default editor now?</source>
         <translation type="vanished">切換原始碼 / 轉譯模式</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2168"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2172"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="85"/>
         <location filename="../src/app/MainWindowSearch.cpp" line="264"/>
         <source>File</source>
@@ -1553,12 +1551,12 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="144"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2176"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2180"/>
         <source>Open Recent</source>
         <translation>開啟最近使用的檔案</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2180"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2184"/>
         <source>Reopen with Encoding</source>
         <translation>以指定編碼重新開啟</translation>
     </message>
@@ -1584,7 +1582,7 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="199"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="352"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="346"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="402"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1228"/>
         <source>Properties</source>
@@ -1611,24 +1609,24 @@ Make it your default editor now?</source>
         <translation>匯入...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1917"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1921"/>
         <source>Could not move images:
 %1</source>
         <translation>無法移動圖片：
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1971"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1975"/>
         <source>Source and Preview</source>
         <translation>原始碼與預覽</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2132"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2136"/>
         <source>&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Platform:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;Author:&lt;/b&gt; 夏寒&lt;br&gt;&lt;b&gt;License:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;Website:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</source>
         <translation>&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;平台:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;作者:&lt;/b&gt; 夏寒&lt;br&gt;&lt;b&gt;授權條款:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;網站:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2195"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2199"/>
         <source>Export</source>
         <translation>匯出</translation>
     </message>
@@ -1647,7 +1645,7 @@ Make it your default editor now?</source>
         <translation type="vanished">關閉</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2231"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2235"/>
         <source>Edit</source>
         <translation>編輯(&amp;E)</translation>
     </message>
@@ -1702,7 +1700,7 @@ Make it your default editor now?</source>
         <translation>以純文字貼上</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2248"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2252"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="233"/>
         <source>Select</source>
         <translation>選取</translation>
@@ -1733,12 +1731,12 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="546"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="350"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="344"/>
         <source>Delete</source>
         <translation>刪除</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2270"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2274"/>
         <source>Delete Range</source>
         <translation>刪除選取範圍</translation>
     </message>
@@ -1764,17 +1762,17 @@ Make it your default editor now?</source>
         <translation>刪除目前字詞</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2279"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2283"/>
         <source>Math Tools</source>
         <translation>數學工具</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2285"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2289"/>
         <source>Smart Punctuation</source>
         <translation>智慧標點</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2299"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2303"/>
         <source>Line Breaks</source>
         <translation>換行</translation>
     </message>
@@ -1802,13 +1800,13 @@ Make it your default editor now?</source>
         <translation type="vanished">拼字檢查...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2309"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2313"/>
         <source>Find and Replace</source>
         <translation>尋找與取代</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="739"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2330"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2334"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="60"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="215"/>
         <source>Paragraph</source>
@@ -1830,8 +1828,8 @@ Make it your default editor now?</source>
         <translation>降低標題層級</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2365"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2446"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2369"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2450"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="172"/>
         <source>Table</source>
         <translation>表格(&amp;B)</translation>
@@ -1848,12 +1846,12 @@ Make it your default editor now?</source>
         <translation>程式碼區塊</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2392"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2396"/>
         <source>Code Tools</source>
         <translation>程式碼工具</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2405"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2409"/>
         <source>Alert</source>
         <translation>警示區塊</translation>
     </message>
@@ -1880,12 +1878,12 @@ Make it your default editor now?</source>
         <translation>工作清單</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2347"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2351"/>
         <source>Task Status</source>
         <translation>工作狀態</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2353"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2357"/>
         <source>List Indent</source>
         <translation>清單縮排</translation>
     </message>
@@ -1920,7 +1918,7 @@ Make it your default editor now?</source>
         <translation>目錄</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2418"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2422"/>
         <source>Front Matter</source>
         <translation>文件前言</translation>
     </message>
@@ -1940,7 +1938,7 @@ Make it your default editor now?</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2483"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2487"/>
         <source>Format</source>
         <translation>格式(&amp;O)</translation>
     </message>
@@ -1985,22 +1983,22 @@ Make it your default editor now?</source>
         <translation>超連結</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2215"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2219"/>
         <source>Export Presets</source>
         <translation>匯出預設組</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2433"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2437"/>
         <source>Paragraph Alignment</source>
         <translation>段落對齊</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2495"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2499"/>
         <source>Link Actions</source>
         <translation>連結動作</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2502"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2506"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="156"/>
         <source>Image</source>
         <translation>圖片</translation>
@@ -2026,72 +2024,74 @@ Make it your default editor now?</source>
         <translation>刪除圖片檔案</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1608"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1609"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1634"/>
         <source>Copy Image To...</source>
         <translation>複製圖片到...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1642"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1644"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1668"/>
         <source>Rename / Move Image To...</source>
         <translation>重新命名 / 移動圖片到...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1716"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1720"/>
         <source>Upload All Local Images</source>
         <translation>上傳所有本機圖片</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1775"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1779"/>
         <source>Reload All Images</source>
         <translation>重新載入所有圖片</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2519"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2523"/>
         <source>Resize Image</source>
         <translation>調整圖片大小</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1786"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1790"/>
         <source>25%</source>
         <translation>25%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1796"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1800"/>
         <source>50%</source>
         <translation>50%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1806"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1810"/>
         <source>75%</source>
         <translation>75%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1816"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1820"/>
         <source>100%</source>
         <translation>100%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1827"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1831"/>
         <source>150%</source>
         <translation>150%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1837"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1841"/>
         <source>Custom...</source>
         <translation>自訂...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2531"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2535"/>
         <source>Convert Image Syntax</source>
         <translation>轉換圖片語法</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1859"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1863"/>
         <source>Standard Markdown ![](url)</source>
         <translation>標準 Markdown ![](url)</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1866"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1870"/>
         <source>HTML &lt;img&gt;</source>
         <translation>HTML &lt;img&gt;</translation>
     </message>
@@ -2112,17 +2112,17 @@ Make it your default editor now?</source>
         <translation type="vanished">複製到自訂資料夾</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1873"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1877"/>
         <source>Copy All Images To...</source>
         <translation>複製所有圖片到...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1900"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1904"/>
         <source>Move All Images To...</source>
         <translation>移動所有圖片到...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1930"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1934"/>
         <source>Global Image Settings...</source>
         <translation>全域圖片設定...</translation>
     </message>
@@ -2133,7 +2133,7 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="1018"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="165"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="163"/>
         <source>Insert Table</source>
         <translation>插入表格</translation>
     </message>
@@ -2263,33 +2263,33 @@ Make it your default editor now?</source>
         <translation>格式化表格原始碼</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1682"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1722"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1685"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1726"/>
         <source>No upload command is configured.
 Set up a custom upload command in Preferences → Images.</source>
         <translation>尚未設定上傳命令。
 請在 偏好設定 → 圖片 中設定自訂上傳命令。</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1698"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1754"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1701"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1758"/>
         <source>Upload failed:
 %1</source>
         <translation>上傳失敗：
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1744"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1748"/>
         <source>There are no local images to upload.</source>
         <translation>沒有可上傳的本機圖片。</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1756"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1760"/>
         <source>the uploader did not return one URL per image</source>
         <translation>上傳程式未為每張圖片傳回一個 URL</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1770"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1774"/>
         <source>Uploaded %1 image(s).</source>
         <translation>已上傳 %1 張圖片。</translation>
     </message>
@@ -2306,7 +2306,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
 即時預覽與原始碼編輯；透過 Pandoc 匯出為 PDF、HTML 及更多格式；圖片插入（複製到資料夾 / 自訂命令上傳）；拼字檢查；佈景主題；尋找與取代；大綱；快速開啟；以及崩潰安全的草稿復原。</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2456"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2460"/>
         <source>Code</source>
         <translation>程式碼(&amp;C)</translation>
     </message>
@@ -2330,7 +2330,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation>設定語言...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2474"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2478"/>
         <source>Math</source>
         <translation>數學(&amp;M)</translation>
     </message>
@@ -2345,17 +2345,17 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation>設定 HTML...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2546"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2550"/>
         <source>View</source>
         <translation>檢視(&amp;V)</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1947"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1951"/>
         <source>Outline</source>
         <translation>大綱</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1952"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1956"/>
         <source>File Tree</source>
         <translation>檔案樹</translation>
     </message>
@@ -2364,57 +2364,57 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation type="vanished">搜尋</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1957"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1961"/>
         <source>Source Code Mode</source>
         <translation>原始碼模式</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1984"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1988"/>
         <source>Word Wrap</source>
         <translation>自動換行</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1997"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2001"/>
         <source>Focus Mode</source>
         <translation>專注模式</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2008"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2012"/>
         <source>Typewriter Mode</source>
         <translation>打字機模式</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2019"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2023"/>
         <source>Show Status Bar</source>
         <translation>顯示狀態列</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2030"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2034"/>
         <source>Word Count Window</source>
         <translation>字數統計視窗</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2034"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2038"/>
         <source>Toggle Full Screen</source>
         <translation>切換全螢幕</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2039"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2043"/>
         <source>Always on Top</source>
         <translation>永遠置頂</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2050"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2054"/>
         <source>Actual Size</source>
         <translation>實際大小</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2059"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2063"/>
         <source>Zoom In</source>
         <translation>放大</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2068"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2072"/>
         <source>Zoom Out</source>
         <translation>縮小</translation>
     </message>
@@ -2427,67 +2427,68 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation type="vanished">&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;平台:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;作者:&lt;/b&gt; jstzwj&lt;br&gt;&lt;b&gt;授權條款:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;網站:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2362"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2366"/>
         <source>Insert</source>
         <translation>插入</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2576"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2580"/>
         <source>Theme</source>
         <translation>佈景主題(&amp;T)</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2578"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2582"/>
         <source>Help</source>
         <translation>說明(&amp;H)</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2084"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2088"/>
         <source>Quick Start</source>
         <translation>快速入門</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2088"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2092"/>
         <source>Markdown Reference</source>
         <translation>Markdown 參考</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2092"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2096"/>
         <source>Custom Themes</source>
         <translation>自訂佈景主題</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2096"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2100"/>
         <source>Acknowledgements</source>
         <translation>致謝</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2100"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2104"/>
         <source>Changelog</source>
         <translation>更新紀錄</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2108"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2112"/>
         <source>Official Website</source>
         <translation>官方網站</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2113"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2117"/>
         <source>Feedback</source>
         <translation>意見回饋</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2120"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2124"/>
         <source>Check for Updates...</source>
         <translation>檢查更新...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2128"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2132"/>
         <source>About</source>
         <translation>關於</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="1592"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1600"/>
         <source>Delete Image</source>
         <translation>刪除圖片</translation>
     </message>
@@ -2518,7 +2519,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="252"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2465"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2469"/>
         <source>HTML</source>
         <translation>HTML</translation>
     </message>
@@ -2632,7 +2633,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="634"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="358"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="352"/>
         <source>Find in Folder…</source>
         <translation>在資料夾中搜尋…</translation>
     </message>
@@ -2834,19 +2835,20 @@ This cannot be undone.</source>
 此操作無法復原。</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1619"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1620"/>
         <source>Copy Image To</source>
         <translation>複製圖片到</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1653"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1655"/>
         <source>Move Image To</source>
         <translation>移動圖片到</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1675"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1681"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1697"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1678"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1684"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1700"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1711"/>
         <source>Upload Image</source>
         <translation>上傳圖片</translation>
     </message>
@@ -2857,53 +2859,53 @@ Set up an image uploader in Preferences → Images.</source>
 請在 偏好設定 → 圖片 中設定圖片上傳器。</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1721"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1743"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1753"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1768"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1769"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1725"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1747"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1757"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1772"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1773"/>
         <source>Upload All Images</source>
         <translation>上傳所有圖片</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1844"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1848"/>
         <source>Image Size</source>
         <translation>圖片大小</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1844"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1848"/>
         <source>Zoom percent:</source>
         <translation>縮放百分比：</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1881"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1885"/>
         <source>Copy All Images To</source>
         <translation>複製所有圖片到</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1893"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1897"/>
         <source>Copy All Images</source>
         <translation>複製所有圖片</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1894"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1898"/>
         <source>Copied %1 of %2 image(s).</source>
         <translation>已複製 %1/%2 張圖片。</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1908"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1912"/>
         <source>Move All Images To</source>
         <translation>移動所有圖片到</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1916"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1922"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1924"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1920"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1926"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1928"/>
         <source>Move All Images</source>
         <translation>移動所有圖片</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1925"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1929"/>
         <source>Moved %1 image(s).</source>
         <translation>已移動 %1 張圖片。</translation>
     </message>
@@ -2938,7 +2940,7 @@ Set up an image uploader in Preferences → Images.</source>
         <translation>TeX：</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2131"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2135"/>
         <source>About Muffin</source>
         <translation>關於 Muffin</translation>
     </message>
@@ -2959,70 +2961,70 @@ A fast, lightweight native Markdown editor built with C++ and Qt 6 Widgets.</sou
         <translation type="vanished">%1 個字</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="181"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="179"/>
         <source>Rows:</source>
         <translation>列數：</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="182"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="180"/>
         <source>Columns:</source>
         <translation>欄數：</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="185"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="227"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="183"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="225"/>
         <source>OK</source>
         <translation>確定</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="186"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="228"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="184"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="226"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="51"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="207"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="205"/>
         <source>Insert Image</source>
         <translation>插入圖片</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="214"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="212"/>
         <source>https://example.com/image.png</source>
         <translation>https://example.com/image.png</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="217"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="215"/>
         <source>Alternative text</source>
         <translation>替代文字</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="220"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="218"/>
         <source>Title (optional)</source>
         <translation>標題（選填）</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="222"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="220"/>
         <source>URL:</source>
         <translation>URL：</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="223"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="221"/>
         <source>Alt Text:</source>
         <translation>替代文字：</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="224"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="222"/>
         <source>Title:</source>
         <translation>標題：</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="258"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="256"/>
         <source>Images (%1)</source>
         <translation>圖片 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="259"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="257"/>
         <source>Select Image</source>
         <translation>選擇圖片</translation>
     </message>
@@ -3118,7 +3120,7 @@ Parse time: %6 ms</source>
     </message>
     <message>
         <location filename="../src/app/MainWindowFileOps.cpp" line="602"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="94"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
         <source>Untitled</source>
         <translation>無標題</translation>
     </message>
@@ -3167,7 +3169,7 @@ Parse time: %6 ms</source>
     </message>
     <message>
         <location filename="../src/app/MainWindowFileOps.cpp" line="735"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="189"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="185"/>
         <source>Pandoc was not found. Install Pandoc or set its path in Preferences → Export.</source>
         <translation>找不到 Pandoc。請安裝 Pandoc，或在偏好設定 → 匯出中設定其路徑。</translation>
     </message>
@@ -3187,24 +3189,24 @@ Parse time: %6 ms</source>
         <translation>已匯入 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="119"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="115"/>
         <source>Nothing to export</source>
         <translation>沒有可匯出的內容</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="265"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="300"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="99"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="297"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="95"/>
         <source>Export As</source>
         <translation>匯出</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="99"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="95"/>
         <source>%1 files (*%2)</source>
         <translation>%1 檔案 (*%2)</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="169"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="165"/>
         <source>Exporting %1…</source>
         <translation>正在匯出 %1…</translation>
     </message>
@@ -3213,20 +3215,20 @@ Parse time: %6 ms</source>
         <translation type="vanished">Pandoc 失敗：</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="281"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="319"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="113"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="141"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="173"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="241"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="278"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="313"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="86"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="109"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="137"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="169"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="240"/>
         <source>Export Failed</source>
         <translation>匯出失敗</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="284"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="322"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="248"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="281"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="316"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="247"/>
         <source>Exported to %1</source>
         <translation>已匯出到 %1</translation>
     </message>
@@ -3307,53 +3309,53 @@ This action cannot be undone.</source>
 %2</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="53"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="49"/>
         <source>Manage Export Presets...</source>
         <translation>管理匯出預設組...</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="86"/>
         <source>Enter a valid output extension in the export preset.</source>
         <translation>請在匯出預設組中輸入有效的輸出副檔名。</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="114"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="216"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="110"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="212"/>
         <source>The export destination is an open document. Choose another file.</source>
         <translation>匯出目標是已開啟的文件。請選擇其他檔案。</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="141"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="137"/>
         <source>Could not create a temporary export file.</source>
         <translation>無法建立暫存匯出檔案。</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="152"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="148"/>
         <source>PDF export failed: the printer device could not be opened.</source>
         <translation>PDF 匯出失敗：無法開啟印表機裝置。</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="157"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="153"/>
         <source>Image export failed. The image must fit within 64 million pixels and 32,767 pixels in height. Try a smaller width or scale, or export as PDF.</source>
         <translation>圖片匯出失敗。圖片總像素數不可超過 6400 萬，高度不可超過 32,767 像素。請減小寬度或縮放比例，或匯出為 PDF。</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="184"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="180"/>
         <source>Configure an executable and arguments containing ${outputPath}. Supported variables: ${inputPath}, ${outputPath}, ${currentPath}, ${currentFolder}, ${fileName}.</source>
         <translation>請設定可執行檔及包含 ${outputPath} 的參數。支援的變數：${inputPath}、${outputPath}、${currentPath}、${currentFolder}、${fileName}。</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="193"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="189"/>
         <source>Export resource was not found: %1</source>
         <translation>找不到匯出所需的資源：%1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="197"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="193"/>
         <source>Additional arguments cannot override the input format, output format, output path, or defaults file.</source>
         <translation>附加參數不可覆寫輸入格式、輸出格式、輸出路徑或預設設定檔。</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="210"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="206"/>
         <source>Export command failed:</source>
         <translation>匯出命令執行失敗：</translation>
     </message>
@@ -3773,14 +3775,14 @@ Would you like to open the download page?</source>
         <translation>複製為</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="341"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="335"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
         <location filename="../src/main.cpp" line="130"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="342"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="359"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="336"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="353"/>
         <source>Open in New Window</source>
         <translation>在新視窗開啟</translation>
     </message>
@@ -3835,48 +3837,48 @@ Would you like to open the download page?</source>
         <translation>下移區塊</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="344"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="361"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="338"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="355"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1030"/>
         <source>New File</source>
         <translation>新增檔案</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="345"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="362"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="339"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="356"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1043"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1049"/>
         <source>New Folder</source>
         <translation>新增資料夾</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="347"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="341"/>
         <source>Rename</source>
         <translation>重新命名</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="348"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="342"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="868"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="31"/>
         <source>Move To</source>
         <translation>移動到</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="349"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="343"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1145"/>
         <source>Duplicate</source>
         <translation>建立複本</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="354"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="364"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="348"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="358"/>
         <location filename="../src/app/MainWindowTabs.cpp" line="597"/>
         <source>Copy Path</source>
         <translation>複製路徑</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="355"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="365"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="349"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="359"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1244"/>
         <location filename="../src/app/MainWindowTabs.cpp" line="603"/>
         <source>Reveal in File Manager</source>
@@ -3890,6 +3892,7 @@ Would you like to open the download page?</source>
         <translation>無效的正規表示式：%1</translation>
     </message>
     <message>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="128"/>
         <location filename="../src/app/MainWindowFind.cpp" line="208"/>
         <source>Replace</source>
         <translation>取代</translation>
@@ -4009,7 +4012,7 @@ Replace with: %3</source>
     </message>
     <message>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="43"/>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="216"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="217"/>
         <source>Rename / Move</source>
         <translation>重新命名 / 移動</translation>
     </message>
@@ -4092,22 +4095,22 @@ Some originals could not be restored. Backups: %1</source>
 部分原始檔案無法還原。備份位置：%1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="191"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="192"/>
         <source>Link updates could not be completed. The path was not changed.</source>
         <translation>無法完成連結更新，路徑未變更。</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="206"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="207"/>
         <source>Could not rename or move: %1</source>
         <translation>無法重新命名或移動：%1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="244"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="245"/>
         <source>Update Note Links</source>
         <translation>更新筆記連結</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="274"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="275"/>
         <source>Links updated. Originals backed up in %1</source>
         <translation>連結已更新。原始檔案已備份至 %1</translation>
     </message>
@@ -4365,17 +4368,17 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
 <context>
     <name>muffin::PrefsAppearancePage</name>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="294"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="296"/>
         <source>Theme</source>
         <translation>佈景主題</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="295"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="297"/>
         <source>Zoom</source>
         <translation>縮放</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="296"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="298"/>
         <source>Reset</source>
         <translation>重設</translation>
     </message>
@@ -4384,94 +4387,99 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation type="vanished">文字大小</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="325"/>
         <source>Content Width</source>
         <translation>內容寬度</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="316"/>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="321"/>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="324"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="318"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="326"/>
         <source>Theme Default</source>
         <translation>佈景主題預設值</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="297"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="299"/>
         <source>Text Scale</source>
         <translation>文字縮放</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="300"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="302"/>
         <source>Fonts and Typography</source>
         <translation>字型與排版</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="301"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="303"/>
         <source>Fonts</source>
         <translation>字型</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="302"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="304"/>
         <source>Font sizes</source>
         <translation>字級</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="303"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="305"/>
         <source>Heading sizes</source>
         <translation>標題字級</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="304"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="306"/>
         <source>Theme defaults are kept unless overridden. Sizes are logical pixels before text scale and zoom. Headings keep the theme&apos;s proportions unless set individually.</source>
         <translation>未自行設定的選項將保留佈景主題預設值。字級以套用文字縮放和頁面縮放前的邏輯像素為單位。未個別設定的標題字級將保持佈景主題的比例。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="306"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="308"/>
         <source>Body font</source>
         <translation>內文字型</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="307"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="309"/>
         <source>Code font</source>
         <translation>程式碼字型</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="308"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="310"/>
         <source>Body size</source>
         <translation>內文字級</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="309"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="311"/>
         <source>Code size</source>
         <translation>程式碼字級</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="310"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="312"/>
         <source>Source editor size</source>
         <translation>原始碼編輯器字級</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="312"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="314"/>
         <source>Heading %1 size</source>
         <translation>標題 %1 字級</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="314"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="316"/>
         <source>ABC 123</source>
         <extracomment>Font dropdown sample. Add a short sample in this language&apos;s script; keep it compact. The English fallback is ABC 123.</extracomment>
         <translation>ABC 123 繁體中文</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="321"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
         <source>Follow code size</source>
         <translation>跟隨程式碼字級</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="327"/>
+        <source>Narrow (860 px)</source>
+        <translation>較窄（860 像素）</translation>
     </message>
     <message>
         <source>Heading and source editor sizes</source>
         <translation type="vanished">標題與原始碼編輯器字級</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="322"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="324"/>
         <source>Restore theme fonts</source>
         <translation>還原佈景主題字型</translation>
     </message>
@@ -4484,32 +4492,32 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation type="vanished">內文預覽 — Aa 123 中文</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="325"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="328"/>
         <source>Comfortable (1024 px)</source>
         <translation>舒適（1024 像素）</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="326"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="329"/>
         <source>Wide (1200 px)</source>
         <translation>寬（1200 像素）</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="327"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="330"/>
         <source>Full Width</source>
         <translation>全寬</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="328"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="331"/>
         <source>Status Bar</source>
         <translation>狀態列</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="329"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="332"/>
         <source>Show status bar</source>
         <translation>顯示狀態列</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="331"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="334"/>
         <source>Import Theme...</source>
         <translation>匯入佈景主題…</translation>
     </message>
@@ -6304,12 +6312,12 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>搜尋</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="370"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="364"/>
         <source>Expand All Folders</source>
         <translation>展開所有資料夾</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="371"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="365"/>
         <location filename="../src/app/SidebarWidget.cpp" line="1131"/>
         <source>Collapse All Folders</source>
         <translation>收合所有資料夾</translation>
@@ -6323,7 +6331,7 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation type="vanished">開啟資料夾...</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="372"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="366"/>
         <source>Close Folder</source>
         <translation>關閉資料夾</translation>
     </message>
@@ -6494,42 +6502,42 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
 <context>
     <name>muffin::VirtualSourceEdit</name>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="310"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="316"/>
         <source>Markdown source editor</source>
         <translation>Markdown 原始碼編輯器</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="311"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="317"/>
         <source>Plain-text Markdown source</source>
         <translation>純文字 Markdown 原始碼</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1712"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1711"/>
         <source>Undo</source>
         <translation>復原</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1714"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1713"/>
         <source>Redo</source>
         <translation>重做</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1718"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1717"/>
         <source>Cut</source>
         <translation>剪下</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1724"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1723"/>
         <source>Copy</source>
         <translation>複製</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1728"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1727"/>
         <source>Paste</source>
         <translation>貼上</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1739"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1738"/>
         <source>Select All</source>
         <translation>全部選取</translation>
     </message>
@@ -6670,25 +6678,25 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
 <context>
     <name>muffin::WorkspaceReplace</name>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="171"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="183"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="204"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="166"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="178"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="199"/>
         <source>Could not create recovery folder</source>
         <translation>無法建立復原資料夾</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="176"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="280"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="171"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="278"/>
         <source>Another folder replacement is running</source>
         <translation>另一個資料夾取代正在進行</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="285"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="283"/>
         <source>Could not read recovery journal</source>
         <translation>無法讀取復原記錄</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="291"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="289"/>
         <source>Invalid recovery journal</source>
         <translation>復原記錄無效</translation>
     </message>

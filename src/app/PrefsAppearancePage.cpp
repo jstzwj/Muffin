@@ -223,7 +223,9 @@ muffin::PrefsAppearancePage::PrefsAppearancePage(QWidget* parent) : PreferencesP
   contentWidthLayout->setSpacing(18);
   contentWidthLabel_ = makeSectionLabel(contentWidthCard);
   contentWidthCombo_ = new PreferencesComboBox(contentWidthCard);
+  contentWidthCombo_->setObjectName(QStringLiteral("ContentWidth"));
   contentWidthCombo_->addItem(QString(), 0);
+  contentWidthCombo_->addItem(QString(), 860);
   contentWidthCombo_->addItem(QString(), 1024);
   contentWidthCombo_->addItem(QString(), 1200);
   contentWidthCombo_->addItem(QString(), -1);
@@ -322,9 +324,10 @@ void muffin::PrefsAppearancePage::retranslateUi() {
   resetFontsButton_->setText(tr("Restore theme fonts"));
   contentWidthLabel_->setText(tr("Content Width"));
   contentWidthCombo_->setItemText(0, tr("Theme Default"));
-  contentWidthCombo_->setItemText(1, tr("Comfortable (1024 px)"));
-  contentWidthCombo_->setItemText(2, tr("Wide (1200 px)"));
-  contentWidthCombo_->setItemText(3, tr("Full Width"));
+  contentWidthCombo_->setItemText(1, tr("Narrow (860 px)"));
+  contentWidthCombo_->setItemText(2, tr("Comfortable (1024 px)"));
+  contentWidthCombo_->setItemText(3, tr("Wide (1200 px)"));
+  contentWidthCombo_->setItemText(4, tr("Full Width"));
   statusBarLabel_->setText(tr("Status Bar"));
   showStatusBarCheck_->setText(tr("Show status bar"));
   if (importThemeButton_) {

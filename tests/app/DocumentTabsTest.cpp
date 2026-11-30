@@ -977,6 +977,25 @@ void searchPreferences() {
           "restore every search default");
 }
 
+void appearanceContentWidth() {
+  PreferencesDialog preferences;
+  auto* width = preferences.findChild<QComboBox*>("ContentWidth");
+  require(width && width->count() == 5, "content width lists the theme default, three widths and full width");
+  require(width->itemData(0).toInt() == 0 && width->itemData(1).toInt() == 860 && width->itemData(2).toInt() == 1024 &&
+              width->itemData(3).toInt() == 1200 && width->itemData(4).toInt() == -1,
+          "the narrow tier sits between the theme default and comfortable");
+  require(width->itemText(1) == QCoreApplication::translate("muffin::PrefsAppearancePage", "Narrow (860 px)"),
+          "the narrow tier is labelled through the translation catalog");
+  int requested = 0;
+  QObject::connect(&preferences, &PreferencesDialog::contentWidthPxRequested, [&](int px) { requested = px; });
+  preferences.setContentWidthPx(860);
+  require(width->currentData().toInt() == 860 && requested == 0, "restoring a stored width selects its tier silently");
+  width->setCurrentIndex(width->findData(1200));
+  require(requested == 1200, "choosing a tier requests its width");
+  width->setCurrentIndex(width->findData(860));
+  require(requested == 860, "the narrow tier requests 860 px");
+}
+
 void exportNumberControls() {
   QSettings().setValue("preferences/lastCategory", "export");
   QSettings().setValue("export/lastPage", 1);
@@ -5398,6 +5417,7 @@ int main(int argc, char** argv) {
   runTest("exportPresetsAndRepeat", exportPresetsAndRepeat);
   runTest("exportNumberControls", exportNumberControls);
   runTest("searchPreferences", searchPreferences);
+  runTest("appearanceContentWidth", appearanceContentWidth);
   runTest("exportPathRowsFitControls", exportPathRowsFitControls);
   if (QCoreApplication::arguments().contains(QStringLiteral("--export-options")))
     return 0;

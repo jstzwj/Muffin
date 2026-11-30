@@ -1019,7 +1019,7 @@ Make it your default editor now?</source>
 <context>
     <name>muffin::BlockLayoutBuilder</name>
     <message>
-        <location filename="../src/render/BlockLayoutBuilder.cpp" line="492"/>
+        <location filename="../src/render/BlockLayoutBuilder.cpp" line="493"/>
         <source>Start writing...</source>
         <translation>Начните писать...</translation>
     </message>
@@ -1050,7 +1050,7 @@ Make it your default editor now?</source>
 <context>
     <name>muffin::DocumentSession</name>
     <message>
-        <location filename="../src/document/DocumentSession.cpp" line="872"/>
+        <location filename="../src/document/DocumentSession.cpp" line="889"/>
         <source>Untitled</source>
         <translation>Без названия</translation>
     </message>
@@ -1103,13 +1103,13 @@ Make it your default editor now?</source>
     <name>muffin::EditorView</name>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="116"/>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1692"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1691"/>
         <source>(no spelling suggestions)</source>
         <translation>(нет вариантов исправления)</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="132"/>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1703"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1702"/>
         <source>Ignore &quot;%1&quot;</source>
         <translation>Игнорировать «%1»</translation>
     </message>
@@ -1119,12 +1119,12 @@ Make it your default editor now?</source>
         <translation>Загрузка…</translation>
     </message>
     <message>
-        <location filename="../src/editor/EditorView.cpp" line="835"/>
+        <location filename="../src/editor/EditorView.cpp" line="834"/>
         <source>Markdown editor</source>
         <translation>Редактор Markdown</translation>
     </message>
     <message>
-        <location filename="../src/editor/EditorView.cpp" line="836"/>
+        <location filename="../src/editor/EditorView.cpp" line="835"/>
         <source>Rendered Markdown document</source>
         <translation>Отрендеренный документ Markdown</translation>
     </message>
@@ -1132,88 +1132,86 @@ Make it your default editor now?</source>
 <context>
     <name>muffin::FileController</name>
     <message>
-        <location filename="../src/io/FileController.cpp" line="367"/>
+        <location filename="../src/io/FileController.cpp" line="368"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="368"/>
+        <location filename="../src/io/FileController.cpp" line="369"/>
         <source>Markdown and text files (*.md *.markdown *.mdown *.txt);;All files (*.*)</source>
         <translation>Файлы Markdown и текстовые файлы (*.md *.markdown *.mdown *.txt);;Все файлы (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="478"/>
+        <location filename="../src/io/FileController.cpp" line="479"/>
         <source>Save As</source>
         <translation>Сохранить как</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="603"/>
+        <location filename="../src/io/FileController.cpp" line="619"/>
         <source>The document cannot be encoded as %1.</source>
         <translation>Документ невозможно закодировать в %1.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="695"/>
+        <location filename="../src/io/FileController.cpp" line="702"/>
         <source>Markdown files (*.md);;Text files (*.txt);;All files (*.*)</source>
         <translation>Файлы Markdown (*.md);;Текстовые файлы (*.txt);;Все файлы (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="510"/>
-        <location filename="../src/io/FileController.cpp" line="658"/>
+        <location filename="../src/io/FileController.cpp" line="511"/>
+        <location filename="../src/io/FileController.cpp" line="665"/>
         <source>Muffin</source>
         <translation>Muffin</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="478"/>
+        <location filename="../src/io/FileController.cpp" line="479"/>
         <source>Markdown files (*.md *.markdown);;Text files (*.txt);;All files (*.*)</source>
         <translation>Файлы Markdown (*.md *.markdown);;Текстовые файлы (*.txt);;Все файлы (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="510"/>
+        <location filename="../src/io/FileController.cpp" line="511"/>
         <source>The current document has unsaved changes.</source>
         <translation>В текущем документе есть несохранённые изменения.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="529"/>
+        <location filename="../src/io/FileController.cpp" line="530"/>
         <source>File Missing</source>
         <translation>Файл отсутствует</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="530"/>
+        <location filename="../src/io/FileController.cpp" line="531"/>
         <source>The file &quot;%1&quot; no longer exists on disk. Use Save As to write it to a new location.</source>
         <translation>Файл «%1» больше не существует на диске. Используйте «Сохранить как», чтобы записать его в другое место.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="538"/>
+        <location filename="../src/io/FileController.cpp" line="539"/>
         <source>File Changed on Disk</source>
         <translation>Файл изменён на диске</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="539"/>
+        <location filename="../src/io/FileController.cpp" line="540"/>
         <source>The file &quot;%1&quot; has been changed outside Muffin. Overwrite it?</source>
         <translation>Файл «%1» был изменён вне Muffin. Перезаписать его?</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="548"/>
-        <location filename="../src/io/FileController.cpp" line="636"/>
+        <location filename="../src/io/FileController.cpp" line="549"/>
+        <location filename="../src/io/FileController.cpp" line="643"/>
         <source>Open Failed</source>
         <translation>Не удалось открыть</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="563"/>
+        <location filename="../src/io/FileController.cpp" line="564"/>
         <source>Could not detect a lossless text encoding for this file.</source>
         <translation>Не удалось определить кодировку текста для этого файла без потери данных.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="574"/>
-        <location filename="../src/io/FileController.cpp" line="611"/>
-        <location filename="../src/io/FileController.cpp" line="616"/>
+        <location filename="../src/io/FileController.cpp" line="623"/>
         <source>Save Failed</source>
         <translation>Не удалось сохранить</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="563"/>
-        <location filename="../src/io/FileController.cpp" line="602"/>
-        <location filename="../src/io/FileController.cpp" line="642"/>
+        <location filename="../src/io/FileController.cpp" line="564"/>
+        <location filename="../src/io/FileController.cpp" line="618"/>
+        <location filename="../src/io/FileController.cpp" line="649"/>
         <source>Encoding Error</source>
         <translation>Ошибка кодировки</translation>
     </message>
@@ -1222,27 +1220,27 @@ Make it your default editor now?</source>
         <translation type="vanished">Неподдерживаемая кодировка: %1</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="643"/>
+        <location filename="../src/io/FileController.cpp" line="650"/>
         <source>Failed to decode file with encoding: %1</source>
         <translation>Не удалось декодировать файл с кодировкой: %1</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="658"/>
+        <location filename="../src/io/FileController.cpp" line="665"/>
         <source>The document has unsaved changes. Save before reopening with a new encoding?</source>
         <translation>Документ содержит несохранённые изменения. Сохранить перед повторным открытием с новой кодировкой?</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="695"/>
+        <location filename="../src/io/FileController.cpp" line="702"/>
         <source>Move To</source>
         <translation>Переместить в</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="704"/>
+        <location filename="../src/io/FileController.cpp" line="711"/>
         <source>Move Failed</source>
         <translation>Ошибка перемещения</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="704"/>
+        <location filename="../src/io/FileController.cpp" line="711"/>
         <source>Could not move file to:
 %1</source>
         <translation>Не удалось переместить файл в:
@@ -1503,7 +1501,7 @@ Make it your default editor now?</source>
         <translation>Открыть папку</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1936"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1940"/>
         <source>Show / Hide Sidebar</source>
         <translation>Показать / скрыть боковую панель</translation>
     </message>
@@ -1512,7 +1510,7 @@ Make it your default editor now?</source>
         <translation type="vanished">Переключить режим исходного кода / просмотра</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2168"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2172"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="85"/>
         <location filename="../src/app/MainWindowSearch.cpp" line="264"/>
         <source>File</source>
@@ -1545,12 +1543,12 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="144"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2176"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2180"/>
         <source>Open Recent</source>
         <translation>Недавние файлы</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2180"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2184"/>
         <source>Reopen with Encoding</source>
         <translation>Открыть заново в кодировке</translation>
     </message>
@@ -1576,7 +1574,7 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="199"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="352"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="346"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="402"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1228"/>
         <source>Properties</source>
@@ -1603,24 +1601,24 @@ Make it your default editor now?</source>
         <translation>Импорт...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1917"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1921"/>
         <source>Could not move images:
 %1</source>
         <translation>Не удалось переместить изображения:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1971"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1975"/>
         <source>Source and Preview</source>
         <translation>Исходный код и предпросмотр</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2132"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2136"/>
         <source>&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Platform:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;Author:&lt;/b&gt; 夏寒&lt;br&gt;&lt;b&gt;License:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;Website:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</source>
         <translation>&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Платформа:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;Автор:&lt;/b&gt; 夏寒&lt;br&gt;&lt;b&gt;Лицензия:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;Сайт:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2195"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2199"/>
         <source>Export</source>
         <translation>Экспорт</translation>
     </message>
@@ -1639,7 +1637,7 @@ Make it your default editor now?</source>
         <translation type="vanished">Закрыть</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2231"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2235"/>
         <source>Edit</source>
         <translation>Правка</translation>
     </message>
@@ -1694,7 +1692,7 @@ Make it your default editor now?</source>
         <translation>Вставить как обычный текст</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2248"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2252"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="233"/>
         <source>Select</source>
         <translation>Выделить</translation>
@@ -1725,12 +1723,12 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="546"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="350"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="344"/>
         <source>Delete</source>
         <translation>Удалить</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2270"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2274"/>
         <source>Delete Range</source>
         <translation>Удалить диапазон</translation>
     </message>
@@ -1756,17 +1754,17 @@ Make it your default editor now?</source>
         <translation>Удалить текущее слово</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2279"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2283"/>
         <source>Math Tools</source>
         <translation>Математические инструменты</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2285"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2289"/>
         <source>Smart Punctuation</source>
         <translation>Умная пунктуация</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2299"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2303"/>
         <source>Line Breaks</source>
         <translation>Переносы строк</translation>
     </message>
@@ -1794,13 +1792,13 @@ Make it your default editor now?</source>
         <translation type="vanished">Проверка орфографии...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2309"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2313"/>
         <source>Find and Replace</source>
         <translation>Найти и заменить</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="739"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2330"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2334"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="60"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="215"/>
         <source>Paragraph</source>
@@ -1822,8 +1820,8 @@ Make it your default editor now?</source>
         <translation>Понизить уровень заголовка</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2365"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2446"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2369"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2450"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="172"/>
         <source>Table</source>
         <translation>Таблица</translation>
@@ -1840,12 +1838,12 @@ Make it your default editor now?</source>
         <translation>Блок кода</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2392"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2396"/>
         <source>Code Tools</source>
         <translation>Инструменты кода</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2405"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2409"/>
         <source>Alert</source>
         <translation>Предупреждение</translation>
     </message>
@@ -1872,12 +1870,12 @@ Make it your default editor now?</source>
         <translation>Список задач</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2347"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2351"/>
         <source>Task Status</source>
         <translation>Статус задачи</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2353"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2357"/>
         <source>List Indent</source>
         <translation>Отступ списка</translation>
     </message>
@@ -1912,7 +1910,7 @@ Make it your default editor now?</source>
         <translation>Оглавление</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2418"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2422"/>
         <source>Front Matter</source>
         <translation>Метаданные</translation>
     </message>
@@ -1932,7 +1930,7 @@ Make it your default editor now?</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2483"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2487"/>
         <source>Format</source>
         <translation>Формат</translation>
     </message>
@@ -1977,22 +1975,22 @@ Make it your default editor now?</source>
         <translation>Гиперссылка</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2215"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2219"/>
         <source>Export Presets</source>
         <translation>Профили экспорта</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2433"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2437"/>
         <source>Paragraph Alignment</source>
         <translation>Выравнивание абзаца</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2495"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2499"/>
         <source>Link Actions</source>
         <translation>Действия со ссылкой</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2502"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2506"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="156"/>
         <source>Image</source>
         <translation>Изображение</translation>
@@ -2018,72 +2016,74 @@ Make it your default editor now?</source>
         <translation>Удалить файл изображения</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1608"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1609"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1634"/>
         <source>Copy Image To...</source>
         <translation>Копировать изображение в...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1642"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1644"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1668"/>
         <source>Rename / Move Image To...</source>
         <translation>Переименовать / Переместить изображение в...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1716"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1720"/>
         <source>Upload All Local Images</source>
         <translation>Загрузить все локальные изображения</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1775"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1779"/>
         <source>Reload All Images</source>
         <translation>Перезагрузить все изображения</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2519"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2523"/>
         <source>Resize Image</source>
         <translation>Изменить размер изображения</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1786"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1790"/>
         <source>25%</source>
         <translation>25%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1796"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1800"/>
         <source>50%</source>
         <translation>50%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1806"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1810"/>
         <source>75%</source>
         <translation>75%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1816"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1820"/>
         <source>100%</source>
         <translation>100%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1827"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1831"/>
         <source>150%</source>
         <translation>150%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1837"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1841"/>
         <source>Custom...</source>
         <translation>Другой...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2531"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2535"/>
         <source>Convert Image Syntax</source>
         <translation>Преобразовать синтаксис изображения</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1859"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1863"/>
         <source>Standard Markdown ![](url)</source>
         <translation>Стандартный Markdown ![](url)</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1866"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1870"/>
         <source>HTML &lt;img&gt;</source>
         <translation>HTML &lt;img&gt;</translation>
     </message>
@@ -2104,17 +2104,17 @@ Make it your default editor now?</source>
         <translation type="vanished">Копировать в пользовательскую папку</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1873"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1877"/>
         <source>Copy All Images To...</source>
         <translation>Копировать все изображения в...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1900"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1904"/>
         <source>Move All Images To...</source>
         <translation>Переместить все изображения в...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1930"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1934"/>
         <source>Global Image Settings...</source>
         <translation>Глобальные настройки изображений...</translation>
     </message>
@@ -2125,7 +2125,7 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="1018"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="165"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="163"/>
         <source>Insert Table</source>
         <translation>Вставить таблицу</translation>
     </message>
@@ -2255,33 +2255,33 @@ Make it your default editor now?</source>
         <translation>Форматировать исходный код таблицы</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1682"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1722"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1685"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1726"/>
         <source>No upload command is configured.
 Set up a custom upload command in Preferences → Images.</source>
         <translation>Команда загрузки не настроена.
 Настройте собственную команду загрузки в разделе Настройки → Изображения.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1698"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1754"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1701"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1758"/>
         <source>Upload failed:
 %1</source>
         <translation>Сбой загрузки:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1744"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1748"/>
         <source>There are no local images to upload.</source>
         <translation>Нет локальных изображений для загрузки.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1756"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1760"/>
         <source>the uploader did not return one URL per image</source>
         <translation>программа загрузки не вернула по одному URL для каждого изображения</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1770"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1774"/>
         <source>Uploaded %1 image(s).</source>
         <translation>Загружено изображений: %1.</translation>
     </message>
@@ -2298,7 +2298,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
 Живой предпросмотр и редактирование исходного кода; экспорт в PDF, HTML и множество других форматов через Pandoc; вставка изображений с копированием в папку и загрузкой через пользовательскую команду; проверка орфографии; темы; поиск и замена; структура; быстрое открытие; и восстановление черновиков, устойчивое к сбоям.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2456"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2460"/>
         <source>Code</source>
         <translation>Код</translation>
     </message>
@@ -2322,7 +2322,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation>Задать язык...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2474"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2478"/>
         <source>Math</source>
         <translation>Математика</translation>
     </message>
@@ -2337,17 +2337,17 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation>Задать HTML...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2546"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2550"/>
         <source>View</source>
         <translation>Вид</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1947"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1951"/>
         <source>Outline</source>
         <translation>Структура</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1952"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1956"/>
         <source>File Tree</source>
         <translation>Дерево файлов</translation>
     </message>
@@ -2356,57 +2356,57 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation type="vanished">Поиск</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1957"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1961"/>
         <source>Source Code Mode</source>
         <translation>Режим исходного кода</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1984"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1988"/>
         <source>Word Wrap</source>
         <translation>Перенос строк</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1997"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2001"/>
         <source>Focus Mode</source>
         <translation>Режим фокусировки</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2008"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2012"/>
         <source>Typewriter Mode</source>
         <translation>Режим пишущей машинки</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2019"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2023"/>
         <source>Show Status Bar</source>
         <translation>Показать строку состояния</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2030"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2034"/>
         <source>Word Count Window</source>
         <translation>Окно подсчёта слов</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2034"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2038"/>
         <source>Toggle Full Screen</source>
         <translation>Переключить полноэкранный режим</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2039"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2043"/>
         <source>Always on Top</source>
         <translation>Поверх всех окон</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2050"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2054"/>
         <source>Actual Size</source>
         <translation>Фактический размер</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2059"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2063"/>
         <source>Zoom In</source>
         <translation>Увеличить</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2068"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2072"/>
         <source>Zoom Out</source>
         <translation>Уменьшить</translation>
     </message>
@@ -2419,67 +2419,68 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation type="vanished">&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Платформа:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;Автор:&lt;/b&gt; jstzwj&lt;br&gt;&lt;b&gt;Лицензия:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;Сайт:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2362"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2366"/>
         <source>Insert</source>
         <translation>Вставка</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2576"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2580"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2578"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2582"/>
         <source>Help</source>
         <translation>Справка</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2084"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2088"/>
         <source>Quick Start</source>
         <translation>Быстрый старт</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2088"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2092"/>
         <source>Markdown Reference</source>
         <translation>Справочник Markdown</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2092"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2096"/>
         <source>Custom Themes</source>
         <translation>Пользовательские темы</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2096"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2100"/>
         <source>Acknowledgements</source>
         <translation>Благодарности</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2100"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2104"/>
         <source>Changelog</source>
         <translation>Журнал изменений</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2108"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2112"/>
         <source>Official Website</source>
         <translation>Официальный сайт</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2113"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2117"/>
         <source>Feedback</source>
         <translation>Обратная связь</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2120"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2124"/>
         <source>Check for Updates...</source>
         <translation>Проверить обновления...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2128"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2132"/>
         <source>About</source>
         <translation>О программе</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="1592"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1600"/>
         <source>Delete Image</source>
         <translation>Удалить изображение</translation>
     </message>
@@ -2510,7 +2511,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="252"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2465"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2469"/>
         <source>HTML</source>
         <translation>HTML</translation>
     </message>
@@ -2624,7 +2625,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="634"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="358"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="352"/>
         <source>Find in Folder…</source>
         <translation>Найти в папке…</translation>
     </message>
@@ -2826,19 +2827,20 @@ This cannot be undone.</source>
 Это действие нельзя отменить.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1619"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1620"/>
         <source>Copy Image To</source>
         <translation>Копировать изображение в</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1653"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1655"/>
         <source>Move Image To</source>
         <translation>Переместить изображение в</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1675"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1681"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1697"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1678"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1684"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1700"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1711"/>
         <source>Upload Image</source>
         <translation>Загрузить изображение</translation>
     </message>
@@ -2849,53 +2851,53 @@ Set up an image uploader in Preferences → Images.</source>
 Настройте загрузчик в Настройки → Изображения.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1721"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1743"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1753"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1768"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1769"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1725"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1747"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1757"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1772"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1773"/>
         <source>Upload All Images</source>
         <translation>Загрузить все изображения</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1844"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1848"/>
         <source>Image Size</source>
         <translation>Размер изображения</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1844"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1848"/>
         <source>Zoom percent:</source>
         <translation>Процент масштаба:</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1881"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1885"/>
         <source>Copy All Images To</source>
         <translation>Копировать все изображения в</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1893"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1897"/>
         <source>Copy All Images</source>
         <translation>Копировать все изображения</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1894"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1898"/>
         <source>Copied %1 of %2 image(s).</source>
         <translation>Скопировано %1 из %2 изображений.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1908"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1912"/>
         <source>Move All Images To</source>
         <translation>Переместить все изображения в</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1916"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1922"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1924"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1920"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1926"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1928"/>
         <source>Move All Images</source>
         <translation>Переместить все изображения</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1925"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1929"/>
         <source>Moved %1 image(s).</source>
         <translation>Перемещено %1 изображений.</translation>
     </message>
@@ -2930,7 +2932,7 @@ Set up an image uploader in Preferences → Images.</source>
         <translation>TeX:</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2131"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2135"/>
         <source>About Muffin</source>
         <translation>О Muffin</translation>
     </message>
@@ -2951,70 +2953,70 @@ A fast, lightweight native Markdown editor built with C++ and Qt 6 Widgets.</sou
         <translation type="vanished">%1 слов</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="181"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="179"/>
         <source>Rows:</source>
         <translation>Строки:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="182"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="180"/>
         <source>Columns:</source>
         <translation>Столбцы:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="185"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="227"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="183"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="225"/>
         <source>OK</source>
         <translation>ОК</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="186"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="228"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="184"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="226"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="51"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="207"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="205"/>
         <source>Insert Image</source>
         <translation>Вставить изображение</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="214"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="212"/>
         <source>https://example.com/image.png</source>
         <translation>https://example.com/image.png</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="217"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="215"/>
         <source>Alternative text</source>
         <translation>Альтернативный текст</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="220"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="218"/>
         <source>Title (optional)</source>
         <translation>Заголовок (необязательно)</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="222"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="220"/>
         <source>URL:</source>
         <translation>URL:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="223"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="221"/>
         <source>Alt Text:</source>
         <translation>Альт. текст:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="224"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="222"/>
         <source>Title:</source>
         <translation>Заголовок:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="258"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="256"/>
         <source>Images (%1)</source>
         <translation>Изображения (%1)</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="259"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="257"/>
         <source>Select Image</source>
         <translation>Выбрать изображение</translation>
     </message>
@@ -3112,7 +3114,7 @@ Parse time: %6 ms</source>
     </message>
     <message>
         <location filename="../src/app/MainWindowFileOps.cpp" line="602"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="94"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
         <source>Untitled</source>
         <translation>Без названия</translation>
     </message>
@@ -3163,7 +3165,7 @@ Parse time: %6 ms</source>
     </message>
     <message>
         <location filename="../src/app/MainWindowFileOps.cpp" line="735"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="189"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="185"/>
         <source>Pandoc was not found. Install Pandoc or set its path in Preferences → Export.</source>
         <translation>Pandoc не найден. Установите Pandoc или укажите путь в Настройки → Экспорт.</translation>
     </message>
@@ -3183,24 +3185,24 @@ Parse time: %6 ms</source>
         <translation>Импортировано %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="119"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="115"/>
         <source>Nothing to export</source>
         <translation>Нечего экспортировать</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="265"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="300"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="99"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="297"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="95"/>
         <source>Export As</source>
         <translation>Экспортировать как</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="99"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="95"/>
         <source>%1 files (*%2)</source>
         <translation>Файлы %1 (*%2)</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="169"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="165"/>
         <source>Exporting %1…</source>
         <translation>Экспорт %1…</translation>
     </message>
@@ -3209,20 +3211,20 @@ Parse time: %6 ms</source>
         <translation type="vanished">Сбой Pandoc:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="281"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="319"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="113"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="141"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="173"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="241"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="278"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="313"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="86"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="109"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="137"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="169"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="240"/>
         <source>Export Failed</source>
         <translation>Ошибка экспорта</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="284"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="322"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="248"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="281"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="316"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="247"/>
         <source>Exported to %1</source>
         <translation>Экспортировано в %1</translation>
     </message>
@@ -3303,53 +3305,53 @@ This action cannot be undone.</source>
 %2</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="53"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="49"/>
         <source>Manage Export Presets...</source>
         <translation>Управление профилями экспорта...</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="86"/>
         <source>Enter a valid output extension in the export preset.</source>
         <translation>Укажите допустимое расширение выходного файла в профиле экспорта.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="114"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="216"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="110"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="212"/>
         <source>The export destination is an open document. Choose another file.</source>
         <translation>Файл назначения экспорта сейчас открыт как документ. Выберите другой файл.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="141"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="137"/>
         <source>Could not create a temporary export file.</source>
         <translation>Не удалось создать временный файл для экспорта.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="152"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="148"/>
         <source>PDF export failed: the printer device could not be opened.</source>
         <translation>Ошибка экспорта в PDF: не удалось открыть устройство принтера.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="157"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="153"/>
         <source>Image export failed. The image must fit within 64 million pixels and 32,767 pixels in height. Try a smaller width or scale, or export as PDF.</source>
         <translation>Не удалось экспортировать изображение. Изображение должно содержать не более 64 миллионов пикселей, а его высота не должна превышать 32 767 пикселей. Уменьшите ширину или масштаб либо экспортируйте в PDF.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="184"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="180"/>
         <source>Configure an executable and arguments containing ${outputPath}. Supported variables: ${inputPath}, ${outputPath}, ${currentPath}, ${currentFolder}, ${fileName}.</source>
         <translation>Укажите исполняемый файл и аргументы, содержащие ${outputPath}. Поддерживаемые переменные: ${inputPath}, ${outputPath}, ${currentPath}, ${currentFolder}, ${fileName}.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="193"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="189"/>
         <source>Export resource was not found: %1</source>
         <translation>Ресурс для экспорта не найден: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="197"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="193"/>
         <source>Additional arguments cannot override the input format, output format, output path, or defaults file.</source>
         <translation>Дополнительные аргументы не могут переопределять входной формат, выходной формат, путь вывода или файл настроек по умолчанию.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="210"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="206"/>
         <source>Export command failed:</source>
         <translation>Ошибка команды экспорта:</translation>
     </message>
@@ -3769,14 +3771,14 @@ Would you like to open the download page?</source>
         <translation>Копировать как</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="341"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="335"/>
         <source>Open</source>
         <translation>Открыть</translation>
     </message>
     <message>
         <location filename="../src/main.cpp" line="130"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="342"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="359"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="336"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="353"/>
         <source>Open in New Window</source>
         <translation>Открыть в новом окне</translation>
     </message>
@@ -3831,48 +3833,48 @@ Would you like to open the download page?</source>
         <translation>Переместить блок вниз</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="344"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="361"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="338"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="355"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1030"/>
         <source>New File</source>
         <translation>Новый файл</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="345"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="362"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="339"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="356"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1043"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1049"/>
         <source>New Folder</source>
         <translation>Новая папка</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="347"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="341"/>
         <source>Rename</source>
         <translation>Переименовать</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="348"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="342"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="868"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="31"/>
         <source>Move To</source>
         <translation>Переместить в</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="349"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="343"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1145"/>
         <source>Duplicate</source>
         <translation>Создать копию</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="354"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="364"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="348"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="358"/>
         <location filename="../src/app/MainWindowTabs.cpp" line="597"/>
         <source>Copy Path</source>
         <translation>Копировать путь</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="355"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="365"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="349"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="359"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1244"/>
         <location filename="../src/app/MainWindowTabs.cpp" line="603"/>
         <source>Reveal in File Manager</source>
@@ -3886,6 +3888,7 @@ Would you like to open the download page?</source>
         <translation>Недопустимое регулярное выражение: %1</translation>
     </message>
     <message>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="128"/>
         <location filename="../src/app/MainWindowFind.cpp" line="208"/>
         <source>Replace</source>
         <translation>Заменить</translation>
@@ -4005,7 +4008,7 @@ Replace with: %3</source>
     </message>
     <message>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="43"/>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="216"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="217"/>
         <source>Rename / Move</source>
         <translation>Переименовать / Переместить</translation>
     </message>
@@ -4088,22 +4091,22 @@ Some originals could not be restored. Backups: %1</source>
 Некоторые оригиналы не удалось восстановить. Резервные копии: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="191"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="192"/>
         <source>Link updates could not be completed. The path was not changed.</source>
         <translation>Не удалось завершить обновление ссылок. Путь не был изменён.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="206"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="207"/>
         <source>Could not rename or move: %1</source>
         <translation>Не удалось переименовать или переместить: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="244"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="245"/>
         <source>Update Note Links</source>
         <translation>Обновить ссылки на заметки</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="274"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="275"/>
         <source>Links updated. Originals backed up in %1</source>
         <translation>Ссылки обновлены. Резервные копии оригиналов сохранены в %1</translation>
     </message>
@@ -4361,17 +4364,17 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
 <context>
     <name>muffin::PrefsAppearancePage</name>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="294"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="296"/>
         <source>Theme</source>
         <translation>Тема</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="295"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="297"/>
         <source>Zoom</source>
         <translation>Масштаб</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="296"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="298"/>
         <source>Reset</source>
         <translation>Сбросить</translation>
     </message>
@@ -4380,94 +4383,99 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation type="vanished">Размер текста</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="325"/>
         <source>Content Width</source>
         <translation>Ширина содержимого</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="316"/>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="321"/>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="324"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="318"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="326"/>
         <source>Theme Default</source>
         <translation>По умолчанию для темы</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="297"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="299"/>
         <source>Text Scale</source>
         <translation>Масштаб текста</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="300"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="302"/>
         <source>Fonts and Typography</source>
         <translation>Шрифты и типографика</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="301"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="303"/>
         <source>Fonts</source>
         <translation>Шрифты</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="302"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="304"/>
         <source>Font sizes</source>
         <translation>Размеры шрифта</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="303"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="305"/>
         <source>Heading sizes</source>
         <translation>Размеры заголовков</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="304"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="306"/>
         <source>Theme defaults are kept unless overridden. Sizes are logical pixels before text scale and zoom. Headings keep the theme&apos;s proportions unless set individually.</source>
         <translation>Настройки темы по умолчанию сохраняются, если не заданы другие значения. Размеры указаны в логических пикселях до применения масштаба текста и общего масштаба. Заголовки сохраняют пропорции темы, если их размеры не заданы отдельно.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="306"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="308"/>
         <source>Body font</source>
         <translation>Шрифт основного текста</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="307"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="309"/>
         <source>Code font</source>
         <translation>Шрифт кода</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="308"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="310"/>
         <source>Body size</source>
         <translation>Размер основного текста</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="309"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="311"/>
         <source>Code size</source>
         <translation>Размер шрифта кода</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="310"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="312"/>
         <source>Source editor size</source>
         <translation>Размер шрифта редактора исходного текста</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="312"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="314"/>
         <source>Heading %1 size</source>
         <translation>Размер заголовка %1</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="314"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="316"/>
         <source>ABC 123</source>
         <extracomment>Font dropdown sample. Add a short sample in this language&apos;s script; keep it compact. The English fallback is ABC 123.</extracomment>
         <translation>АБВ 123</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="321"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
         <source>Follow code size</source>
         <translation>Использовать размер шрифта кода</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="327"/>
+        <source>Narrow (860 px)</source>
+        <translation>Узкая (860 px)</translation>
     </message>
     <message>
         <source>Heading and source editor sizes</source>
         <translation type="vanished">Размеры заголовков и шрифта редактора исходного текста</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="322"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="324"/>
         <source>Restore theme fonts</source>
         <translation>Восстановить шрифты темы</translation>
     </message>
@@ -4480,32 +4488,32 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation type="vanished">Предпросмотр основного текста — Aa 123 中文</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="325"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="328"/>
         <source>Comfortable (1024 px)</source>
         <translation>Комфортная (1024 px)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="326"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="329"/>
         <source>Wide (1200 px)</source>
         <translation>Широкая (1200 px)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="327"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="330"/>
         <source>Full Width</source>
         <translation>На всю ширину</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="328"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="331"/>
         <source>Status Bar</source>
         <translation>Строка состояния</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="329"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="332"/>
         <source>Show status bar</source>
         <translation>Показывать строку состояния</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="331"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="334"/>
         <source>Import Theme...</source>
         <translation>Импортировать тему…</translation>
     </message>
@@ -6300,12 +6308,12 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>Поиск</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="370"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="364"/>
         <source>Expand All Folders</source>
         <translation>Развернуть все папки</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="371"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="365"/>
         <location filename="../src/app/SidebarWidget.cpp" line="1131"/>
         <source>Collapse All Folders</source>
         <translation>Свернуть все папки</translation>
@@ -6319,7 +6327,7 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation type="vanished">Открыть папку...</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="372"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="366"/>
         <source>Close Folder</source>
         <translation>Закрыть папку</translation>
     </message>
@@ -6490,42 +6498,42 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
 <context>
     <name>muffin::VirtualSourceEdit</name>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="310"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="316"/>
         <source>Markdown source editor</source>
         <translation>Редактор исходного кода Markdown</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="311"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="317"/>
         <source>Plain-text Markdown source</source>
         <translation>Исходный код Markdown в виде простого текста</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1712"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1711"/>
         <source>Undo</source>
         <translation>Отменить</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1714"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1713"/>
         <source>Redo</source>
         <translation>Повторить</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1718"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1717"/>
         <source>Cut</source>
         <translation>Вырезать</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1724"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1723"/>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1728"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1727"/>
         <source>Paste</source>
         <translation>Вставить</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1739"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1738"/>
         <source>Select All</source>
         <translation>Выделить всё</translation>
     </message>
@@ -6666,25 +6674,25 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
 <context>
     <name>muffin::WorkspaceReplace</name>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="171"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="183"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="204"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="166"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="178"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="199"/>
         <source>Could not create recovery folder</source>
         <translation>Не удалось создать папку восстановления</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="176"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="280"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="171"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="278"/>
         <source>Another folder replacement is running</source>
         <translation>Уже выполняется другая замена в папке</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="285"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="283"/>
         <source>Could not read recovery journal</source>
         <translation>Не удалось прочитать журнал восстановления</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="291"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="289"/>
         <source>Invalid recovery journal</source>
         <translation>Недопустимый журнал восстановления</translation>
     </message>

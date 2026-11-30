@@ -1019,7 +1019,7 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
 <context>
     <name>muffin::BlockLayoutBuilder</name>
     <message>
-        <location filename="../src/render/BlockLayoutBuilder.cpp" line="492"/>
+        <location filename="../src/render/BlockLayoutBuilder.cpp" line="493"/>
         <source>Start writing...</source>
         <translation>Beginnen Sie zu schreiben...</translation>
     </message>
@@ -1050,7 +1050,7 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
 <context>
     <name>muffin::DocumentSession</name>
     <message>
-        <location filename="../src/document/DocumentSession.cpp" line="872"/>
+        <location filename="../src/document/DocumentSession.cpp" line="889"/>
         <source>Untitled</source>
         <translation>Unbenannt</translation>
     </message>
@@ -1103,13 +1103,13 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
     <name>muffin::EditorView</name>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="116"/>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1692"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1691"/>
         <source>(no spelling suggestions)</source>
         <translation>(keine Rechtschreibvorschläge)</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="132"/>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1703"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1702"/>
         <source>Ignore &quot;%1&quot;</source>
         <translation>„%1“ ignorieren</translation>
     </message>
@@ -1119,12 +1119,12 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Laden…</translation>
     </message>
     <message>
-        <location filename="../src/editor/EditorView.cpp" line="835"/>
+        <location filename="../src/editor/EditorView.cpp" line="834"/>
         <source>Markdown editor</source>
         <translation>Markdown-Editor</translation>
     </message>
     <message>
-        <location filename="../src/editor/EditorView.cpp" line="836"/>
+        <location filename="../src/editor/EditorView.cpp" line="835"/>
         <source>Rendered Markdown document</source>
         <translation>Gerendertes Markdown-Dokument</translation>
     </message>
@@ -1132,88 +1132,86 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
 <context>
     <name>muffin::FileController</name>
     <message>
-        <location filename="../src/io/FileController.cpp" line="367"/>
+        <location filename="../src/io/FileController.cpp" line="368"/>
         <source>Open</source>
         <translation>Öffnen</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="368"/>
+        <location filename="../src/io/FileController.cpp" line="369"/>
         <source>Markdown and text files (*.md *.markdown *.mdown *.txt);;All files (*.*)</source>
         <translation>Markdown- und Textdateien (*.md *.markdown *.mdown *.txt);;Alle Dateien (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="478"/>
+        <location filename="../src/io/FileController.cpp" line="479"/>
         <source>Save As</source>
         <translation>Speichern unter</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="603"/>
+        <location filename="../src/io/FileController.cpp" line="619"/>
         <source>The document cannot be encoded as %1.</source>
         <translation>Das Dokument kann nicht als %1 kodiert werden.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="695"/>
+        <location filename="../src/io/FileController.cpp" line="702"/>
         <source>Markdown files (*.md);;Text files (*.txt);;All files (*.*)</source>
         <translation>Markdown-Dateien (*.md);;Textdateien (*.txt);;Alle Dateien (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="510"/>
-        <location filename="../src/io/FileController.cpp" line="658"/>
+        <location filename="../src/io/FileController.cpp" line="511"/>
+        <location filename="../src/io/FileController.cpp" line="665"/>
         <source>Muffin</source>
         <translation>Muffin</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="478"/>
+        <location filename="../src/io/FileController.cpp" line="479"/>
         <source>Markdown files (*.md *.markdown);;Text files (*.txt);;All files (*.*)</source>
         <translation>Markdown-Dateien (*.md *.markdown);;Textdateien (*.txt);;Alle Dateien (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="510"/>
+        <location filename="../src/io/FileController.cpp" line="511"/>
         <source>The current document has unsaved changes.</source>
         <translation>Das aktuelle Dokument enthält ungespeicherte Änderungen.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="529"/>
+        <location filename="../src/io/FileController.cpp" line="530"/>
         <source>File Missing</source>
         <translation>Datei fehlt</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="530"/>
+        <location filename="../src/io/FileController.cpp" line="531"/>
         <source>The file &quot;%1&quot; no longer exists on disk. Use Save As to write it to a new location.</source>
         <translation>Die Datei „%1“ ist auf dem Datenträger nicht mehr vorhanden. Verwenden Sie „Speichern unter“, um sie an einem neuen Ort zu speichern.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="538"/>
+        <location filename="../src/io/FileController.cpp" line="539"/>
         <source>File Changed on Disk</source>
         <translation>Datei auf dem Datenträger geändert</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="539"/>
+        <location filename="../src/io/FileController.cpp" line="540"/>
         <source>The file &quot;%1&quot; has been changed outside Muffin. Overwrite it?</source>
         <translation>Die Datei „%1“ wurde außerhalb von Muffin geändert. Überschreiben?</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="548"/>
-        <location filename="../src/io/FileController.cpp" line="636"/>
+        <location filename="../src/io/FileController.cpp" line="549"/>
+        <location filename="../src/io/FileController.cpp" line="643"/>
         <source>Open Failed</source>
         <translation>Öffnen fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="563"/>
+        <location filename="../src/io/FileController.cpp" line="564"/>
         <source>Could not detect a lossless text encoding for this file.</source>
         <translation>Für diese Datei konnte keine verlustfreie Textkodierung erkannt werden.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="574"/>
-        <location filename="../src/io/FileController.cpp" line="611"/>
-        <location filename="../src/io/FileController.cpp" line="616"/>
+        <location filename="../src/io/FileController.cpp" line="623"/>
         <source>Save Failed</source>
         <translation>Speichern fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="563"/>
-        <location filename="../src/io/FileController.cpp" line="602"/>
-        <location filename="../src/io/FileController.cpp" line="642"/>
+        <location filename="../src/io/FileController.cpp" line="564"/>
+        <location filename="../src/io/FileController.cpp" line="618"/>
+        <location filename="../src/io/FileController.cpp" line="649"/>
         <source>Encoding Error</source>
         <translation>Kodierungsfehler</translation>
     </message>
@@ -1222,27 +1220,27 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation type="vanished">Nicht unterstützte Kodierung: %1</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="643"/>
+        <location filename="../src/io/FileController.cpp" line="650"/>
         <source>Failed to decode file with encoding: %1</source>
         <translation>Dekodieren der Datei mit Kodierung %1 fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="658"/>
+        <location filename="../src/io/FileController.cpp" line="665"/>
         <source>The document has unsaved changes. Save before reopening with a new encoding?</source>
         <translation>Das Dokument hat ungespeicherte Änderungen. Vor dem erneuten Öffnen mit neuer Kodierung speichern?</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="695"/>
+        <location filename="../src/io/FileController.cpp" line="702"/>
         <source>Move To</source>
         <translation>Verschieben nach</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="704"/>
+        <location filename="../src/io/FileController.cpp" line="711"/>
         <source>Move Failed</source>
         <translation>Verschieben fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="704"/>
+        <location filename="../src/io/FileController.cpp" line="711"/>
         <source>Could not move file to:
 %1</source>
         <translation>Datei konnte nicht verschoben werden nach:
@@ -1503,7 +1501,7 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Ordner öffnen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1936"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1940"/>
         <source>Show / Hide Sidebar</source>
         <translation>Seitenleiste anzeigen / ausblenden</translation>
     </message>
@@ -1512,7 +1510,7 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation type="vanished">Zwischen Quell- und Renderansicht wechseln</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2168"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2172"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="85"/>
         <location filename="../src/app/MainWindowSearch.cpp" line="264"/>
         <source>File</source>
@@ -1545,12 +1543,12 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="144"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2176"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2180"/>
         <source>Open Recent</source>
         <translation>Zuletzt geöffnet</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2180"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2184"/>
         <source>Reopen with Encoding</source>
         <translation>Mit Kodierung erneut öffnen</translation>
     </message>
@@ -1576,7 +1574,7 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="199"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="352"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="346"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="402"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1228"/>
         <source>Properties</source>
@@ -1603,24 +1601,24 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Importieren...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1917"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1921"/>
         <source>Could not move images:
 %1</source>
         <translation>Bilder konnten nicht verschoben werden:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1971"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1975"/>
         <source>Source and Preview</source>
         <translation>Quelltext und Vorschau</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2132"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2136"/>
         <source>&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Platform:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;Author:&lt;/b&gt; 夏寒&lt;br&gt;&lt;b&gt;License:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;Website:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</source>
         <translation>&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Plattform:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;Autor:&lt;/b&gt; 夏寒&lt;br&gt;&lt;b&gt;Lizenz:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;Website:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2195"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2199"/>
         <source>Export</source>
         <translation>Exportieren</translation>
     </message>
@@ -1639,7 +1637,7 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation type="vanished">Schließen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2231"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2235"/>
         <source>Edit</source>
         <translation>Bearbeiten</translation>
     </message>
@@ -1694,7 +1692,7 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Als Klartext einfügen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2248"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2252"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="233"/>
         <source>Select</source>
         <translation>Auswählen</translation>
@@ -1725,12 +1723,12 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="546"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="350"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="344"/>
         <source>Delete</source>
         <translation>Löschen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2270"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2274"/>
         <source>Delete Range</source>
         <translation>Bereich löschen</translation>
     </message>
@@ -1756,17 +1754,17 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Aktuelles Wort löschen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2279"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2283"/>
         <source>Math Tools</source>
         <translation>Mathematikwerkzeuge</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2285"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2289"/>
         <source>Smart Punctuation</source>
         <translation>Intelligente Zeichensetzung</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2299"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2303"/>
         <source>Line Breaks</source>
         <translation>Zeilenumbrüche</translation>
     </message>
@@ -1794,13 +1792,13 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation type="vanished">Rechtschreibprüfung...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2309"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2313"/>
         <source>Find and Replace</source>
         <translation>Suchen und Ersetzen</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="739"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2330"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2334"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="60"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="215"/>
         <source>Paragraph</source>
@@ -1822,8 +1820,8 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Überschrift herabstufen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2365"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2446"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2369"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2450"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="172"/>
         <source>Table</source>
         <translation>Tabelle</translation>
@@ -1840,12 +1838,12 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Codeblock</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2392"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2396"/>
         <source>Code Tools</source>
         <translation>Codewerkzeuge</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2405"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2409"/>
         <source>Alert</source>
         <translation>Hinweis</translation>
     </message>
@@ -1872,12 +1870,12 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Aufgabenliste</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2347"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2351"/>
         <source>Task Status</source>
         <translation>Aufgabenstatus</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2353"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2357"/>
         <source>List Indent</source>
         <translation>Listeneinzug</translation>
     </message>
@@ -1912,7 +1910,7 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Inhaltsverzeichnis</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2418"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2422"/>
         <source>Front Matter</source>
         <translation>Front Matter</translation>
     </message>
@@ -1932,7 +1930,7 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2483"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2487"/>
         <source>Format</source>
         <translation>Format</translation>
     </message>
@@ -1977,22 +1975,22 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Hyperlink</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2215"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2219"/>
         <source>Export Presets</source>
         <translation>Exportvorgaben</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2433"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2437"/>
         <source>Paragraph Alignment</source>
         <translation>Absatzausrichtung</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2495"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2499"/>
         <source>Link Actions</source>
         <translation>Linkaktionen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2502"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2506"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="156"/>
         <source>Image</source>
         <translation>Bild</translation>
@@ -2018,72 +2016,74 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Bilddatei löschen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1608"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1609"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1634"/>
         <source>Copy Image To...</source>
         <translation>Bild kopieren nach...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1642"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1644"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1668"/>
         <source>Rename / Move Image To...</source>
         <translation>Bild umbenennen / verschieben nach...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1716"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1720"/>
         <source>Upload All Local Images</source>
         <translation>Alle lokalen Bilder hochladen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1775"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1779"/>
         <source>Reload All Images</source>
         <translation>Alle Bilder neu laden</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2519"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2523"/>
         <source>Resize Image</source>
         <translation>Bildgröße ändern</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1786"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1790"/>
         <source>25%</source>
         <translation>25 %</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1796"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1800"/>
         <source>50%</source>
         <translation>50 %</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1806"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1810"/>
         <source>75%</source>
         <translation>75 %</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1816"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1820"/>
         <source>100%</source>
         <translation>100 %</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1827"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1831"/>
         <source>150%</source>
         <translation>150 %</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1837"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1841"/>
         <source>Custom...</source>
         <translation>Benutzerdefiniert...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2531"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2535"/>
         <source>Convert Image Syntax</source>
         <translation>Bildsyntax konvertieren</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1859"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1863"/>
         <source>Standard Markdown ![](url)</source>
         <translation>Standard-Markdown ![](url)</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1866"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1870"/>
         <source>HTML &lt;img&gt;</source>
         <translation>HTML &lt;img&gt;</translation>
     </message>
@@ -2104,17 +2104,17 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation type="vanished">In benutzerdefinierten Ordner kopieren</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1873"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1877"/>
         <source>Copy All Images To...</source>
         <translation>Alle Bilder kopieren nach...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1900"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1904"/>
         <source>Move All Images To...</source>
         <translation>Alle Bilder verschieben nach...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1930"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1934"/>
         <source>Global Image Settings...</source>
         <translation>Globale Bildeinstellungen...</translation>
     </message>
@@ -2125,7 +2125,7 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="1018"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="165"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="163"/>
         <source>Insert Table</source>
         <translation>Tabelle einfügen</translation>
     </message>
@@ -2255,33 +2255,33 @@ Soll Muffin jetzt Ihr Standardeditor werden?</translation>
         <translation>Tabellenquelle formatieren</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1682"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1722"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1685"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1726"/>
         <source>No upload command is configured.
 Set up a custom upload command in Preferences → Images.</source>
         <translation>Es ist kein Upload-Befehl konfiguriert.
 Richten Sie einen benutzerdefinierten Upload-Befehl unter Einstellungen → Bilder ein.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1698"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1754"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1701"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1758"/>
         <source>Upload failed:
 %1</source>
         <translation>Upload fehlgeschlagen:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1744"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1748"/>
         <source>There are no local images to upload.</source>
         <translation>Es sind keine lokalen Bilder zum Hochladen vorhanden.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1756"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1760"/>
         <source>the uploader did not return one URL per image</source>
         <translation>das Upload-Programm hat nicht für jedes Bild eine URL geliefert</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1770"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1774"/>
         <source>Uploaded %1 image(s).</source>
         <translation>%1 Bild(er) hochgeladen.</translation>
     </message>
@@ -2298,7 +2298,7 @@ Ein schneller, leichtgewichtiger, nativer Markdown-Editor, erstellt mit C++ und 
 Live-Vorschau und Quelltextbearbeitung; Export nach PDF, HTML und viele weitere Formate über Pandoc; Bild-Einfügen mit Ordner-Kopie und benutzerdefiniertem Befehls-Upload; Rechtschreibprüfung; Designs; Suchen &amp; Ersetzen; Gliederung; Schnelloffen; und absturzsichere Entwurfswiederherstellung.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2456"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2460"/>
         <source>Code</source>
         <translation>Code</translation>
     </message>
@@ -2322,7 +2322,7 @@ Live-Vorschau und Quelltextbearbeitung; Export nach PDF, HTML und viele weitere 
         <translation>Sprache festlegen...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2474"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2478"/>
         <source>Math</source>
         <translation>Mathematik</translation>
     </message>
@@ -2337,17 +2337,17 @@ Live-Vorschau und Quelltextbearbeitung; Export nach PDF, HTML und viele weitere 
         <translation>HTML festlegen...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2546"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2550"/>
         <source>View</source>
         <translation>Ansicht</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1947"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1951"/>
         <source>Outline</source>
         <translation>Gliederung</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1952"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1956"/>
         <source>File Tree</source>
         <translation>Dateibaum</translation>
     </message>
@@ -2356,57 +2356,57 @@ Live-Vorschau und Quelltextbearbeitung; Export nach PDF, HTML und viele weitere 
         <translation type="vanished">Suche</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1957"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1961"/>
         <source>Source Code Mode</source>
         <translation>Quellcodemodus</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1984"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1988"/>
         <source>Word Wrap</source>
         <translation>Zeilenumbruch</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1997"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2001"/>
         <source>Focus Mode</source>
         <translation>Fokusmodus</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2008"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2012"/>
         <source>Typewriter Mode</source>
         <translation>Schreibmaschinenmodus</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2019"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2023"/>
         <source>Show Status Bar</source>
         <translation>Statusleiste anzeigen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2030"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2034"/>
         <source>Word Count Window</source>
         <translation>Wortzählungsfenster</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2034"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2038"/>
         <source>Toggle Full Screen</source>
         <translation>Vollbild umschalten</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2039"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2043"/>
         <source>Always on Top</source>
         <translation>Immer im Vordergrund</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2050"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2054"/>
         <source>Actual Size</source>
         <translation>Tatsächliche Größe</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2059"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2063"/>
         <source>Zoom In</source>
         <translation>Vergrößern</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2068"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2072"/>
         <source>Zoom Out</source>
         <translation>Verkleinern</translation>
     </message>
@@ -2419,67 +2419,68 @@ Live-Vorschau und Quelltextbearbeitung; Export nach PDF, HTML und viele weitere 
         <translation type="vanished">&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Plattform:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;Autor:&lt;/b&gt; jstzwj&lt;br&gt;&lt;b&gt;Lizenz:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;Website:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2362"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2366"/>
         <source>Insert</source>
         <translation>Einfügen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2576"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2580"/>
         <source>Theme</source>
         <translation>Design</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2578"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2582"/>
         <source>Help</source>
         <translation>Hilfe</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2084"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2088"/>
         <source>Quick Start</source>
         <translation>Schnellstart</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2088"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2092"/>
         <source>Markdown Reference</source>
         <translation>Markdown-Referenz</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2092"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2096"/>
         <source>Custom Themes</source>
         <translation>Benutzerdefinierte Designs</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2096"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2100"/>
         <source>Acknowledgements</source>
         <translation>Danksagungen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2100"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2104"/>
         <source>Changelog</source>
         <translation>Änderungsprotokoll</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2108"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2112"/>
         <source>Official Website</source>
         <translation>Offizielle Website</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2113"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2117"/>
         <source>Feedback</source>
         <translation>Feedback</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2120"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2124"/>
         <source>Check for Updates...</source>
         <translation>Nach Updates suchen...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2128"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2132"/>
         <source>About</source>
         <translation>Über</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="1592"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1600"/>
         <source>Delete Image</source>
         <translation>Bild löschen</translation>
     </message>
@@ -2510,7 +2511,7 @@ Live-Vorschau und Quelltextbearbeitung; Export nach PDF, HTML und viele weitere 
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="252"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2465"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2469"/>
         <source>HTML</source>
         <translation>HTML</translation>
     </message>
@@ -2624,7 +2625,7 @@ Live-Vorschau und Quelltextbearbeitung; Export nach PDF, HTML und viele weitere 
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="634"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="358"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="352"/>
         <source>Find in Folder…</source>
         <translation>Im Ordner suchen…</translation>
     </message>
@@ -2826,19 +2827,20 @@ This cannot be undone.</source>
 Dieser Vorgang kann nicht rückgängig gemacht werden.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1619"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1620"/>
         <source>Copy Image To</source>
         <translation>Bild kopieren nach</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1653"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1655"/>
         <source>Move Image To</source>
         <translation>Bild verschieben nach</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1675"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1681"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1697"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1678"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1684"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1700"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1711"/>
         <source>Upload Image</source>
         <translation>Bild hochladen</translation>
     </message>
@@ -2849,53 +2851,53 @@ Set up an image uploader in Preferences → Images.</source>
 Richten Sie einen Uploader unter Einstellungen → Bilder ein.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1721"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1743"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1753"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1768"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1769"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1725"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1747"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1757"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1772"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1773"/>
         <source>Upload All Images</source>
         <translation>Alle Bilder hochladen</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1844"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1848"/>
         <source>Image Size</source>
         <translation>Bildgröße</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1844"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1848"/>
         <source>Zoom percent:</source>
         <translation>Zoom-Prozentsatz:</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1881"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1885"/>
         <source>Copy All Images To</source>
         <translation>Alle Bilder kopieren nach</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1893"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1897"/>
         <source>Copy All Images</source>
         <translation>Alle Bilder kopieren</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1894"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1898"/>
         <source>Copied %1 of %2 image(s).</source>
         <translation>%1 von %2 Bild(ern) kopiert.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1908"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1912"/>
         <source>Move All Images To</source>
         <translation>Alle Bilder verschieben nach</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1916"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1922"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1924"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1920"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1926"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1928"/>
         <source>Move All Images</source>
         <translation>Alle Bilder verschieben</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1925"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1929"/>
         <source>Moved %1 image(s).</source>
         <translation>%1 Bild(er) verschoben.</translation>
     </message>
@@ -2930,7 +2932,7 @@ Richten Sie einen Uploader unter Einstellungen → Bilder ein.</translation>
         <translation>TeX:</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2131"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2135"/>
         <source>About Muffin</source>
         <translation>Über Muffin</translation>
     </message>
@@ -2951,70 +2953,70 @@ Ein schneller, leichtgewichtiger nativer Markdown-Editor, gebaut mit C++ und Qt 
         <translation type="vanished">%1 Wörter</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="181"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="179"/>
         <source>Rows:</source>
         <translation>Zeilen:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="182"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="180"/>
         <source>Columns:</source>
         <translation>Spalten:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="185"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="227"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="183"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="225"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="186"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="228"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="184"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="226"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="51"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="207"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="205"/>
         <source>Insert Image</source>
         <translation>Bild einfügen</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="214"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="212"/>
         <source>https://example.com/image.png</source>
         <translation>https://example.com/image.png</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="217"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="215"/>
         <source>Alternative text</source>
         <translation>Alternativtext</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="220"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="218"/>
         <source>Title (optional)</source>
         <translation>Titel (optional)</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="222"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="220"/>
         <source>URL:</source>
         <translation>URL:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="223"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="221"/>
         <source>Alt Text:</source>
         <translation>Alternativtext:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="224"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="222"/>
         <source>Title:</source>
         <translation>Titel:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="258"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="256"/>
         <source>Images (%1)</source>
         <translation>Bilder (%1)</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="259"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="257"/>
         <source>Select Image</source>
         <translation>Bild auswählen</translation>
     </message>
@@ -3111,7 +3113,7 @@ Parse-Zeit: %6 ms</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowFileOps.cpp" line="602"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="94"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
         <source>Untitled</source>
         <translation>Unbenannt</translation>
     </message>
@@ -3161,7 +3163,7 @@ Parse-Zeit: %6 ms</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowFileOps.cpp" line="735"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="189"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="185"/>
         <source>Pandoc was not found. Install Pandoc or set its path in Preferences → Export.</source>
         <translation>Pandoc wurde nicht gefunden. Installieren Sie Pandoc oder legen Sie den Pfad unter Einstellungen → Export fest.</translation>
     </message>
@@ -3181,24 +3183,24 @@ Parse-Zeit: %6 ms</translation>
         <translation>%1 importiert</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="119"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="115"/>
         <source>Nothing to export</source>
         <translation>Nichts zu exportieren</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="265"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="300"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="99"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="297"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="95"/>
         <source>Export As</source>
         <translation>Exportieren als</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="99"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="95"/>
         <source>%1 files (*%2)</source>
         <translation>%1-Dateien (*%2)</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="169"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="165"/>
         <source>Exporting %1…</source>
         <translation>%1 wird exportiert…</translation>
     </message>
@@ -3207,20 +3209,20 @@ Parse-Zeit: %6 ms</translation>
         <translation type="vanished">Pandoc fehlgeschlagen:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="281"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="319"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="113"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="141"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="173"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="241"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="278"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="313"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="86"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="109"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="137"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="169"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="240"/>
         <source>Export Failed</source>
         <translation>Export fehlgeschlagen</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="284"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="322"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="248"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="281"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="316"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="247"/>
         <source>Exported to %1</source>
         <translation>Exportiert nach %1</translation>
     </message>
@@ -3301,53 +3303,53 @@ Dieser Vorgang kann nicht rückgängig gemacht werden.</translation>
 %2</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="53"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="49"/>
         <source>Manage Export Presets...</source>
         <translation>Exportvorgaben verwalten...</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="86"/>
         <source>Enter a valid output extension in the export preset.</source>
         <translation>Geben Sie in der Exportvorgabe eine gültige Dateiendung für die Ausgabe ein.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="114"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="216"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="110"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="212"/>
         <source>The export destination is an open document. Choose another file.</source>
         <translation>Das Exportziel ist ein geöffnetes Dokument. Wählen Sie eine andere Datei.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="141"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="137"/>
         <source>Could not create a temporary export file.</source>
         <translation>Die temporäre Exportdatei konnte nicht erstellt werden.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="152"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="148"/>
         <source>PDF export failed: the printer device could not be opened.</source>
         <translation>PDF-Export fehlgeschlagen: Das Druckergerät konnte nicht geöffnet werden.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="157"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="153"/>
         <source>Image export failed. The image must fit within 64 million pixels and 32,767 pixels in height. Try a smaller width or scale, or export as PDF.</source>
         <translation>Der Bildexport ist fehlgeschlagen. Das Bild darf höchstens 64 Millionen Pixel und eine Höhe von 32.767 Pixeln haben. Verringern Sie die Breite oder Skalierung oder exportieren Sie als PDF.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="184"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="180"/>
         <source>Configure an executable and arguments containing ${outputPath}. Supported variables: ${inputPath}, ${outputPath}, ${currentPath}, ${currentFolder}, ${fileName}.</source>
         <translation>Konfigurieren Sie eine ausführbare Datei und Argumente, die ${outputPath} enthalten. Unterstützte Variablen: ${inputPath}, ${outputPath}, ${currentPath}, ${currentFolder}, ${fileName}.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="193"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="189"/>
         <source>Export resource was not found: %1</source>
         <translation>Die Exportressource wurde nicht gefunden: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="197"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="193"/>
         <source>Additional arguments cannot override the input format, output format, output path, or defaults file.</source>
         <translation>Zusätzliche Argumente dürfen das Eingabeformat, Ausgabeformat, den Ausgabepfad oder die Standardkonfigurationsdatei nicht überschreiben.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="210"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="206"/>
         <source>Export command failed:</source>
         <translation>Exportbefehl fehlgeschlagen:</translation>
     </message>
@@ -3767,14 +3769,14 @@ Möchten Sie die Download-Seite öffnen?</translation>
         <translation>Kopieren als</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="341"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="335"/>
         <source>Open</source>
         <translation>Öffnen</translation>
     </message>
     <message>
         <location filename="../src/main.cpp" line="130"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="342"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="359"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="336"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="353"/>
         <source>Open in New Window</source>
         <translation>In neuem Fenster öffnen</translation>
     </message>
@@ -3829,48 +3831,48 @@ Möchten Sie die Download-Seite öffnen?</translation>
         <translation>Block nach unten verschieben</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="344"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="361"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="338"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="355"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1030"/>
         <source>New File</source>
         <translation>Neue Datei</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="345"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="362"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="339"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="356"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1043"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1049"/>
         <source>New Folder</source>
         <translation>Neuer Ordner</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="347"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="341"/>
         <source>Rename</source>
         <translation>Umbenennen</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="348"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="342"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="868"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="31"/>
         <source>Move To</source>
         <translation>Verschieben nach</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="349"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="343"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1145"/>
         <source>Duplicate</source>
         <translation>Duplizieren</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="354"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="364"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="348"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="358"/>
         <location filename="../src/app/MainWindowTabs.cpp" line="597"/>
         <source>Copy Path</source>
         <translation>Pfad kopieren</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="355"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="365"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="349"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="359"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1244"/>
         <location filename="../src/app/MainWindowTabs.cpp" line="603"/>
         <source>Reveal in File Manager</source>
@@ -3884,6 +3886,7 @@ Möchten Sie die Download-Seite öffnen?</translation>
         <translation>Ungültiger regulärer Ausdruck: %1</translation>
     </message>
     <message>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="128"/>
         <location filename="../src/app/MainWindowFind.cpp" line="208"/>
         <source>Replace</source>
         <translation>Ersetzen</translation>
@@ -4003,7 +4006,7 @@ Ersetzen durch: %3</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="43"/>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="216"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="217"/>
         <source>Rename / Move</source>
         <translation>Umbenennen / Verschieben</translation>
     </message>
@@ -4086,22 +4089,22 @@ Some originals could not be restored. Backups: %1</source>
 Einige Originale konnten nicht wiederhergestellt werden. Sicherungen: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="191"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="192"/>
         <source>Link updates could not be completed. The path was not changed.</source>
         <translation>Die Linkaktualisierungen konnten nicht abgeschlossen werden. Der Pfad wurde nicht geändert.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="206"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="207"/>
         <source>Could not rename or move: %1</source>
         <translation>Umbenennen oder Verschieben fehlgeschlagen: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="244"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="245"/>
         <source>Update Note Links</source>
         <translation>Notizlinks aktualisieren</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="274"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="275"/>
         <source>Links updated. Originals backed up in %1</source>
         <translation>Links aktualisiert. Originale gesichert in %1</translation>
     </message>
@@ -4359,17 +4362,17 @@ Dateien, die danach bearbeitet wurden oder ungespeicherte Änderungen enthalten,
 <context>
     <name>muffin::PrefsAppearancePage</name>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="294"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="296"/>
         <source>Theme</source>
         <translation>Design</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="295"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="297"/>
         <source>Zoom</source>
         <translation>Zoom</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="296"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="298"/>
         <source>Reset</source>
         <translation>Zurücksetzen</translation>
     </message>
@@ -4378,94 +4381,99 @@ Dateien, die danach bearbeitet wurden oder ungespeicherte Änderungen enthalten,
         <translation type="vanished">Textgröße</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="325"/>
         <source>Content Width</source>
         <translation>Inhaltsbreite</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="316"/>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="321"/>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="324"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="318"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="326"/>
         <source>Theme Default</source>
         <translation>Standard des Designs</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="297"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="299"/>
         <source>Text Scale</source>
         <translation>Textskalierung</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="300"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="302"/>
         <source>Fonts and Typography</source>
         <translation>Schriften und Typografie</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="301"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="303"/>
         <source>Fonts</source>
         <translation>Schriftarten</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="302"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="304"/>
         <source>Font sizes</source>
         <translation>Schriftgrößen</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="303"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="305"/>
         <source>Heading sizes</source>
         <translation>Überschriftengrößen</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="304"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="306"/>
         <source>Theme defaults are kept unless overridden. Sizes are logical pixels before text scale and zoom. Headings keep the theme&apos;s proportions unless set individually.</source>
         <translation>Die Standardwerte des Designs bleiben erhalten, sofern sie nicht überschrieben werden. Größen werden in logischen Pixeln vor Textskalierung und Zoom angegeben. Überschriften behalten die Proportionen des Designs bei, sofern sie nicht einzeln eingestellt werden.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="306"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="308"/>
         <source>Body font</source>
         <translation>Schriftart für Fließtext</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="307"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="309"/>
         <source>Code font</source>
         <translation>Schriftart für Code</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="308"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="310"/>
         <source>Body size</source>
         <translation>Fließtextgröße</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="309"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="311"/>
         <source>Code size</source>
         <translation>Code-Schriftgröße</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="310"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="312"/>
         <source>Source editor size</source>
         <translation>Schriftgröße im Quelltexteditor</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="312"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="314"/>
         <source>Heading %1 size</source>
         <translation>Schriftgröße für Überschrift %1</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="314"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="316"/>
         <source>ABC 123</source>
         <extracomment>Font dropdown sample. Add a short sample in this language&apos;s script; keep it compact. The English fallback is ABC 123.</extracomment>
         <translation>ABC 123 ÄÖÜ ß</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="321"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
         <source>Follow code size</source>
         <translation>Code-Schriftgröße übernehmen</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="327"/>
+        <source>Narrow (860 px)</source>
+        <translation>Schmal (860 px)</translation>
     </message>
     <message>
         <source>Heading and source editor sizes</source>
         <translation type="vanished">Schriftgrößen für Überschriften und Quelltexteditor</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="322"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="324"/>
         <source>Restore theme fonts</source>
         <translation>Schriften des Designs wiederherstellen</translation>
     </message>
@@ -4478,32 +4486,32 @@ Dateien, die danach bearbeitet wurden oder ungespeicherte Änderungen enthalten,
         <translation type="vanished">Fließtextvorschau — Aa 123 中文</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="325"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="328"/>
         <source>Comfortable (1024 px)</source>
         <translation>Komfortabel (1024 px)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="326"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="329"/>
         <source>Wide (1200 px)</source>
         <translation>Breit (1200 px)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="327"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="330"/>
         <source>Full Width</source>
         <translation>Volle Breite</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="328"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="331"/>
         <source>Status Bar</source>
         <translation>Statusleiste</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="329"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="332"/>
         <source>Show status bar</source>
         <translation>Statusleiste anzeigen</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="331"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="334"/>
         <source>Import Theme...</source>
         <translation>Design importieren…</translation>
     </message>
@@ -6298,12 +6306,12 @@ Dateien, die danach bearbeitet wurden oder ungespeicherte Änderungen enthalten,
         <translation>Suche</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="370"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="364"/>
         <source>Expand All Folders</source>
         <translation>Alle Ordner aufklappen</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="371"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="365"/>
         <location filename="../src/app/SidebarWidget.cpp" line="1131"/>
         <source>Collapse All Folders</source>
         <translation>Alle Ordner zuklappen</translation>
@@ -6317,7 +6325,7 @@ Dateien, die danach bearbeitet wurden oder ungespeicherte Änderungen enthalten,
         <translation type="vanished">Ordner öffnen...</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="372"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="366"/>
         <source>Close Folder</source>
         <translation>Ordner schließen</translation>
     </message>
@@ -6488,42 +6496,42 @@ Dateien, die danach bearbeitet wurden oder ungespeicherte Änderungen enthalten,
 <context>
     <name>muffin::VirtualSourceEdit</name>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="310"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="316"/>
         <source>Markdown source editor</source>
         <translation>Markdown-Quelltexteditor</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="311"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="317"/>
         <source>Plain-text Markdown source</source>
         <translation>Markdown-Quelltext als Klartext</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1712"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1711"/>
         <source>Undo</source>
         <translation>Rückgängig</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1714"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1713"/>
         <source>Redo</source>
         <translation>Wiederholen</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1718"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1717"/>
         <source>Cut</source>
         <translation>Ausschneiden</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1724"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1723"/>
         <source>Copy</source>
         <translation>Kopieren</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1728"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1727"/>
         <source>Paste</source>
         <translation>Einfügen</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1739"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1738"/>
         <source>Select All</source>
         <translation>Alles auswählen</translation>
     </message>
@@ -6664,25 +6672,25 @@ Dateien, die danach bearbeitet wurden oder ungespeicherte Änderungen enthalten,
 <context>
     <name>muffin::WorkspaceReplace</name>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="171"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="183"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="204"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="166"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="178"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="199"/>
         <source>Could not create recovery folder</source>
         <translation>Wiederherstellungsordner konnte nicht erstellt werden</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="176"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="280"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="171"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="278"/>
         <source>Another folder replacement is running</source>
         <translation>Eine andere Ersetzung im Ordner läuft bereits</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="285"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="283"/>
         <source>Could not read recovery journal</source>
         <translation>Wiederherstellungsprotokoll konnte nicht gelesen werden</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="291"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="289"/>
         <source>Invalid recovery journal</source>
         <translation>Ungültiges Wiederherstellungsprotokoll</translation>
     </message>

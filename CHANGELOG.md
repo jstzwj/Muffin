@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Narrow content width (860 px)** - Content Width in Preferences → Appearance has a new choice between the theme default and Comfortable (1024 px), for long reading and writing sessions. ([#29](https://github.com/jstzwj/Muffin/issues/29))
+
 ## [0.7.17] - 2026-11-29
 
 ### Added

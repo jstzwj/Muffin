@@ -1023,7 +1023,7 @@ Make it your default editor now?</source>
 <context>
     <name>muffin::BlockLayoutBuilder</name>
     <message>
-        <location filename="../src/render/BlockLayoutBuilder.cpp" line="492"/>
+        <location filename="../src/render/BlockLayoutBuilder.cpp" line="493"/>
         <source>Start writing...</source>
         <translation>쓰기 시작...</translation>
     </message>
@@ -1054,7 +1054,7 @@ Make it your default editor now?</source>
 <context>
     <name>muffin::DocumentSession</name>
     <message>
-        <location filename="../src/document/DocumentSession.cpp" line="872"/>
+        <location filename="../src/document/DocumentSession.cpp" line="889"/>
         <source>Untitled</source>
         <translation>제목 없음</translation>
     </message>
@@ -1107,13 +1107,13 @@ Make it your default editor now?</source>
     <name>muffin::EditorView</name>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="116"/>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1692"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1691"/>
         <source>(no spelling suggestions)</source>
         <translation>(맞춤법 제안 없음)</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="132"/>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1703"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1702"/>
         <source>Ignore &quot;%1&quot;</source>
         <translation>&quot;%1&quot; 무시</translation>
     </message>
@@ -1123,12 +1123,12 @@ Make it your default editor now?</source>
         <translation>로드 중…</translation>
     </message>
     <message>
-        <location filename="../src/editor/EditorView.cpp" line="835"/>
+        <location filename="../src/editor/EditorView.cpp" line="834"/>
         <source>Markdown editor</source>
         <translation>Markdown 편집기</translation>
     </message>
     <message>
-        <location filename="../src/editor/EditorView.cpp" line="836"/>
+        <location filename="../src/editor/EditorView.cpp" line="835"/>
         <source>Rendered Markdown document</source>
         <translation>렌더링된 Markdown 문서</translation>
     </message>
@@ -1136,88 +1136,86 @@ Make it your default editor now?</source>
 <context>
     <name>muffin::FileController</name>
     <message>
-        <location filename="../src/io/FileController.cpp" line="367"/>
+        <location filename="../src/io/FileController.cpp" line="368"/>
         <source>Open</source>
         <translation>열기</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="368"/>
+        <location filename="../src/io/FileController.cpp" line="369"/>
         <source>Markdown and text files (*.md *.markdown *.mdown *.txt);;All files (*.*)</source>
         <translation>Markdown 및 텍스트 파일 (*.md *.markdown *.mdown *.txt);;모든 파일 (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="478"/>
+        <location filename="../src/io/FileController.cpp" line="479"/>
         <source>Save As</source>
         <translation>다른 이름으로 저장</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="603"/>
+        <location filename="../src/io/FileController.cpp" line="619"/>
         <source>The document cannot be encoded as %1.</source>
         <translation>문서를 %1(으)로 인코딩할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="695"/>
+        <location filename="../src/io/FileController.cpp" line="702"/>
         <source>Markdown files (*.md);;Text files (*.txt);;All files (*.*)</source>
         <translation>Markdown 파일 (*.md);;텍스트 파일 (*.txt);;모든 파일 (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="510"/>
-        <location filename="../src/io/FileController.cpp" line="658"/>
+        <location filename="../src/io/FileController.cpp" line="511"/>
+        <location filename="../src/io/FileController.cpp" line="665"/>
         <source>Muffin</source>
         <translation>Muffin</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="478"/>
+        <location filename="../src/io/FileController.cpp" line="479"/>
         <source>Markdown files (*.md *.markdown);;Text files (*.txt);;All files (*.*)</source>
         <translation>Markdown 파일 (*.md *.markdown);;텍스트 파일 (*.txt);;모든 파일 (*.*)</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="510"/>
+        <location filename="../src/io/FileController.cpp" line="511"/>
         <source>The current document has unsaved changes.</source>
         <translation>현재 문서에 저장되지 않은 변경 사항이 있습니다.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="529"/>
+        <location filename="../src/io/FileController.cpp" line="530"/>
         <source>File Missing</source>
         <translation>파일 없음</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="530"/>
+        <location filename="../src/io/FileController.cpp" line="531"/>
         <source>The file &quot;%1&quot; no longer exists on disk. Use Save As to write it to a new location.</source>
         <translation>파일 &quot;%1&quot;이(가) 디스크에 더 이상 존재하지 않습니다. 다른 이름으로 저장하여 새 위치에 저장하세요.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="538"/>
+        <location filename="../src/io/FileController.cpp" line="539"/>
         <source>File Changed on Disk</source>
         <translation>디스크의 파일이 변경됨</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="539"/>
+        <location filename="../src/io/FileController.cpp" line="540"/>
         <source>The file &quot;%1&quot; has been changed outside Muffin. Overwrite it?</source>
         <translation>파일 &quot;%1&quot;이(가) Muffin 외부에서 변경되었습니다. 덮어쓰시겠습니까?</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="548"/>
-        <location filename="../src/io/FileController.cpp" line="636"/>
+        <location filename="../src/io/FileController.cpp" line="549"/>
+        <location filename="../src/io/FileController.cpp" line="643"/>
         <source>Open Failed</source>
         <translation>열기 실패</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="563"/>
+        <location filename="../src/io/FileController.cpp" line="564"/>
         <source>Could not detect a lossless text encoding for this file.</source>
         <translation>이 파일을 손실 없이 읽을 수 있는 텍스트 인코딩을 감지하지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="574"/>
-        <location filename="../src/io/FileController.cpp" line="611"/>
-        <location filename="../src/io/FileController.cpp" line="616"/>
+        <location filename="../src/io/FileController.cpp" line="623"/>
         <source>Save Failed</source>
         <translation>저장 실패</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="563"/>
-        <location filename="../src/io/FileController.cpp" line="602"/>
-        <location filename="../src/io/FileController.cpp" line="642"/>
+        <location filename="../src/io/FileController.cpp" line="564"/>
+        <location filename="../src/io/FileController.cpp" line="618"/>
+        <location filename="../src/io/FileController.cpp" line="649"/>
         <source>Encoding Error</source>
         <translation>인코딩 오류</translation>
     </message>
@@ -1226,27 +1224,27 @@ Make it your default editor now?</source>
         <translation type="vanished">지원하지 않는 인코딩: %1</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="643"/>
+        <location filename="../src/io/FileController.cpp" line="650"/>
         <source>Failed to decode file with encoding: %1</source>
         <translation>인코딩 %1(으)로 파일을 디코딩하지 못했습니다.</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="658"/>
+        <location filename="../src/io/FileController.cpp" line="665"/>
         <source>The document has unsaved changes. Save before reopening with a new encoding?</source>
         <translation>저장하지 않은 변경 사항이 있습니다. 새 인코딩으로 다시 열기 전에 저장하시겠습니까?</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="695"/>
+        <location filename="../src/io/FileController.cpp" line="702"/>
         <source>Move To</source>
         <translation>이동 위치</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="704"/>
+        <location filename="../src/io/FileController.cpp" line="711"/>
         <source>Move Failed</source>
         <translation>이동 실패</translation>
     </message>
     <message>
-        <location filename="../src/io/FileController.cpp" line="704"/>
+        <location filename="../src/io/FileController.cpp" line="711"/>
         <source>Could not move file to:
 %1</source>
         <translation>파일을 이동할 수 없습니다:
@@ -1507,7 +1505,7 @@ Make it your default editor now?</source>
         <translation>폴더 열기</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1936"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1940"/>
         <source>Show / Hide Sidebar</source>
         <translation>사이드바 표시 / 숨기기</translation>
     </message>
@@ -1516,7 +1514,7 @@ Make it your default editor now?</source>
         <translation type="vanished">소스 / 렌더링 모드 전환</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2168"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2172"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="85"/>
         <location filename="../src/app/MainWindowSearch.cpp" line="264"/>
         <source>File</source>
@@ -1549,12 +1547,12 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="144"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2176"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2180"/>
         <source>Open Recent</source>
         <translation>최근 파일 열기</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2180"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2184"/>
         <source>Reopen with Encoding</source>
         <translation>인코딩을 지정하여 다시 열기</translation>
     </message>
@@ -1580,7 +1578,7 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="199"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="352"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="346"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="402"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1228"/>
         <source>Properties</source>
@@ -1607,24 +1605,24 @@ Make it your default editor now?</source>
         <translation>가져오기...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1917"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1921"/>
         <source>Could not move images:
 %1</source>
         <translation>이미지를 이동할 수 없습니다:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1971"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1975"/>
         <source>Source and Preview</source>
         <translation>소스 및 미리 보기</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2132"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2136"/>
         <source>&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Platform:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;Author:&lt;/b&gt; 夏寒&lt;br&gt;&lt;b&gt;License:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;Website:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</source>
         <translation>&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;플랫폼:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;작성자:&lt;/b&gt; 夏寒&lt;br&gt;&lt;b&gt;라이선스:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;웹사이트:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2195"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2199"/>
         <source>Export</source>
         <translation>내보내기</translation>
     </message>
@@ -1643,7 +1641,7 @@ Make it your default editor now?</source>
         <translation type="vanished">닫기</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2231"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2235"/>
         <source>Edit</source>
         <translation>편집</translation>
     </message>
@@ -1698,7 +1696,7 @@ Make it your default editor now?</source>
         <translation>일반 텍스트로 붙여넣기</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2248"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2252"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="233"/>
         <source>Select</source>
         <translation>선택</translation>
@@ -1729,12 +1727,12 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="546"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="350"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="344"/>
         <source>Delete</source>
         <translation>삭제</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2270"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2274"/>
         <source>Delete Range</source>
         <translation>범위 삭제</translation>
     </message>
@@ -1760,17 +1758,17 @@ Make it your default editor now?</source>
         <translation>현재 단어 삭제</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2279"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2283"/>
         <source>Math Tools</source>
         <translation>수식 도구</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2285"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2289"/>
         <source>Smart Punctuation</source>
         <translation>스마트 문장 부호</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2299"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2303"/>
         <source>Line Breaks</source>
         <translation>줄 바꿈</translation>
     </message>
@@ -1798,13 +1796,13 @@ Make it your default editor now?</source>
         <translation type="vanished">맞춤법 검사...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2309"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2313"/>
         <source>Find and Replace</source>
         <translation>찾기 및 바꾸기</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="739"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2330"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2334"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="60"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="215"/>
         <source>Paragraph</source>
@@ -1826,8 +1824,8 @@ Make it your default editor now?</source>
         <translation>제목 수준 내리기</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2365"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2446"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2369"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2450"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="172"/>
         <source>Table</source>
         <translation>표</translation>
@@ -1844,12 +1842,12 @@ Make it your default editor now?</source>
         <translation>코드 블록</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2392"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2396"/>
         <source>Code Tools</source>
         <translation>코드 도구</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2405"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2409"/>
         <source>Alert</source>
         <translation>알림</translation>
     </message>
@@ -1876,12 +1874,12 @@ Make it your default editor now?</source>
         <translation>작업 목록</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2347"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2351"/>
         <source>Task Status</source>
         <translation>작업 상태</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2353"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2357"/>
         <source>List Indent</source>
         <translation>목록 들여쓰기</translation>
     </message>
@@ -1916,7 +1914,7 @@ Make it your default editor now?</source>
         <translation>목차</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2418"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2422"/>
         <source>Front Matter</source>
         <translation>프론트 매터</translation>
     </message>
@@ -1936,7 +1934,7 @@ Make it your default editor now?</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2483"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2487"/>
         <source>Format</source>
         <translation>서식</translation>
     </message>
@@ -1981,22 +1979,22 @@ Make it your default editor now?</source>
         <translation>하이퍼링크</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2215"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2219"/>
         <source>Export Presets</source>
         <translation>내보내기 사전 설정</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2433"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2437"/>
         <source>Paragraph Alignment</source>
         <translation>문단 정렬</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2495"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2499"/>
         <source>Link Actions</source>
         <translation>링크 작업</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2502"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2506"/>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="156"/>
         <source>Image</source>
         <translation>이미지</translation>
@@ -2022,72 +2020,74 @@ Make it your default editor now?</source>
         <translation>이미지 파일 삭제</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1608"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1609"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1634"/>
         <source>Copy Image To...</source>
         <translation>이미지 복사 위치...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1642"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1644"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1668"/>
         <source>Rename / Move Image To...</source>
         <translation>이미지 이름 변경 / 이동 위치...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1716"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1720"/>
         <source>Upload All Local Images</source>
         <translation>모든 로컬 이미지 업로드</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1775"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1779"/>
         <source>Reload All Images</source>
         <translation>모든 이미지 다시 불러오기</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2519"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2523"/>
         <source>Resize Image</source>
         <translation>이미지 크기 조정</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1786"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1790"/>
         <source>25%</source>
         <translation>25%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1796"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1800"/>
         <source>50%</source>
         <translation>50%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1806"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1810"/>
         <source>75%</source>
         <translation>75%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1816"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1820"/>
         <source>100%</source>
         <translation>100%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1827"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1831"/>
         <source>150%</source>
         <translation>150%</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1837"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1841"/>
         <source>Custom...</source>
         <translation>사용자 지정...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2531"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2535"/>
         <source>Convert Image Syntax</source>
         <translation>이미지 구문 변환</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1859"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1863"/>
         <source>Standard Markdown ![](url)</source>
         <translation>표준 Markdown ![](url)</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1866"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1870"/>
         <source>HTML &lt;img&gt;</source>
         <translation>HTML &lt;img&gt;</translation>
     </message>
@@ -2108,17 +2108,17 @@ Make it your default editor now?</source>
         <translation type="vanished">사용자 지정 폴더에 복사</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1873"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1877"/>
         <source>Copy All Images To...</source>
         <translation>모든 이미지 복사 위치...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1900"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1904"/>
         <source>Move All Images To...</source>
         <translation>모든 이미지 이동 위치...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1930"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1934"/>
         <source>Global Image Settings...</source>
         <translation>전역 이미지 설정...</translation>
     </message>
@@ -2129,7 +2129,7 @@ Make it your default editor now?</source>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="1018"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="165"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="163"/>
         <source>Insert Table</source>
         <translation>표 삽입</translation>
     </message>
@@ -2259,33 +2259,33 @@ Make it your default editor now?</source>
         <translation>표 소스 정렬</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1682"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1722"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1685"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1726"/>
         <source>No upload command is configured.
 Set up a custom upload command in Preferences → Images.</source>
         <translation>업로드 명령이 구성되지 않았습니다.
 환경설정 → 이미지에서 사용자 지정 업로드 명령을 설정하세요.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1698"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1754"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1701"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1758"/>
         <source>Upload failed:
 %1</source>
         <translation>업로드 실패:
 %1</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1744"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1748"/>
         <source>There are no local images to upload.</source>
         <translation>업로드할 로컬 이미지가 없습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1756"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1760"/>
         <source>the uploader did not return one URL per image</source>
         <translation>업로더가 각 이미지에 대해 URL 하나씩을 반환하지 않았습니다</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1770"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1774"/>
         <source>Uploaded %1 image(s).</source>
         <translation>이미지 %1개를 업로드했습니다.</translation>
     </message>
@@ -2302,7 +2302,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
 실시간 미리보기 및 소스 편집, Pandoc을 통한 PDF·HTML 등 다양한 형식 내보내기, 폴더 복사 및 사용자 지정 명령 업로드를 지원하는 이미지 삽입, 맞춤법 검사, 테마, 찾기 및 바꾸기, 개요, 빠른 열기, 그리고 크래시 안전 임시저장 복구 기능을 제공합니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2456"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2460"/>
         <source>Code</source>
         <translation>코드</translation>
     </message>
@@ -2326,7 +2326,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation>언어 설정...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2474"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2478"/>
         <source>Math</source>
         <translation>수식</translation>
     </message>
@@ -2341,17 +2341,17 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation>HTML 설정...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2546"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2550"/>
         <source>View</source>
         <translation>보기</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1947"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1951"/>
         <source>Outline</source>
         <translation>개요</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1952"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1956"/>
         <source>File Tree</source>
         <translation>파일 트리</translation>
     </message>
@@ -2360,57 +2360,57 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation type="vanished">검색</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1957"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1961"/>
         <source>Source Code Mode</source>
         <translation>소스 코드 모드</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1984"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1988"/>
         <source>Word Wrap</source>
         <translation>자동 줄 바꿈</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1997"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2001"/>
         <source>Focus Mode</source>
         <translation>집중 모드</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2008"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2012"/>
         <source>Typewriter Mode</source>
         <translation>타자기 모드</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2019"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2023"/>
         <source>Show Status Bar</source>
         <translation>상태 표시줄 표시</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2030"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2034"/>
         <source>Word Count Window</source>
         <translation>단어 수 창</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2034"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2038"/>
         <source>Toggle Full Screen</source>
         <translation>전체 화면 전환</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2039"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2043"/>
         <source>Always on Top</source>
         <translation>항상 위에 표시</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2050"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2054"/>
         <source>Actual Size</source>
         <translation>실제 크기</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2059"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2063"/>
         <source>Zoom In</source>
         <translation>확대</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2068"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2072"/>
         <source>Zoom Out</source>
         <translation>축소</translation>
     </message>
@@ -2423,67 +2423,68 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
         <translation type="vanished">&lt;h3&gt;Muffin %1&lt;/h3&gt;&lt;p&gt;&lt;b&gt;플랫폼:&lt;/b&gt; %2&lt;br&gt;&lt;b&gt;작성자:&lt;/b&gt; jstzwj&lt;br&gt;&lt;b&gt;라이선스:&lt;/b&gt; MIT License&lt;br&gt;&lt;b&gt;웹사이트:&lt;/b&gt; https://github.com/jstzwj/Muffin&lt;/p&gt;</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2362"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2366"/>
         <source>Insert</source>
         <translation>삽입</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2576"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2580"/>
         <source>Theme</source>
         <translation>테마</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2578"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2582"/>
         <source>Help</source>
         <translation>도움말</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2084"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2088"/>
         <source>Quick Start</source>
         <translation>빠른 시작</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2088"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2092"/>
         <source>Markdown Reference</source>
         <translation>Markdown 참조</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2092"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2096"/>
         <source>Custom Themes</source>
         <translation>사용자 지정 테마</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2096"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2100"/>
         <source>Acknowledgements</source>
         <translation>감사의 글</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2100"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2104"/>
         <source>Changelog</source>
         <translation>변경 로그</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2108"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2112"/>
         <source>Official Website</source>
         <translation>공식 웹사이트</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2113"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2117"/>
         <source>Feedback</source>
         <translation>피드백</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2120"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2124"/>
         <source>Check for Updates...</source>
         <translation>업데이트 확인...</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2128"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2132"/>
         <source>About</source>
         <translation>정보</translation>
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="1592"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1600"/>
         <source>Delete Image</source>
         <translation>이미지 삭제</translation>
     </message>
@@ -2514,7 +2515,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="252"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2465"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2469"/>
         <source>HTML</source>
         <translation>HTML</translation>
     </message>
@@ -2628,7 +2629,7 @@ Live preview and source editing; export to PDF, HTML, and many more formats via 
     </message>
     <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="634"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="358"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="352"/>
         <source>Find in Folder…</source>
         <translation>폴더에서 찾기…</translation>
     </message>
@@ -2830,19 +2831,20 @@ This cannot be undone.</source>
 이 작업은 되돌릴 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1619"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1620"/>
         <source>Copy Image To</source>
         <translation>이미지 복사 위치</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1653"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1655"/>
         <source>Move Image To</source>
         <translation>이미지 이동 위치</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1675"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1681"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1697"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1678"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1684"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1700"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1711"/>
         <source>Upload Image</source>
         <translation>이미지 업로드</translation>
     </message>
@@ -2853,53 +2855,53 @@ Set up an image uploader in Preferences → Images.</source>
 기본 설정 → 이미지에서 업로더를 설정하세요.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1721"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1743"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1753"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1768"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1769"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1725"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1747"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1757"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1772"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1773"/>
         <source>Upload All Images</source>
         <translation>모든 이미지 업로드</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1844"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1848"/>
         <source>Image Size</source>
         <translation>이미지 크기</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1844"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1848"/>
         <source>Zoom percent:</source>
         <translation>확대/축소 비율:</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1881"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1885"/>
         <source>Copy All Images To</source>
         <translation>모든 이미지 복사 위치</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1893"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1897"/>
         <source>Copy All Images</source>
         <translation>모든 이미지 복사</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1894"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1898"/>
         <source>Copied %1 of %2 image(s).</source>
         <translation>%2개 중 %1개의 이미지를 복사했습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1908"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1912"/>
         <source>Move All Images To</source>
         <translation>모든 이미지 이동 위치</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1916"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1922"/>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1924"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1920"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1926"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1928"/>
         <source>Move All Images</source>
         <translation>모든 이미지 이동</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="1925"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1929"/>
         <source>Moved %1 image(s).</source>
         <translation>%1개의 이미지를 이동했습니다.</translation>
     </message>
@@ -2934,7 +2936,7 @@ Set up an image uploader in Preferences → Images.</source>
         <translation>TeX:</translation>
     </message>
     <message>
-        <location filename="../src/app/CommandDeclarations.cpp" line="2131"/>
+        <location filename="../src/app/CommandDeclarations.cpp" line="2135"/>
         <source>About Muffin</source>
         <translation>Muffin 정보</translation>
     </message>
@@ -2955,70 +2957,70 @@ C++와 Qt 6 Widgets으로 제작된 빠르고 가벼운 네이티브 Markdown �
         <translation type="vanished">%1 단어</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="181"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="179"/>
         <source>Rows:</source>
         <translation>행:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="182"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="180"/>
         <source>Columns:</source>
         <translation>열:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="185"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="227"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="183"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="225"/>
         <source>OK</source>
         <translation>확인</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="186"/>
-        <location filename="../src/app/MainWindowActions.cpp" line="228"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="184"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="226"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="51"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="207"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="205"/>
         <source>Insert Image</source>
         <translation>이미지 삽입</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="214"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="212"/>
         <source>https://example.com/image.png</source>
         <translation>https://example.com/image.png</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="217"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="215"/>
         <source>Alternative text</source>
         <translation>대체 텍스트</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="220"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="218"/>
         <source>Title (optional)</source>
         <translation>제목 (선택)</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="222"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="220"/>
         <source>URL:</source>
         <translation>URL：</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="223"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="221"/>
         <source>Alt Text:</source>
         <translation>대체 텍스트：</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="224"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="222"/>
         <source>Title:</source>
         <translation>제목：</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="258"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="256"/>
         <source>Images (%1)</source>
         <translation>이미지 (%1)</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowActions.cpp" line="259"/>
+        <location filename="../src/app/MainWindowActions.cpp" line="257"/>
         <source>Select Image</source>
         <translation>이미지 선택</translation>
     </message>
@@ -3114,7 +3116,7 @@ Parse time: %6 ms</source>
     </message>
     <message>
         <location filename="../src/app/MainWindowFileOps.cpp" line="602"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="94"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
         <source>Untitled</source>
         <translation>제목 없음</translation>
     </message>
@@ -3163,7 +3165,7 @@ Parse time: %6 ms</source>
     </message>
     <message>
         <location filename="../src/app/MainWindowFileOps.cpp" line="735"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="189"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="185"/>
         <source>Pandoc was not found. Install Pandoc or set its path in Preferences → Export.</source>
         <translation>Pandoc를 찾을 수 없습니다. Pandoc를 설치하거나 환경 설정 → 내보내기에서 경로를 지정하세요.</translation>
     </message>
@@ -3183,24 +3185,24 @@ Parse time: %6 ms</source>
         <translation>%1을(를) 가져왔습니다</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="119"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="115"/>
         <source>Nothing to export</source>
         <translation>내보낼 항목이 없습니다</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowContextMenu.cpp" line="265"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="300"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="99"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="297"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="95"/>
         <source>Export As</source>
         <translation>형식을 지정하여 내보내기</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="99"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="95"/>
         <source>%1 files (*%2)</source>
         <translation>%1 파일 (*%2)</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="169"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="165"/>
         <source>Exporting %1…</source>
         <translation>%1 내보내는 중…</translation>
     </message>
@@ -3209,20 +3211,20 @@ Parse time: %6 ms</source>
         <translation type="vanished">Pandoc 실패:</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="281"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="319"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="113"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="141"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="173"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="241"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="278"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="313"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="86"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="109"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="137"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="169"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="240"/>
         <source>Export Failed</source>
         <translation>내보내기 실패</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="284"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="322"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="248"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="281"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="316"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="247"/>
         <source>Exported to %1</source>
         <translation>%1(으)로 내보냈습니다</translation>
     </message>
@@ -3303,53 +3305,53 @@ This action cannot be undone.</source>
 %2</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="53"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="49"/>
         <source>Manage Export Presets...</source>
         <translation>내보내기 사전 설정 관리...</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="90"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="86"/>
         <source>Enter a valid output extension in the export preset.</source>
         <translation>내보내기 사전 설정에 올바른 출력 확장자를 입력하세요.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="114"/>
-        <location filename="../src/app/MainWindowExport.cpp" line="216"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="110"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="212"/>
         <source>The export destination is an open document. Choose another file.</source>
         <translation>내보내기 대상이 열려 있는 문서입니다. 다른 파일을 선택하세요.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="141"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="137"/>
         <source>Could not create a temporary export file.</source>
         <translation>내보내기용 임시 파일을 만들 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="152"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="148"/>
         <source>PDF export failed: the printer device could not be opened.</source>
         <translation>PDF 내보내기 실패: 프린터 장치를 열 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="157"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="153"/>
         <source>Image export failed. The image must fit within 64 million pixels and 32,767 pixels in height. Try a smaller width or scale, or export as PDF.</source>
         <translation>이미지를 내보내지 못했습니다. 이미지의 총 픽셀 수는 6400만 픽셀, 높이는 32,767 픽셀 이하여야 합니다. 너비나 배율을 줄이거나 PDF로 내보내세요.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="184"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="180"/>
         <source>Configure an executable and arguments containing ${outputPath}. Supported variables: ${inputPath}, ${outputPath}, ${currentPath}, ${currentFolder}, ${fileName}.</source>
         <translation>실행 파일과 ${outputPath}가 포함된 인수를 설정하세요. 지원하는 변수: ${inputPath}, ${outputPath}, ${currentPath}, ${currentFolder}, ${fileName}.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="193"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="189"/>
         <source>Export resource was not found: %1</source>
         <translation>내보내기에 필요한 리소스를 찾을 수 없습니다: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="197"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="193"/>
         <source>Additional arguments cannot override the input format, output format, output path, or defaults file.</source>
         <translation>추가 인수로 입력 형식, 출력 형식, 출력 경로 또는 기본 설정 파일을 덮어쓸 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowExport.cpp" line="210"/>
+        <location filename="../src/app/MainWindowExport.cpp" line="206"/>
         <source>Export command failed:</source>
         <translation>내보내기 명령 실패:</translation>
     </message>
@@ -3769,14 +3771,14 @@ Would you like to open the download page?</source>
         <translation>다른 형식으로 복사</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="341"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="335"/>
         <source>Open</source>
         <translation>열기</translation>
     </message>
     <message>
         <location filename="../src/main.cpp" line="130"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="342"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="359"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="336"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="353"/>
         <source>Open in New Window</source>
         <translation>새 창에서 열기</translation>
     </message>
@@ -3831,48 +3833,48 @@ Would you like to open the download page?</source>
         <translation>블록 아래로 이동</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="344"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="361"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="338"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="355"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1030"/>
         <source>New File</source>
         <translation>새 파일</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="345"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="362"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="339"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="356"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1043"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1049"/>
         <source>New Folder</source>
         <translation>새 폴더</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="347"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="341"/>
         <source>Rename</source>
         <translation>이름 바꾸기</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="348"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="342"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="868"/>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="31"/>
         <source>Move To</source>
         <translation>이동 위치</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="349"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="343"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1145"/>
         <source>Duplicate</source>
         <translation>복제</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="354"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="364"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="348"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="358"/>
         <location filename="../src/app/MainWindowTabs.cpp" line="597"/>
         <source>Copy Path</source>
         <translation>경로 복사</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="355"/>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="365"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="349"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="359"/>
         <location filename="../src/app/MainWindowFileOps.cpp" line="1244"/>
         <location filename="../src/app/MainWindowTabs.cpp" line="603"/>
         <source>Reveal in File Manager</source>
@@ -3886,6 +3888,7 @@ Would you like to open the download page?</source>
         <translation>잘못된 정규 표현식: %1</translation>
     </message>
     <message>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="128"/>
         <location filename="../src/app/MainWindowFind.cpp" line="208"/>
         <source>Replace</source>
         <translation>바꾸기</translation>
@@ -4005,7 +4008,7 @@ Replace with: %3</source>
     </message>
     <message>
         <location filename="../src/app/MainWindowNoteLinks.cpp" line="43"/>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="216"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="217"/>
         <source>Rename / Move</source>
         <translation>이름 바꾸기 / 이동</translation>
     </message>
@@ -4088,22 +4091,22 @@ Some originals could not be restored. Backups: %1</source>
 일부 원본을 복원할 수 없습니다. 백업 위치: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="191"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="192"/>
         <source>Link updates could not be completed. The path was not changed.</source>
         <translation>링크 업데이트를 완료할 수 없습니다. 경로는 변경되지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="206"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="207"/>
         <source>Could not rename or move: %1</source>
         <translation>이름을 바꾸거나 이동할 수 없습니다: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="244"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="245"/>
         <source>Update Note Links</source>
         <translation>노트 링크 업데이트</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowNoteLinks.cpp" line="274"/>
+        <location filename="../src/app/MainWindowNoteLinks.cpp" line="275"/>
         <source>Links updated. Originals backed up in %1</source>
         <translation>링크가 업데이트되었습니다. 원본은 %1에 백업되었습니다</translation>
     </message>
@@ -4361,17 +4364,17 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
 <context>
     <name>muffin::PrefsAppearancePage</name>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="294"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="296"/>
         <source>Theme</source>
         <translation>테마</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="295"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="297"/>
         <source>Zoom</source>
         <translation>확대/축소</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="296"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="298"/>
         <source>Reset</source>
         <translation>재설정</translation>
     </message>
@@ -4380,94 +4383,99 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation type="vanished">텍스트 크기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="325"/>
         <source>Content Width</source>
         <translation>콘텐츠 너비</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="316"/>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="321"/>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="324"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="318"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="326"/>
         <source>Theme Default</source>
         <translation>테마 기본값</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="297"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="299"/>
         <source>Text Scale</source>
         <translation>텍스트 배율</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="300"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="302"/>
         <source>Fonts and Typography</source>
         <translation>글꼴 및 타이포그래피</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="301"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="303"/>
         <source>Fonts</source>
         <translation>글꼴</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="302"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="304"/>
         <source>Font sizes</source>
         <translation>글꼴 크기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="303"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="305"/>
         <source>Heading sizes</source>
         <translation>제목 크기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="304"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="306"/>
         <source>Theme defaults are kept unless overridden. Sizes are logical pixels before text scale and zoom. Headings keep the theme&apos;s proportions unless set individually.</source>
         <translation>별도로 설정하지 않은 항목에는 테마 기본값이 유지됩니다. 크기의 단위는 텍스트 배율과 확대/축소를 적용하기 전의 논리 픽셀입니다. 제목 크기는 개별적으로 설정하지 않으면 테마의 비율을 유지합니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="306"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="308"/>
         <source>Body font</source>
         <translation>본문 글꼴</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="307"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="309"/>
         <source>Code font</source>
         <translation>코드 글꼴</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="308"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="310"/>
         <source>Body size</source>
         <translation>본문 글자 크기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="309"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="311"/>
         <source>Code size</source>
         <translation>코드 글자 크기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="310"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="312"/>
         <source>Source editor size</source>
         <translation>소스 편집기 글자 크기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="312"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="314"/>
         <source>Heading %1 size</source>
         <translation>제목 %1 글자 크기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="314"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="316"/>
         <source>ABC 123</source>
         <extracomment>Font dropdown sample. Add a short sample in this language&apos;s script; keep it compact. The English fallback is ABC 123.</extracomment>
         <translation>ABC 123 한글</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="321"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="323"/>
         <source>Follow code size</source>
         <translation>코드 글자 크기에 맞춤</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="327"/>
+        <source>Narrow (860 px)</source>
+        <translation>좁게 (860 px)</translation>
     </message>
     <message>
         <source>Heading and source editor sizes</source>
         <translation type="vanished">제목 및 소스 편집기 글자 크기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="322"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="324"/>
         <source>Restore theme fonts</source>
         <translation>테마 글꼴 복원</translation>
     </message>
@@ -4480,32 +4488,32 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation type="vanished">본문 미리 보기 — Aa 123 中文</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="325"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="328"/>
         <source>Comfortable (1024 px)</source>
         <translation>쾌적 (1024 px)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="326"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="329"/>
         <source>Wide (1200 px)</source>
         <translation>넓게 (1200 px)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="327"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="330"/>
         <source>Full Width</source>
         <translation>전체 너비</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="328"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="331"/>
         <source>Status Bar</source>
         <translation>상태 표시줄</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="329"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="332"/>
         <source>Show status bar</source>
         <translation>상태 표시줄 표시</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsAppearancePage.cpp" line="331"/>
+        <location filename="../src/app/PrefsAppearancePage.cpp" line="334"/>
         <source>Import Theme...</source>
         <translation>테마 가져오기…</translation>
     </message>
@@ -6300,12 +6308,12 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>검색</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="370"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="364"/>
         <source>Expand All Folders</source>
         <translation>모든 폴더 펼치기</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="371"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="365"/>
         <location filename="../src/app/SidebarWidget.cpp" line="1131"/>
         <source>Collapse All Folders</source>
         <translation>모든 폴더 접기</translation>
@@ -6319,7 +6327,7 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation type="vanished">폴더 열기...</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowContextMenu.cpp" line="372"/>
+        <location filename="../src/app/MainWindowContextMenu.cpp" line="366"/>
         <source>Close Folder</source>
         <translation>폴더 닫기</translation>
     </message>
@@ -6490,42 +6498,42 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
 <context>
     <name>muffin::VirtualSourceEdit</name>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="310"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="316"/>
         <source>Markdown source editor</source>
         <translation>Markdown 소스 편집기</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="311"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="317"/>
         <source>Plain-text Markdown source</source>
         <translation>일반 텍스트 Markdown 소스</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1712"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1711"/>
         <source>Undo</source>
         <translation>실행 취소</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1714"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1713"/>
         <source>Redo</source>
         <translation>다시 실행</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1718"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1717"/>
         <source>Cut</source>
         <translation>잘라내기</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1724"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1723"/>
         <source>Copy</source>
         <translation>복사</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1728"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1727"/>
         <source>Paste</source>
         <translation>붙여넣기</translation>
     </message>
     <message>
-        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1739"/>
+        <location filename="../src/editor/VirtualSourceEdit.cpp" line="1738"/>
         <source>Select All</source>
         <translation>모두 선택</translation>
     </message>
@@ -6666,25 +6674,25 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
 <context>
     <name>muffin::WorkspaceReplace</name>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="171"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="183"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="204"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="166"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="178"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="199"/>
         <source>Could not create recovery folder</source>
         <translation>복구 폴더를 만들 수 없습니다</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="176"/>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="280"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="171"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="278"/>
         <source>Another folder replacement is running</source>
         <translation>다른 폴더 바꾸기 작업이 실행 중입니다</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="285"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="283"/>
         <source>Could not read recovery journal</source>
         <translation>복구 로그를 읽을 수 없습니다</translation>
     </message>
     <message>
-        <location filename="../src/app/WorkspaceReplace.cpp" line="291"/>
+        <location filename="../src/app/WorkspaceReplace.cpp" line="289"/>
         <source>Invalid recovery journal</source>
         <translation>잘못된 복구 로그입니다</translation>
     </message>
