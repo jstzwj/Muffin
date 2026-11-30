@@ -576,10 +576,9 @@ void testInlineCodeCaretLeftAndBackspaceAfterCjk() {
       qsizetype displayOffset = -1;
       require(activeProj.displayOffsetForSourceOffset(offset, InlineProjectionBias::Forward, displayOffset),
               "active code projection forward display mapping should succeed");
-      require(displayOffset == offset,
-              QStringLiteral("active code forward mapping mismatch at offset %1 (got %2)")
-                  .arg(offset)
-                  .arg(displayOffset));
+      require(
+          displayOffset == offset,
+          QStringLiteral("active code forward mapping mismatch at offset %1 (got %2)").arg(offset).arg(displayOffset));
     }
   }
 
@@ -621,8 +620,7 @@ void testInlineCodeCaretLeftAndBackspaceAfterCjk() {
   controller.selection().setCursorPosition(insideMath);
   view.setSelectionRange(controller.selection().selection());
   const BlockLayout* activeMathBlock = view.blockLayoutForNode(mathPara->id());
-  require(activeMathBlock && activeMathBlock->inlineLayout() &&
-              activeMathBlock->inlineLayout()->mathAtomCount() == 0,
+  require(activeMathBlock && activeMathBlock->inlineLayout() && activeMathBlock->inlineLayout()->mathAtomCount() == 0,
           "active inline math must reveal raw TeX without collapsing into a math atom");
 }
 

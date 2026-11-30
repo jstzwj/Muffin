@@ -546,8 +546,7 @@ void testUpArrowFromParagraphAfterCodeFenceEntersCodeBlock() {
           "second Up arrow should move to line1");
 
   require(pressKey(input, &view, Qt::Key_Up), "Up arrow from first line of code block should leave to before");
-  require(selection.cursorPosition().blockId == before->id(),
-          "third Up arrow should land in the preceding paragraph");
+  require(selection.cursorPosition().blockId == before->id(), "third Up arrow should land in the preceding paragraph");
 }
 
 int main(int argc, char** argv) {

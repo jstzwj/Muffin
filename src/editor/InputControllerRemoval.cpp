@@ -232,17 +232,16 @@ bool InputController::tryUnwrapLiteralBlockAtStart(EditTransaction::Kind kind, c
     }
   }
 
-  const EditOutcome outcome = applyEdit(
-      ctx_,
-      {.sourceStart = blockStart,
-       .removedLength = blockEnd - blockStart,
-       .insertedText = unwrapped,
-       .nodeHints = {LocalEditNodeHint{unwrappedNodeId, blockStart, nodeType}}},
-      {.kind = kind,
-       .label = label,
-       .fallbackSourceOffset = blockStart,
-       .snapshotUndo = true,
-       .layoutImmediately = true});
+  const EditOutcome outcome = applyEdit(ctx_,
+                                        {.sourceStart = blockStart,
+                                         .removedLength = blockEnd - blockStart,
+                                         .insertedText = unwrapped,
+                                         .nodeHints = {LocalEditNodeHint{unwrappedNodeId, blockStart, nodeType}}},
+                                        {.kind = kind,
+                                         .label = label,
+                                         .fallbackSourceOffset = blockStart,
+                                         .snapshotUndo = true,
+                                         .layoutImmediately = true});
   if (outcome.applied && outcome.cursor.isValid()) {
     syncLiteralEditMode(outcome.cursor.blockId);
   }

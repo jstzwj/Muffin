@@ -797,8 +797,8 @@ TextBlockCommandBuilder::buildMergeWithNextLiteralBlock(const BlockEditContext& 
   command.insertedText = unwrapped;
   command.fallbackSourceOffset = paraEnd;
   command.kind = EditTransaction::Kind::DeleteText;
-  command.label = unwrapped.isEmpty() ? QStringLiteral("Delete Following Block")
-                                      : QStringLiteral("Merge Following Block");
+  command.label =
+      unwrapped.isEmpty() ? QStringLiteral("Delete Following Block") : QStringLiteral("Merge Following Block");
   command.structureEdit = true;
   command.valid = true;
   command.handled = true;

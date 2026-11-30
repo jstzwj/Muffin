@@ -1190,9 +1190,9 @@ HitTestResult InputController::visualEdgeHitForBlock(NodeId blockId, int directi
       if (count > 0) {
         const int line = direction > 0 ? 0 : count - 1;
         const QRectF contentRect = block->literalContentRect(theme);
-        const qsizetype targetLocal = qBound<qsizetype>(
-            0, block->literalOffsetAtVisualLineX(line, documentX - contentRect.left(), theme),
-            target->literal().size());
+        const qsizetype targetLocal =
+            qBound<qsizetype>(0, block->literalOffsetAtVisualLineX(line, documentX - contentRect.left(), theme),
+                              target->literal().size());
         CursorPosition cursor = cursorFor(target->id(), targetLocal);
         cursor.text.sourceOffset = contextResolver().literalContentStartOffset(*target) + targetLocal;
         return richHitForCursor(cursor);
