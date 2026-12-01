@@ -662,6 +662,19 @@ ThemeElementStyle RenderTheme::projectStyle(const QString& key, const CssCompute
   if (found != projectedStyleCache_.cend())
     return found.value();
   auto projected = CssThemeMapper::projectComputedStyle(key, computed);
+  // HTML UA stylesheets paint <mark> with a default highlight wash unless the theme
+  // declares its own background (solid, transparent, or gradient). Applying the theme's
+  // light/dark highlight fallback during style projection ensures both Markdown `==text==`
+  // and embedded HTML `<mark>` render visibly across themes that omit `mark` rules (such
+  // as the built-in light themes), while any explicit `mark { background* }` rule wins.
+  if (key == QStringLiteral("mark") && highlightBackgroundColor_.isValid() &&
+      !computed.hasProperty(QStringLiteral("background-color")) &&
+      !computed.hasProperty(QStringLiteral("background")) &&
+      !computed.hasProperty(QStringLiteral("background-image"))) {
+    projected.paint.backgroundColor = highlightBackgroundColor_;
+    projected.box.present = true;
+    projected.fingerprint ^= qHashMulti(size_t(0), projected.paint.backgroundColor.rgba(), projected.box.present);
+  }
   projectedStyleCache_.insert(cacheKey, projected);
   return projected;
 }
@@ -705,7 +718,9 @@ ThemeElementStyle RenderTheme::styleForElement(const CssElement& element) const 
     if (const auto found = elementStyleCache_.constFind(element.cacheId); found != elementStyleCache_.cend())
       return found.value();
   }
-  auto style = projectStyle(element.tag, styleEngine_->styleFor(element));
+  const QString styleKey =
+      element.pseudoElement.isEmpty() ? element.tag : element.tag + QStringLiteral("::") + element.pseudoElement;
+  auto style = projectStyle(styleKey, styleEngine_->styleFor(element));
   style.paintRecipe = paintRecipeForElement(element);
   if (element.cacheId) {
     if (elementStyleCache_.size() >= 2048)

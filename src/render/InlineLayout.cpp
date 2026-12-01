@@ -228,6 +228,8 @@ void InlineLayout::build(const QVector<InlineNode>& inlines, QString sourceText,
   htmlPalette.parentFontPx =
       baseFont.pointSizeF() * 96.0 / 72.0 / htmlPalette.cssZoom / htmlPalette.cssEnvironment.textScale;
   htmlPalette.text = options.baseTextColor.isValid() ? options.baseTextColor : theme.textColor();
+  if (theme.highlightBackgroundColor().isValid())
+    htmlPalette.highlight = theme.highlightBackgroundColor();
   {
     diag::ScopedPerfProbe perf("inline.projection", inlineBuildPerf());
     projection_ = InlineProjection(inlines, std::move(sourceText), options.projectionState, options.sourceBase,

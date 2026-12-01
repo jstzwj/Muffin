@@ -12,6 +12,7 @@
 #include "render/InlineLayout.h"
 #include "render/BlockLayout.h"
 #include "theme/RenderTheme.h"
+#include "theme/ThemeDefinition.h"
 
 #include <QApplication>
 #include <QDebug>
@@ -198,6 +199,87 @@ void testHighlightPaintsBackgroundOnContent() {
     }
   }
   require(painted, QStringLiteral("highlight background should paint over its content text"));
+}
+
+void testHighlightPaintsInBuiltinLightThemesAndRespectsCssOverrides() {
+  const auto renderAndHasColor = [](const QString& markdown, const RenderTheme& theme, const QColor& expected) {
+    DocumentSession session;
+    ParseOptions parseOptions;
+    parseOptions.enableHighlight = true;
+    session.setParseOptions(parseOptions);
+    session.setMarkdownText(markdown, false);
+    DocumentLayout docLayout;
+    docLayout.rebuild(session.document(), theme, 600.0);
+    const BlockLayout* block = docLayout.block(session.document().root().children().front()->id());
+    require(block != nullptr, QStringLiteral("document layout should build first paragraph"));
+    QImage canvas(QSize(640, 140), QImage::Format_ARGB32);
+    canvas.fill(theme.backgroundColor());
+    QPainter painter(&canvas);
+    block->paint(painter, theme, 0.0);
+    painter.end();
+    for (int y = 0; y < canvas.height(); ++y) {
+      for (int x = 0; x < canvas.width(); ++x) {
+        if (QColor(canvas.pixel(x, y)) == expected) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  // All 4 built-in light themes omit `mark` rules in CSS and rely on the UA default highlight wash;
+  // night declares `mark { background: #D3D40E; }`. Both Markdown `==text==` and embedded HTML
+  // `<mark>text</mark>` must paint visibly through the real semantic DocumentLayout path (Refs #26).
+  struct BuiltinCase {
+    const char* name;
+    RenderTheme theme;
+  };
+  const BuiltinCase builtins[] = {
+      {"github", RenderTheme::github()}, {"newsprint", RenderTheme::newsprint()}, {"pixyll", RenderTheme::pixyll()},
+      {"whitey", RenderTheme::whitey()}, {"night", RenderTheme::night()},
+  };
+  for (const auto& entry : builtins) {
+    const QColor wash = entry.theme.highlightBackgroundColor();
+    require(wash.isValid(), QStringLiteral("%1 should resolve a valid highlight color").arg(entry.name));
+    require(renderAndHasColor(QStringLiteral("before ==highlight== after"), entry.theme, wash),
+            QStringLiteral("%1 should paint ==highlight== through DocumentLayout").arg(entry.name));
+    require(renderAndHasColor(QStringLiteral("before <mark>highlight</mark> after"), entry.theme, wash),
+            QStringLiteral("%1 should paint HTML <mark> through DocumentLayout").arg(entry.name));
+  }
+
+  // A custom dark theme without `mark` gets the dark-page fallback wash instead of invisible text.
+  QTemporaryDir dir;
+  require(dir.isValid(), QStringLiteral("temporary dir for custom mark theme tests should be valid"));
+  const auto themeFromCss = [&](const QString& fileName, const QString& css) {
+    const QString path = dir.filePath(fileName);
+    QFile f(path);
+    require(f.open(QIODevice::WriteOnly | QIODevice::Text), QStringLiteral("could not write %1").arg(fileName));
+    f.write(css.toUtf8());
+    f.close();
+    return RenderTheme::fromDefinition(ThemeDefinition::fromCss(path, fileName));
+  };
+
+  const RenderTheme darkNoMark =
+      themeFromCss(QStringLiteral("dark-no-mark.css"), QStringLiteral("body { background: #1e1e1e; color: #e5e5e5; }"));
+  require(darkNoMark.highlightBackgroundColor() == QColor(0x6a, 0x53, 0x16),
+          QStringLiteral("dark theme without mark should derive dark amber highlight fallback"));
+  require(renderAndHasColor(QStringLiteral("before ==highlight== after"), darkNoMark, QColor(0x6a, 0x53, 0x16)),
+          QStringLiteral("dark theme without mark should paint dark amber highlight wash"));
+
+  // Explicit `mark { background: ... }` overrides the UA fallback cleanly.
+  const RenderTheme customGreen =
+      themeFromCss(QStringLiteral("custom-mark.css"),
+                   QStringLiteral("body { background: #ffffff; color: #111111; } mark { background: #22c55e; }"));
+  require(renderAndHasColor(QStringLiteral("before ==highlight== after"), customGreen, QColor(0x22, 0xc5, 0x5e)),
+          QStringLiteral("explicit mark background should override the UA default"));
+
+  // Explicit `mark { background: transparent; }` must NOT be overwritten by the fallback wash.
+  const RenderTheme explicitTransparent =
+      themeFromCss(QStringLiteral("transparent-mark.css"),
+                   QStringLiteral("body { background: #ffffff; color: #111111; } mark { background: transparent; }"));
+  require(
+      !renderAndHasColor(QStringLiteral("before ==highlight== after"), explicitTransparent, QColor(0xff, 0xf1, 0x73)),
+      QStringLiteral("explicit transparent mark background must not be overridden by default yellow wash"));
 }
 
 void testInlineProjectionContract() {
@@ -1058,6 +1140,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testInlineHighlightExpansion);
   RUN_TEST(testTrailingInlineHidesMarkersAtBlockEnd);
   RUN_TEST(testHighlightPaintsBackgroundOnContent);
+  RUN_TEST(testHighlightPaintsInBuiltinLightThemesAndRespectsCssOverrides);
   RUN_TEST(testInlineProjectionContract);
   RUN_TEST(testImageInsideLinkProjectsAsClickableImage);
   RUN_TEST(testActiveLoadedImageKeepsSourceTextAndAddsPreviewSpace);

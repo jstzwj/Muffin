@@ -76,7 +76,14 @@ void HtmlStyleResolver::resolve(HtmlBox& root, qreal baseFontSize, const HtmlCol
         target.fontStyle = parent->fontStyle;
       } else {
         const auto computed = engine.styleFor(element);
-        const auto style = CssThemeMapper::projectComputedStyle(element.tag, computed);
+        auto style = CssThemeMapper::projectComputedStyle(element.tag, computed);
+        if (element.tag == QStringLiteral("mark") && palette.highlight.isValid() &&
+            !computed.hasProperty(QStringLiteral("background-color")) &&
+            !computed.hasProperty(QStringLiteral("background")) &&
+            !computed.hasProperty(QStringLiteral("background-image"))) {
+          style.paint.backgroundColor = palette.highlight;
+          style.box.present = true;
+        }
         target.computed = style;
         target.computed.layout.scaleLengths(zoom);
         for (auto* length : {&target.computed.box.minHeightLength, &target.computed.box.maxHeightLength})
