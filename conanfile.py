@@ -46,7 +46,7 @@ class MuffinDependencies(ConanFile):
         self.requires("freetype/2.13.2")
         self.requires("icu/74.2")
         self.requires("libwebp/1.6.0")
-        self.requires("dav1d/1.5.3")
+        self.requires("dav1d/1.5.5")
         self.requires("libjpeg/9f")
         self.requires("libpng/1.6.51")
         self.requires("lexbor/2.6.0")
