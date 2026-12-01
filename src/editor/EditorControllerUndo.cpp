@@ -6,6 +6,7 @@
 #include "document/MarkdownNode.h"
 #include "editor/BlockEditContext.h"
 #include "editor/BrushQueue.h"
+#include "editor/CursorMapper.h"
 #include "editor/EditorView.h"
 
 #include <QDebug>
@@ -199,33 +200,9 @@ CursorPosition insertedNodeCursor(DocumentSession& session, const InsertNodeComm
     cursor.text.textOffset = qBound<qsizetype>(0, storedCursor.text.textOffset, node->literal().size());
     return cursor;
   }
-  if (command.nodeType != BlockType::Table) {
-    return cursor;
+  if (command.nodeType == BlockType::Table) {
+    return cursorForInsertedTable(session, command.nodeSourceStart);
   }
-
-  MarkdownNode* table = session.document().node(command.nodeId);
-  if (!table || table->type() != BlockType::Table) {
-    table = nodeBySourceOffset(session.document().root(), BlockType::Table, command.nodeSourceStart);
-  }
-  if (!table) {
-    table = nodeByTopLevelIndex(session, command.nodeIndex, BlockType::Table);
-  }
-  if (!table) {
-    return cursor;
-  }
-
-  MarkdownNode* cell = storedCursor.text.nodeId.isValid() ? session.document().node(storedCursor.text.nodeId) : nullptr;
-  if (!cell || cell->type() != BlockType::TableCell) {
-    cell = TableModelOps::cellAt(*table, 0, 0);
-  }
-  if (!cell) {
-    return cursor;
-  }
-
-  cursor = storedCursor;
-  cursor.blockId = table->id();
-  cursor.text.nodeId = cell->id();
-  cursor.text.textOffset = qMax<qsizetype>(0, storedCursor.text.textOffset);
   return cursor;
 }
 

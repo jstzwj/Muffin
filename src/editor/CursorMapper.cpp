@@ -1,5 +1,6 @@
 #include "editor/CursorMapper.h"
 
+#include "blocks/table/TableModelOps.h"
 #include "document/MarkdownNode.h"
 
 #include <QVector>
@@ -21,6 +22,19 @@ CursorPosition cursorForBlock(NodeId blockId, qsizetype offset, const DocumentSe
     }
   }
   return cursor;
+}
+
+CursorPosition cursorForInsertedTable(const DocumentSession& session, qsizetype tableSourceStart) {
+  // Probe inside the header. The opening pipe can share its offset with the end of a preceding block.
+  const MarkdownNode* table = session.document().topLevelBlockAtOffset(tableSourceStart + 1);
+  if (!table || table->type() != BlockType::Table || table->sourceRange().byteStart != tableSourceStart) {
+    return {};
+  }
+  const MarkdownNode* cell = TableModelOps::cellAt(*table, 0, 0);
+  if (!cell) {
+    return {};
+  }
+  return {table->id(), {cell->id(), 0, cell->sourceRange().byteStart}};
 }
 
 CursorPosition cursorForSourceOffset(const BlockEditContextResolver& resolver, qsizetype sourceOffset,

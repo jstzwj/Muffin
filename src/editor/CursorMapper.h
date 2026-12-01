@@ -24,6 +24,9 @@ namespace muffin {
 // the rendered block, so the caret names both, the same way hit testing does.
 CursorPosition cursorForBlock(NodeId blockId, qsizetype offset, const DocumentSession* session);
 
+// The first header cell of the table parsed at the insertion's exact source start.
+CursorPosition cursorForInsertedTable(const DocumentSession& session, qsizetype tableSourceStart);
+
 // The caret for a source offset. An offset inside a literal block (code, math, HTML, front
 // matter) resolves to that block, and one on a block that holds no inline text resolves to a
 // caret behind that block. The result is invalid when no block claims the offset.

@@ -1,12 +1,12 @@
 #include "blocks/table/TableController.h"
 
 #include "document/DocumentSession.h"
-#include "document/InlineNode.h"
 #include "document/MarkdownDocument.h"
 #include "document/MarkdownNode.h"
 #include "document/SourceRangeUtil.h"
 #include "edit/UndoStack.h"
 #include "editor/BrushQueue.h"
+#include "editor/CursorMapper.h"
 #include "editor/SelectionController.h"
 #include "editor/TextEditApplier.h"
 #include "parser/MarkdownSerializer.h"
@@ -511,115 +511,78 @@ bool TableController::insertTable(int rows, int columns) {
     return false;
   }
 
-  rows = qMax(1, rows);
-  columns = qMax(1, columns);
-
   const CursorPosition beforeCursor = ctx_.selection ? ctx_.selection->cursorPosition() : CursorPosition();
   const PieceTable& beforeText = ctx_.session->markdownText();
-
-  auto table = std::make_unique<MarkdownNode>(BlockType::Table);
-  const NodeId insertedTableId = table->id();
-  QVector<TableAlignment> alignments;
-  for (int column = 0; column < columns; ++column) {
-    alignments.push_back(TableAlignment::None);
-  }
-  table->setTableAlignments(std::move(alignments));
-  for (int row = 0; row < rows; ++row) {
-    auto rowNode = std::make_unique<MarkdownNode>(BlockType::TableRow);
-    rowNode->setTableRowIsHeader(row == 0);
-    for (int column = 0; column < columns; ++column) {
-      auto cell = std::make_unique<MarkdownNode>(BlockType::TableCell);
-      cell->inlines().push_back(InlineNode::text(QString()));
-      rowNode->appendChild(std::move(cell));
-    }
-    table->appendChild(std::move(rowNode));
-  }
-
-  MarkdownSerializer serializer;
-  const QString tableText = serializer.serializeBlock(*table);
-
-  // Insert the table as a new top-level block immediately after the caret's block. A table must
-  // live at document level, so the anchor is the caret's nearest top-level ancestor — a caret
-  // inside a list / block quote / table cell inserts after the whole container rather than
-  // fragmenting the table into a nested block. With no caret or no usable span (e.g. an empty
-  // document) it falls back to the end of the document. (Previously this targeted the document's
-  // last block regardless of the caret, so the table jumped to the end whenever the caret was not
-  // already there.)
   MarkdownDocument& document = ctx_.session->document();
-  MarkdownNode& root = document.root();
-  MarkdownNode* anchorBlock = nullptr;
-  if (ctx_.hasCursor()) {
-    const NodeId blockId = ctx_.selection->cursorPosition().blockId;
-    anchorBlock = blockId.isValid() ? document.node(blockId) : nullptr;
-    while (anchorBlock != nullptr && anchorBlock->parent() != nullptr && anchorBlock->parent() != &root) {
-      anchorBlock = anchorBlock->parent();
-    }
-  }
 
-  qsizetype insertOffset = -1;
-  int insertedNodeIndex = static_cast<int>(root.children().size());
-  if (anchorBlock != nullptr) {
-    const SourceRange span = blockLineSpan(*anchorBlock, beforeText);
+  // Tables are top-level blocks. A caret inside a container inserts after the whole container.
+  qsizetype insertOffset = beforeText.size();
+  bool needsTrailingBlankLine = false;
+  if (const MarkdownNode* anchor = document.node(beforeCursor.blockId)) {
+    const MarkdownNode* block = anchor->topLevelBlock();
+    const SourceRange span = blockLineSpan(*block, beforeText);
     if (span.byteStart >= 0 && span.byteEnd >= span.byteStart && span.byteEnd <= beforeText.size()) {
       insertOffset = span.byteEnd;
-      // The table becomes the top-level sibling directly after the anchor block.
-      const auto& siblings = root.children();
-      for (std::size_t i = 0; i < siblings.size(); ++i) {
-        if (siblings[i].get() == anchorBlock) {
-          insertedNodeIndex = static_cast<int>(i) + 1;
-          break;
-        }
+      if (const MarkdownNode* next = block->nextSibling()) {
+        const SourceRange nextRange = next->sourceRange();
+        needsTrailingBlankLine =
+            nextRange.byteEnd > nextRange.byteStart && nextRange.lineStart == block->sourceRange().lineEnd + 1;
       }
     }
   }
-  if (insertOffset < 0) {
-    insertOffset = beforeText.size();
-  }
-  if (insertOffset > beforeText.size()) {
-    return false;
-  }
 
-  // Pure splice: nothing is removed, the table is inserted after the anchor block. The empty
-  // removedText keeps the undo delta a clean insertion, so undo deletes exactly the table text.
-  const qsizetype replaceStart = insertOffset;
-  const QString removedText;
+  MarkdownNode table(BlockType::Table);
+  TableModelOps::resize(table, rows, columns);
   const QString separator = insertOffset > 0 ? QStringLiteral("\n\n") : QString();
-  const QString insertedText = separator + tableText;
-  const qsizetype tableSourceStart = replaceStart + separator.size();
-  int insertedTableIndex = 0;
-  const auto countTables = [&](const auto& self, const MarkdownNode& node) -> void {
-    if (node.type() == BlockType::Table) {
-      ++insertedTableIndex;
-    }
-    for (const auto& child : node.children()) {
-      self(self, *child);
-    }
-  };
-  countTables(countTables, ctx_.session->document().root());
-  auto commandNode = table->clone(CloneMode::PreserveIds);
-  const TextEditResult applied = ctx_.session->applyInsertedNode(insertedTableId, BlockType::Table, replaceStart,
-                                                                 tableSourceStart, removedText.size(), insertedText);
+  QString insertedText = separator + MarkdownSerializer().serializeBlock(table);
+  if (needsTrailingBlankLine) {
+    // Otherwise GFM can consume the following block as additional table rows on reload.
+    insertedText += QLatin1Char('\n');
+  }
+  const qsizetype tableSourceStart = insertOffset + separator.size();
+  const auto markersBefore = ctx_.session->pendingMarkerOffsets();
+  const TextEditResult applied = ctx_.session->applyTextEdit(insertOffset, 0, insertedText);
   if (applied == TextEditResult::Rejected) {
     return false;
   }
 
-  TableLocation location;
-  location.tableId = insertedTableId;
-  location.tableIndex = insertedTableIndex;
-  location.row = 0;
-  location.column = 0;
-  const CursorPosition nextCursor = cursorForLocation(location);
+  CursorPosition nextCursor = cursorForInsertedTable(*ctx_.session, tableSourceStart);
+  const MarkdownNode* insertedTable = document.node(nextCursor.blockId);
+  if (!insertedTable) {
+    // An unclosed Markdown construct can absorb the inserted source.
+    nextCursor = cursorAfterEdit(ctx_.contextResolver(), {}, tableSourceStart);
+  }
+  const QString label = QStringLiteral("Insert Table");
+  if (ctx_.undoStack) {
+    if (insertedTable) {
+      ctx_.undoStack->push(EditTransaction(EditTransaction::Kind::InsertText, label,
+                                           InsertNodeCommand{insertedTable->id(),
+                                                             BlockType::Table,
+                                                             insertedTable->siblingIndex(),
+                                                             TextDelta{insertOffset, {}, insertedText},
+                                                             tableSourceStart,
+                                                             insertedTable->clone(),
+                                                             beforeCursor,
+                                                             nextCursor,
+                                                             {insertedTable->id()}}));
+    } else {
+      const QString after = document.markdownText().toString();
+      QString before = after;
+      before.remove(insertOffset, insertedText.size());
+      ctx_.undoStack->push(EditTransaction(EditTransaction::Kind::InsertText, label,
+                                           DocumentSnapshot{before, beforeCursor, markersBefore},
+                                           DocumentSnapshot{after, nextCursor, ctx_.session->pendingMarkerOffsets()}));
+    }
+  }
   if (ctx_.selection && nextCursor.isValid()) {
     ctx_.selection->setCursorPosition(nextCursor);
   }
-  if (ctx_.undoStack) {
-    ctx_.undoStack->push(EditTransaction(EditTransaction::Kind::InsertText, QStringLiteral("Insert Table"),
-                                         InsertNodeCommand{insertedTableId, BlockType::Table, insertedNodeIndex,
-                                                           TextDelta{replaceStart, removedText, insertedText},
-                                                           tableSourceStart, std::move(commandNode), beforeCursor,
-                                                           nextCursor, QVector<NodeId>{insertedTableId}}));
+  if (ctx_.brushQueue && applied == TextEditResult::AppliedLocally &&
+      ctx_.session->lastLocalEditChangedTopLevelStructure()) {
+    ctx_.brushQueue->requestTopLevelRangeRefresh(ctx_.session->lastLocalTopLevelRangeChange());
+  } else {
+    requestEditRefresh(ctx_, applied, {nextCursor.blockId});
   }
-  requestEditRefresh(ctx_, applied, {insertedTableId});
   return true;
 }
 

@@ -171,6 +171,44 @@ void testInsertTableUsesCaretBlock() {
   require(controller.tableController().currentCell().isValid(), "insert table redo should restore the table cursor");
 }
 
+void testInsertTableBeforeExistingTablesKeepsInputInNewHeader() {
+  DocumentSession session;
+  EditorController controller;
+  controller.attach(&session, nullptr);
+
+  const QString original = QStringLiteral("# 开头\n| A |\n| --- |\n| a |\n\n| B |\n| --- |\n| b |");
+  session.setMarkdownText(original, false);
+  setCursor(controller.selection(), blockAt(session, 0), 1);
+  require(controller.tableController().insertTable(), "insert before existing tables should work");
+
+  const auto typeInNewHeader = [&] {
+    const MarkdownNode* table = blockAt(session, 1);
+    require(table->type() == BlockType::Table, "new table should follow the paragraph");
+    const MarkdownNode* header = TableModelOps::cellAt(*table, 0, 0);
+    require(header != nullptr, "new table should have a first header cell");
+    const CursorPosition cursor = controller.selection().cursorPosition();
+    require(cursor.blockId == table->id() && cursor.text.nodeId == header->id() && cursor.text.textOffset == 0,
+            "caret should name the new table and its own first header cell");
+    QString expected = session.markdownText().toString();
+    expected.insert(header->sourceRange().byteStart, QStringLiteral("X"));
+    require(controller.inputController().insertText(QStringLiteral("X")), "typing in new header should work");
+    require(session.markdownText().toString() == expected, "typing should change only the new header cell");
+    DocumentSession reopened;
+    reopened.setMarkdownText(expected, false);
+    require(reopened.document().root().children().size() == 4, "reload should retain the heading and three tables");
+    for (int i = 1; i <= 3; ++i) {
+      require(blockAt(reopened, i)->type() == BlockType::Table, "each table should remain a separate block");
+    }
+  };
+
+  typeInNewHeader();
+  controller.undo(); // typing
+  controller.undo(); // table insertion
+  require(session.markdownText().toString() == original, "undo should restore both original tables");
+  controller.redo();
+  typeInNewHeader();
+}
+
 // testResizeTableUndoUsesTableCommand (lines 301-333)
 void testResizeTableUndoUsesTableCommand() {
   DocumentSession session;
@@ -306,6 +344,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testTableCellTextUndoUsesTextDeltaCommand);
   RUN_TEST(testInsertTableUndoUsesInsertNodeCommand);
   RUN_TEST(testInsertTableUsesCaretBlock);
+  RUN_TEST(testInsertTableBeforeExistingTablesKeepsInputInNewHeader);
   RUN_TEST(testResizeTableUndoUsesTableCommand);
   RUN_TEST(testDeleteTableUndoUsesRemoveNodeCommand);
   RUN_TEST(testStructuredNodeCommandModels);
