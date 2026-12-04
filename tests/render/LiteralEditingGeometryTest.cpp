@@ -598,7 +598,8 @@ void testCodeLineNumberGutterDivider() {
     require(block.lineNumberGutterWidth() > 0.0, "line number gutter must be reserved when enabled");
 
     const QRectF contentRect = block.literalContentRect(theme);
-    const qreal digitWidth = qMax<qreal>(1.0, TextFontMetrics(block.literalFont()).horizontalAdvance(QStringLiteral("8")));
+    const qreal digitWidth =
+        qMax<qreal>(1.0, TextFontMetrics(block.literalFont()).horizontalAdvance(QStringLiteral("8")));
     const int dividerX = int(std::floor(contentRect.left() - digitWidth));
     const int topY = int(std::ceil(contentRect.top())) + 2;
     const int bottomY = int(std::floor(contentRect.bottom())) - 2;
@@ -628,7 +629,8 @@ void testCodeLineNumberGutterDivider() {
       }
     }
     require(dividerMatches == totalRows,
-            name + QStringLiteral(": vertical gutter divider should paint codeBorderColor continuously along the gutter"));
+            name +
+                QStringLiteral(": vertical gutter divider should paint codeBorderColor continuously along the gutter"));
     require(adjacentMatches == totalRows,
             name + QStringLiteral(": vertical gutter divider should be distinct from adjacent code background"));
   }
