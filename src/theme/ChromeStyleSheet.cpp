@@ -16,6 +16,18 @@ QString hexRgb(const QColor& c) {
   return c.name(QColor::HexArgb);
 }
 
+QColor blendColor(const QColor& from, const QColor& to, qreal amount) {
+  if (!from.isValid()) {
+    return to;
+  }
+  if (!to.isValid()) {
+    return from;
+  }
+  const qreal inv = 1.0 - amount;
+  return QColor::fromRgbF(from.redF() * inv + to.redF() * amount, from.greenF() * inv + to.greenF() * amount,
+                          from.blueF() * inv + to.blueF() * amount, from.alphaF() * inv + to.alphaF() * amount);
+}
+
 // Accent-colour tint used for menu-popup item selection, so the blue highlight
 // cue survives across themes. Darker themes need a stronger alpha to read.
 QString accentSelectionTint(const ThemeColors& c) {
@@ -60,6 +72,12 @@ QString mainWindowStyleSheet(const ThemeDefinition& d) {
   closeHover.setAlpha(18);
   QColor closePressed = c.chromeText;
   closePressed.setAlpha(32);
+  // Popup menus already sit inside a platform drop shadow, so reusing the full
+  // control border (c.border, tuned for flat dialog inputs) stacks with tight
+  // compositor shadows into a heavy-looking frame. Soften the menu hairline
+  // partway toward the menu surface while keeping a visible edge on shadowless
+  // desktops, and share it with QMenu::separator so internal dividers match.
+  const QColor menuBorder = blendColor(c.surface, c.border, 0.55);
   // Menu labels are primary application chrome, so they use chromeText. Keep the
   // colour on the item subcontrols too: QSS inheritance into QMenu::item and
   // QMenuBar::item varies by platform style, while an explicit colour is stable.
@@ -70,7 +88,7 @@ QString mainWindowStyleSheet(const ThemeDefinition& d) {
              "QMenuBar { background: %1; color: %2; padding: 0; font-size: 13px; }"
              "QMenuBar::item { padding: 4px 9px; background: transparent; color: %2; }"
              "QMenuBar::item:selected { background: %3; }"
-             "QMenu { background: %4; color: %2; border: 1px solid %5; padding: 4px 0 4px 8px; }"
+             "QMenu { background: %4; color: %2; border: 1px solid %11; padding: 4px 0 4px 8px; }"
              "QMenu::item { padding: 5px 34px 5px 16px; color: %2; }"
              "QMenu::item:selected { background: %6; }"
              // %8 = chromeDisabled (the body ink faded toward the page background), so
@@ -78,6 +96,7 @@ QString mainWindowStyleSheet(const ThemeDefinition& d) {
              // is only a hair lighter than the ink on light themes and also drives the
              // toolbar/sidebar's ACTIVE secondary text.
              "QMenu::item:disabled { color: %8; }"
+             "QMenu::separator { height: 1px; background: %11; margin: 4px 8px 4px 0; }"
              "QToolButton { background: transparent; border: 0; color: %7; padding: 0 8px;"
              "  min-width: 22px; min-height: 18px; font-size: 13px; }"
              "QToolButton:hover { background: %3; }"
@@ -111,7 +130,7 @@ QString mainWindowStyleSheet(const ThemeDefinition& d) {
              " font-size: 18px; font-weight: normal; }")
       .arg(hexRgb(c.chromeBackground), hexRgb(c.chromeText), hexRgb(c.hover), hexRgb(c.surface), hexRgb(c.border),
            accentSelectionTint(c), hexRgb(c.chromeMuted), hexRgb(c.chromeDisabled), hexRgb(closeHover),
-           hexRgb(closePressed));
+           hexRgb(closePressed), hexRgb(menuBorder));
 }
 
 QString sidebarStyleSheet(const ThemeDefinition& d, bool outlineFoldable) {

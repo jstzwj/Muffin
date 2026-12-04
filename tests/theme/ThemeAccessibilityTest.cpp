@@ -6,6 +6,7 @@
 #include "../TestUtils.h"
 
 #include <QCoreApplication>
+#include <QRegularExpression>
 
 #include <cmath>
 
@@ -81,6 +82,32 @@ void testGitHubMenusUsePrimaryInk() {
           QStringLiteral("GitHub secondary controls should retain --control-text-color"));
 }
 
+void testPopupMenuBordersAndSeparatorsAreSoftHairlines() {
+  const QRegularExpression borderRe(QStringLiteral(R"(QMenu \{[^}]*border:\s*1px solid (#[0-9a-fA-F]{6,8});)"));
+  const QRegularExpression sepRe(
+      QStringLiteral(R"(QMenu::separator \{[^}]*height:\s*1px;\s*background:\s*(#[0-9a-fA-F]{6,8});)"));
+  for (const ThemeDefinition& definition : ThemeDefinition::builtIns()) {
+    const QString sheet = mainWindowStyleSheet(definition);
+    const QRegularExpressionMatch borderMatch = borderRe.match(sheet);
+    require(borderMatch.hasMatch(), definition.id + QStringLiteral(": QMenu border rule missing"));
+    const QRegularExpressionMatch sepMatch = sepRe.match(sheet);
+    require(sepMatch.hasMatch(), definition.id + QStringLiteral(": QMenu::separator hairline rule missing"));
+
+    const QString menuBorderToken = borderMatch.captured(1);
+    require(sepMatch.captured(1) == menuBorderToken,
+            definition.id + QStringLiteral(": QMenu::separator should match QMenu border hairline"));
+
+    const QColor menuBorder(menuBorderToken);
+    require(menuBorder.isValid(), definition.id + QStringLiteral(": QMenu border color should be valid"));
+    const qreal surfaceVsMenuBorder = contrastRatio(definition.colors.surface, menuBorder);
+    const qreal surfaceVsControlBorder = contrastRatio(definition.colors.surface, definition.colors.border);
+    require(surfaceVsMenuBorder > 1.05,
+            definition.id + QStringLiteral(": QMenu border must remain visible against menu surface"));
+    require(surfaceVsMenuBorder < surfaceVsControlBorder,
+            definition.id + QStringLiteral(": QMenu border should be softer than generic control border"));
+  }
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -89,5 +116,6 @@ int main(int argc, char** argv) {
   runTest("testSourceSelectionIsReadableAcrossThemes", testSourceSelectionIsReadableAcrossThemes);
   runTest("testNightMenusUsePrimaryChromeText", testNightMenusUsePrimaryChromeText);
   runTest("testGitHubMenusUsePrimaryInk", testGitHubMenusUsePrimaryInk);
+  runTest("testPopupMenuBordersAndSeparatorsAreSoftHairlines", testPopupMenuBordersAndSeparatorsAreSoftHairlines);
   return 0;
 }
