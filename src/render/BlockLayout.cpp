@@ -1840,7 +1840,8 @@ void BlockLayout::paintLiteralSource(QPainter& painter, const RenderTheme& theme
 
 void BlockLayout::paintCodeLineNumbers(QPainter& painter, const RenderTheme& theme, const QRectF& codeRect) const {
   const TextFontMetrics metrics(literalFont());
-  const qreal numRightX = codeRect.left() - 2.0 * metrics.horizontalAdvance(QStringLiteral("8"));
+  const qreal digitWidth = qMax<qreal>(1.0, metrics.horizontalAdvance(QStringLiteral("8")));
+  const qreal numRightX = codeRect.left() - 2.0 * digitWidth;
   painter.setFont(literalFont());
   painter.setPen(theme.mutedTextColor());
   const auto& lines = literalTextLayout(theme).numberedLines();
@@ -1856,6 +1857,13 @@ void BlockLayout::paintCodeLineNumbers(QPainter& painter, const RenderTheme& the
     const qreal width = metrics.horizontalAdvance(number);
     drawDocumentText(painter, QRectF(numRightX - width, codeRect.top() + line.rect.top(), width, line.rect.height()),
                      Qt::AlignVCenter | Qt::AlignRight, number);
+  }
+  if (codeRect.height() > 0.0) {
+    const qreal dividerX = std::floor(codeRect.left() - digitWidth) + 0.5;
+    QPen dividerPen(theme.codeBorderColor(), 1.0);
+    dividerPen.setCapStyle(Qt::FlatCap);
+    painter.setPen(dividerPen);
+    painter.drawLine(QPointF(dividerX, codeRect.top()), QPointF(dividerX, codeRect.bottom()));
   }
 }
 

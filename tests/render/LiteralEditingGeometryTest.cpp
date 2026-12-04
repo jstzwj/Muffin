@@ -586,6 +586,61 @@ void testPreeditReflowsSourceAndCommitsAtCaret() {
   }
 }
 
+void testCodeLineNumberGutterDivider() {
+  const QString markdown = QStringLiteral("```\nline 1\nline 2\nline 3\nline 4\n```\n");
+  for (const auto& name : {QStringLiteral("github"), QStringLiteral("night")}) {
+    const auto definition = ThemeDefinition::builtIn(name);
+    require(definition.has_value(), "gutter divider fixture theme exists");
+    SettingsOverride lineNumbers("markdown/showLineNumbers", true);
+    Fixture fixture(RenderTheme::fromDefinition(*definition), markdown, BlockType::CodeFence, 900);
+    const auto& theme = fixture.view.theme();
+    const auto& block = fixture.block();
+    require(block.lineNumberGutterWidth() > 0.0, "line number gutter must be reserved when enabled");
+
+    const QRectF contentRect = block.literalContentRect(theme);
+    const qreal digitWidth = qMax<qreal>(1.0, TextFontMetrics(block.literalFont()).horizontalAdvance(QStringLiteral("8")));
+    const int dividerX = int(std::floor(contentRect.left() - digitWidth));
+    const int topY = int(std::ceil(contentRect.top())) + 2;
+    const int bottomY = int(std::floor(contentRect.bottom())) - 2;
+    require(bottomY > topY + 10, "multi-line code fence should have measurable divider span");
+
+    QImage image(1000, 800, QImage::Format_ARGB32_Premultiplied);
+    image.fill(theme.backgroundColor());
+    {
+      QPainter painter(&image);
+      block.paint(painter, theme, 0);
+    }
+
+    const QColor expected = theme.codeBorderColor();
+    int dividerMatches = 0;
+    int adjacentMatches = 0;
+    const int totalRows = bottomY - topY + 1;
+    for (int y = topY; y <= bottomY; ++y) {
+      const QColor onDivider = image.pixelColor(dividerX, y);
+      const QColor rightOfDivider = image.pixelColor(dividerX + 2, y);
+      if (qAbs(onDivider.red() - expected.red()) + qAbs(onDivider.green() - expected.green()) +
+              qAbs(onDivider.blue() - expected.blue()) <=
+          6) {
+        ++dividerMatches;
+      }
+      if (onDivider != rightOfDivider) {
+        ++adjacentMatches;
+      }
+    }
+    require(dividerMatches == totalRows,
+            name + QStringLiteral(": vertical gutter divider should paint codeBorderColor continuously along the gutter"));
+    require(adjacentMatches == totalRows,
+            name + QStringLiteral(": vertical gutter divider should be distinct from adjacent code background"));
+  }
+
+  {
+    SettingsOverride lineNumbers("markdown/showLineNumbers", false);
+    Fixture fixture(RenderTheme::github(), markdown, BlockType::CodeFence, 900);
+    require(fixture.block().lineNumberGutterWidth() == 0.0,
+            "disabling line numbers must omit the gutter and its divider");
+  }
+}
+
 } // namespace
 
 void testLongFenceBoundedShaping() {
@@ -631,6 +686,7 @@ int main(int argc, char** argv) {
   runTest("overflowing trailing space carets", testOverflowingTrailingSpaceCarets);
   runTest("horizontal scroll and vertical navigation", testHorizontalScrollAndNavigation);
   runTest("source preedit and commit", testPreeditReflowsSourceAndCommitsAtCaret);
+  runTest("code line number gutter divider", testCodeLineNumberGutterDivider);
   runTest("long fence bounded shaping", testLongFenceBoundedShaping);
   QApplication::clipboard()->clear();
 }

@@ -114,7 +114,8 @@ qreal codeLineNumberGutterWidth(const QString& literal, const QFont& font) {
   }
   const qreal digitWidth = qMax<qreal>(1.0, metrics.horizontalAdvance(QStringLiteral("8")));
   // Gutter = 1-char left padding + the digits + a 2-char gap to the code. paintCodeLineNumbers
-  // right-aligns the number leaving that 2-char gap (numRightX = codeRect.left() - 2*digitWidth).
+  // right-aligns the number leaving that 2-char gap (numRightX = codeRect.left() - 2*digitWidth)
+  // and paints the vertical divider centered in the gap at codeRect.left() - digitWidth.
   return static_cast<qreal>(digits + 1 + 2) * digitWidth;
 }
 
