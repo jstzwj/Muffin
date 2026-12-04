@@ -18,6 +18,7 @@
 #include <QMouseEvent>
 #include <QMenu>
 #include <QMimeData>
+#include <QPushButton>
 #include <QSettings>
 #include <QScrollBar>
 #include <QTemporaryDir>
@@ -415,10 +416,23 @@ void testClosingWorkspaceAndToolbarCreationTargets() {
   f.sidebar.restoreExpandedFolders({"Folder", "Folder/Nested"});
   f.sidebar.setFolderRoot({});
   QApplication::processEvents();
-  auto* empty = f.sidebar.findChild<QLabel*>("FilesEmptyLabel");
-  require(f.sidebar.folderRoot().isEmpty() && !f.tree->isVisible() && empty && empty->isVisible() &&
-              !newFile->isEnabled() && !newFolder->isEnabled(),
-          "closed workspace shows an empty tree with disabled creation controls");
+  auto* openFolder = f.sidebar.findChild<QPushButton*>("OpenFolderButton");
+  require(f.sidebar.folderRoot().isEmpty() && !f.tree->isVisible() && openFolder && openFolder->isVisible() &&
+              !openFolder->text().isEmpty() && !newFile->isEnabled() && !newFolder->isEnabled(),
+          "closed workspace shows an Open Folder action with disabled creation controls");
+  require(f.sidebar.activeTreeWidget() == openFolder,
+          "empty files panel exposes the Open Folder button as its focus target");
+  int openRequests = 0;
+  QObject::connect(&f.sidebar, &SidebarWidget::openFolderRequested, &f.sidebar, [&] { ++openRequests; });
+  openFolder->click();
+  require(openRequests == 1, "clicking the empty-state Open Folder button emits openFolderRequested");
+  auto* filesTab = f.sidebar.findChild<QToolButton*>("FilesTabButton");
+  auto* outlineTab = f.sidebar.findChild<QToolButton*>("OutlineTabButton");
+  require(filesTab && outlineTab && outlineTab->geometry().left() - filesTab->geometry().right() >= 20,
+          "Files and Outline header tabs have comfortable horizontal separation");
+  require(f.sidebar.styleSheet().contains(QStringLiteral("border-bottom: 2px solid")) &&
+              !f.sidebar.styleSheet().contains(QStringLiteral("border-bottom: 3px solid")),
+          "active sidebar tab uses a thinner 2px underline");
   f.sidebar.setCurrentDocument("document.md", f.dir.filePath("document.md"), false);
   require(f.sidebar.folderRoot().isEmpty() && f.sidebar.expandedFolders().isEmpty(),
           "pending loads and document notifications cannot reopen a closed workspace");

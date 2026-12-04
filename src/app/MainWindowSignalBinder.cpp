@@ -629,6 +629,7 @@ void muffin::MainWindow::connectSidebarSignals() {
     updateFileActions();
     scheduleSessionSave();
   });
+  connect(sidebar_, &SidebarWidget::openFolderRequested, this, &MainWindow::openFolder);
   connect(sidebar_, &SidebarWidget::newFileRequested, this, &MainWindow::newFileInDirectory);
   connect(sidebar_, &SidebarWidget::newFolderRequested, this, &MainWindow::newFolderInDirectory);
   QObject::connect(window.sidebar_, &SidebarWidget::panelChanged, &window, [&window](SidebarWidget::Panel panel) {

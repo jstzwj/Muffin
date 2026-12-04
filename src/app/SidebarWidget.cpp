@@ -11,6 +11,7 @@
 
 #include <QAbstractItemView>
 #include <QActionGroup>
+#include <QCoreApplication>
 #include <QDir>
 #include <QScrollBar>
 #include <QSignalBlocker>
@@ -29,6 +30,7 @@
 #include <QMenu>
 #include <QPersistentModelIndex>
 #include <QPointer>
+#include <QPushButton>
 #include <QSize>
 #include <QStackedWidget>
 #include <QStyledItemDelegate>
@@ -194,8 +196,8 @@ muffin::SidebarWidget::SidebarWidget(QWidget* parent) : QWidget(parent) {
   rootLayout->setSpacing(0);
 
   auto* tabLayout = new QHBoxLayout();
-  tabLayout->setContentsMargins(18, 12, 18, 0);
-  tabLayout->setSpacing(10);
+  tabLayout->setContentsMargins(16, 10, 16, 0);
+  tabLayout->setSpacing(0);
   filesTabButton_ = createFlatButton(QString(), this);
   filesTabButton_->setObjectName(QStringLiteral("FilesTabButton"));
   outlineTabButton_ = createFlatButton(QString(), this);
@@ -204,6 +206,7 @@ muffin::SidebarWidget::SidebarWidget(QWidget* parent) : QWidget(parent) {
   outlineTabButton_->setCheckable(true);
   tabLayout->addStretch(1);
   tabLayout->addWidget(filesTabButton_);
+  tabLayout->addStretch(2);
   tabLayout->addWidget(outlineTabButton_);
   tabLayout->addStretch(1);
   rootLayout->addLayout(tabLayout);
@@ -224,7 +227,7 @@ muffin::SidebarWidget::SidebarWidget(QWidget* parent) : QWidget(parent) {
 
   connect(filesTabButton_, &QToolButton::clicked, this, [this] {
     setPanel(Panel::Files);
-    fileTree_->setFocus();
+    activeTreeWidget()->setFocus();
   });
   connect(outlineTabButton_, &QToolButton::clicked, this, [this] { setPanel(Panel::Outline); });
   connect(searchFilesButton_, &QToolButton::clicked, this, [this] {
@@ -309,12 +312,18 @@ void muffin::SidebarWidget::setupFilesPanel() {
   connect(newFolderButton_, &QToolButton::clicked, this, [this] { emit newFolderRequested(selectedDirectory()); });
   connect(collapseFoldersButton_, &QToolButton::clicked, this, &SidebarWidget::collapseAllFolders);
   connect(refreshFoldersButton_, &QToolButton::clicked, this, &SidebarWidget::refreshFolders);
-  filesEmptyLabel_ = new QLabel(filesPanel_);
-  filesEmptyLabel_->setObjectName(QStringLiteral("FilesEmptyLabel"));
-  filesEmptyLabel_->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
-  filesEmptyLabel_->setWordWrap(true);
-  filesEmptyLabel_->setMargin(16);
-  layout->addWidget(filesEmptyLabel_, 1);
+  filesEmptyState_ = new QWidget(filesPanel_);
+  filesEmptyState_->setObjectName(QStringLiteral("FilesEmptyState"));
+  auto* emptyLayout = new QVBoxLayout(filesEmptyState_);
+  emptyLayout->setContentsMargins(16, 24, 16, 16);
+  emptyLayout->setSpacing(0);
+  openFolderButton_ = new QPushButton(filesEmptyState_);
+  openFolderButton_->setObjectName(QStringLiteral("OpenFolderButton"));
+  openFolderButton_->setCursor(Qt::PointingHandCursor);
+  connect(openFolderButton_, &QPushButton::clicked, this, &SidebarWidget::openFolderRequested);
+  emptyLayout->addWidget(openFolderButton_, 0, Qt::AlignHCenter);
+  emptyLayout->addStretch(1);
+  layout->addWidget(filesEmptyState_, 1);
 
   fileModel_ = new FileTreeModel(this);
   updateFileSort();
@@ -520,6 +529,8 @@ muffin::SidebarWidget::Panel muffin::SidebarWidget::panel() const {
 QWidget* muffin::SidebarWidget::activeTreeWidget() const {
   if (panel_ == Panel::Search)
     return searchPanel_->focusWidget();
+  if (panel_ == Panel::Files && folderRoot_.isEmpty() && openFolderButton_)
+    return openFolderButton_;
   QWidget* active = panel_ == Panel::Files ? fileTree_ : outlineTree_;
   return active ? active : (fileTree_ ? fileTree_ : outlineTree_);
 }
@@ -754,7 +765,7 @@ void muffin::SidebarWidget::updateFolderControls() {
   updateFolderPin();
   const bool open = !folderRoot_.isEmpty();
   fileTree_->setVisible(open);
-  filesEmptyLabel_->setVisible(!open);
+  filesEmptyState_->setVisible(!open);
   for (auto* button :
        {newFileButton_, newFolderButton_, collapseFoldersButton_, refreshFoldersButton_, sortFilesButton_})
     button->setEnabled(open);
@@ -1119,8 +1130,8 @@ void muffin::SidebarWidget::applyTheme(const ThemeDefinition& theme) {
 
 void muffin::SidebarWidget::retranslateUi() {
   updateFolderPin();
-  if (filesEmptyLabel_)
-    filesEmptyLabel_->setText(tr("No folder open"));
+  if (openFolderButton_)
+    openFolderButton_->setText(QCoreApplication::translate("muffin::MainWindow", "Open Folder"));
   if (newFileButton_) {
     const auto label = [](QToolButton* button, const QString& text) {
       button->setToolTip(text);

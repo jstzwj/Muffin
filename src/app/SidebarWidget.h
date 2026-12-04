@@ -15,6 +15,7 @@
 
 class QMenu;
 class QLabel;
+class QPushButton;
 class QStackedWidget;
 class QToolButton;
 class QTreeView;
@@ -93,6 +94,7 @@ public:
 signals:
   void panelChanged(muffin::SidebarWidget::Panel panel);
   void newWindowRequested();
+  void openFolderRequested();
   void newFileRequested(QString directory);
   void newFolderRequested(QString directory);
   void folderStateChanged();
@@ -151,7 +153,8 @@ private:
   QWidget* outlinePanel_ = nullptr;
   FileTreeModel* fileModel_ = nullptr;
   QTreeView* fileTree_ = nullptr;
-  QLabel* filesEmptyLabel_ = nullptr;
+  QWidget* filesEmptyState_ = nullptr;
+  QPushButton* openFolderButton_ = nullptr;
   QToolButton* newFileButton_ = nullptr;
   QToolButton* newFolderButton_ = nullptr;
   QToolButton* collapseFoldersButton_ = nullptr;
