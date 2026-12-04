@@ -8,6 +8,7 @@
 #include <QCoreApplication>
 #include <QObject>
 #include <QSettings>
+#include <QTemporaryDir>
 
 using namespace muffin;
 
@@ -41,18 +42,6 @@ int countInlineType(const MarkdownNode& node, InlineType type) {
     count += countInlineType(*child, type);
   }
   return count;
-}
-
-// Mirrors what markdownParseOptions() builds when markdown/strictMode is true: only the always-on
-// GFM extensions with no individual switch (tables, strikethrough, task lists) are off. Individually
-// toggleable extensions (math, autolinks, highlight, alert boxes, sub/superscript) stay at their
-// defaults — Strict Mode never overrides an explicit switch.
-ParseOptions strictOptions() {
-  ParseOptions options;
-  options.enableTable = false;
-  options.enableStrikethrough = false;
-  options.enableTaskList = false;
-  return options;
 }
 } // namespace
 
@@ -109,35 +98,77 @@ void testSetParseOptionsReparsesOnlyOnChange() {
   require(session.markdownText().toString() == QStringLiteral("Hello world"), "re-parse must preserve text");
 }
 
-// Strict mode (markdown/strictMode) disables the always-on GFM block extensions (tables,
-// strikethrough, task lists) for plain CommonMark structure. Math and other individually-toggleable
-// extensions follow their own switches and are NOT disabled by strict mode — so a user who enables
-// Inline Formula still gets rendered math even with Strict Mode on.
-void testStrictOptionsDisableExtensions() {
+void testPipeTablesFollowTheirOwnSetting() {
+  QSettings settings;
+  settings.setValue(QStringLiteral("markdown/strictMode"), true);
+  settings.remove(QStringLiteral("markdown/tables"));
+
+  // Issue #40: a document with both aligned and unaligned pipe tables, opened with the
+  // settings of an existing Strict Mode user who has no table preference yet.
+  const QString markdown = QStringLiteral("## this is a pen\n\nhello world!!\n\n"
+                                          "| title | des | details |\n"
+                                          "|:------|:----|:--------|\n"
+                                          "| 1     |   2 |       3 |\n\n\n"
+                                          "| Month    | Savings |\n"
+                                          "| -------- | ------- |\n"
+                                          "| January  | $250    |\n"
+                                          "| February | $80     |\n"
+                                          "| March    | $420    |\n");
+
+  DocumentSession session;
+  for (bool breakOnSingleNewline : {false, true}) {
+    settings.setValue(QStringLiteral("markdown/breakOnSingleNewline"), breakOnSingleNewline);
+    session.setParseOptions(markdownParseOptions());
+    session.setMarkdownText(markdown, false);
+
+    const MarkdownNode& root = session.document().root();
+    require(countBlocks(root, BlockType::Table) == 2, "both tables should parse in Strict Mode with default settings");
+    const auto* aligned = session.document().topLevelBlockAtOffset(markdown.indexOf(QStringLiteral("| title")));
+    require(aligned && aligned->tableAlignments() == QVector<TableAlignment>(3, TableAlignment::Left),
+            "the first table should preserve its three left-aligned columns");
+    const auto* savings = session.document().topLevelBlockAtOffset(markdown.indexOf(QStringLiteral("| Month")));
+    require(savings && savings->type() == BlockType::Table && savings->children().size() == 4 &&
+                childAt(*savings, 0).tableRowIsHeader(),
+            "the second table should have a header and three data rows");
+  }
+
+  for (bool strictMode : {true, false}) {
+    settings.setValue(QStringLiteral("markdown/strictMode"), strictMode);
+    settings.setValue(QStringLiteral("markdown/tables"), false);
+    session.setParseOptions(markdownParseOptions());
+    require(countBlocks(session.document().root(), BlockType::Table) == 0, "the table switch should disable tables");
+
+    settings.setValue(QStringLiteral("markdown/tables"), true);
+    session.setParseOptions(markdownParseOptions());
+    require(countBlocks(session.document().root(), BlockType::Table) == 2, "the table switch should restore tables");
+    require(session.markdownText().toString() == markdown, "toggling tables should preserve the document source");
+    require(!session.document().isModified(), "toggling tables should preserve the document's saved state");
+  }
+
+  settings.remove(QStringLiteral("markdown"));
+}
+
+void testStrictModeGatesStrikethroughAndTaskLists() {
   CmarkGfmParser parser;
   const QString markdown = QStringLiteral("$$\ny = x\n$$\n\n"
-                                          "| a | b |\n| --- | --- |\n| 1 | 2 |\n\n"
                                           "~~struck~~\n\n"
                                           "- [ ] task\n");
 
-  ParseResult gfm = parser.parseDocument(markdown, ParseOptions{});
-  require(gfm.root != nullptr, "default parse should produce a root");
-  require(countMathBlocks(*gfm.root) >= 1, "math block should parse with extensions on");
-  require(countBlocks(*gfm.root, BlockType::Table) >= 1, "table should parse with extensions on");
-  require(countInlineType(*gfm.root, InlineType::Strikethrough) >= 1, "strikethrough should parse with extensions on");
-
-  ParseResult strict = parser.parseDocument(markdown, strictOptions());
-  require(strict.root != nullptr, "strict parse should produce a root");
-  require(countMathBlocks(*strict.root) >= 1, "strict mode must NOT disable math — it follows its own switch");
-  require(countBlocks(*strict.root, BlockType::Table) == 0, "strict mode should disable tables");
-  require(countInlineType(*strict.root, InlineType::Strikethrough) == 0, "strict mode should disable strikethrough");
+  QSettings settings;
+  settings.setValue(QStringLiteral("markdown/inlineMath"), true);
+  for (bool strictMode : {false, true}) {
+    settings.setValue(QStringLiteral("markdown/strictMode"), strictMode);
+    const ParseResult result = parser.parseDocument(markdown, markdownParseOptions());
+    require(result.root != nullptr, "parse should produce a root");
+    require(countMathBlocks(*result.root) >= 1, "math should follow its own switch");
+    require(countInlineType(*result.root, InlineType::Strikethrough) == (strictMode ? 0 : 1),
+            "strikethrough should follow Strict Mode");
+    require(childAt(*result.root->children().back(), 0).isTaskItem() == !strictMode,
+            "task lists should follow Strict Mode");
+  }
+  settings.remove(QStringLiteral("markdown"));
 }
 
-// The real markdownParseOptions() funnel (reads QSettings). With strictMode=true AND inlineMath
-// explicitly on, math must stay enabled — Strict Mode must not silently override an explicit switch.
-// Only the checkbox-less GFM defaults (tables, strikethrough, task lists) go off. This is the exact
-// gap that let the original bug through (tests used ParseOptions{} instead of this funnel). Settings
-// are written to this test's isolated org/app (MuffinTest), never the user's real Muffin settings.
 void testMarkdownParseOptionsStrictModeDoesNotOverrideSwitches() {
   QSettings().setValue(QStringLiteral("markdown/strictMode"), true);
   QSettings().setValue(QStringLiteral("markdown/inlineMath"), true);
@@ -152,16 +183,12 @@ void testMarkdownParseOptionsStrictModeDoesNotOverrideSwitches() {
   require(opts.enableAutolink, "strict mode must NOT disable explicitly-enabled autolinks");
   require(opts.enableSubscript, "strict mode must NOT disable explicitly-enabled subscript");
   require(opts.enableHighlight, "strict mode must NOT disable explicitly-enabled highlight");
-  require(!opts.enableTable, "strict mode should still disable tables (no individual switch)");
-  require(!opts.enableStrikethrough, "strict mode should still disable strikethrough");
-  require(!opts.enableTaskList, "strict mode should still disable task lists");
 
   // And with strictMode off, an explicit inlineMath=false is honored.
   QSettings().setValue(QStringLiteral("markdown/strictMode"), false);
   QSettings().setValue(QStringLiteral("markdown/inlineMath"), false);
   const ParseOptions off = markdownParseOptions();
   require(!off.enableMath, "inlineMath=false should disable math when strict mode is off");
-  require(off.enableTable, "tables should be on when strict mode is off");
 
   QSettings().remove(QStringLiteral("markdown")); // clean up isolated test settings
 }
@@ -191,11 +218,16 @@ int main(int argc, char** argv) {
   QCoreApplication::setOrganizationName(QStringLiteral("MuffinTest"));
   QCoreApplication::setApplicationName(QStringLiteral("MarkdownParseOptionsTest"));
   QCoreApplication app(argc, argv);
+  const QTemporaryDir settingsDir;
+  require(settingsDir.isValid(), "could not create temporary test settings directory");
+  QSettings::setDefaultFormat(QSettings::IniFormat);
+  QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settingsDir.path());
 #define RUN_TEST(test) runTest(#test, test)
   RUN_TEST(testParseOptionsEquality);
   RUN_TEST(testEnableMathGatesMathBlockParsing);
   RUN_TEST(testSetParseOptionsReparsesOnlyOnChange);
-  RUN_TEST(testStrictOptionsDisableExtensions);
+  RUN_TEST(testPipeTablesFollowTheirOwnSetting);
+  RUN_TEST(testStrictModeGatesStrikethroughAndTaskLists);
   RUN_TEST(testMarkdownParseOptionsStrictModeDoesNotOverrideSwitches);
   RUN_TEST(testEnableUnicodeRemapParsesEmDashAsThematicBreak);
 #undef RUN_TEST

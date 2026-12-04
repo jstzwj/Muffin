@@ -75,6 +75,7 @@ muffin::PrefsMarkdownPage::PrefsMarkdownPage(QWidget* parent) : PreferencesPage(
 
   extSyntaxLabel_ = makeSectionLabel(extCard);
 
+  tablesCheck_ = new QCheckBox(extCard);
   autoLinkCheck_ = new QCheckBox(extCard);
   autoLinkCheck_->setChecked(true);
   inlineMathCheck_ = new QCheckBox(extCard);
@@ -100,6 +101,7 @@ muffin::PrefsMarkdownPage::PrefsMarkdownPage(QWidget* parent) : PreferencesPage(
 
   extLayout->addWidget(extSyntaxLabel_);
   extLayout->addSpacing(2);
+  extLayout->addWidget(tablesCheck_);
   extLayout->addWidget(autoLinkCheck_);
   extLayout->addWidget(inlineMathCheck_);
   auto* relaxedMathRow = new QHBoxLayout();
@@ -215,6 +217,7 @@ muffin::PrefsMarkdownPage::PrefsMarkdownPage(QWidget* parent) : PreferencesPage(
   wireComboIndexSetting(headingStyleCombo_, QStringLiteral("markdown/headingStyle"));
   wireComboIndexSetting(unorderedListCombo_, QStringLiteral("markdown/unorderedList"));
   wireComboIndexSetting(orderedListCombo_, QStringLiteral("markdown/orderedList"));
+  wireBoolSetting(tablesCheck_, QStringLiteral("markdown/tables"));
   wireBoolSetting(autoLinkCheck_, QStringLiteral("markdown/autoLink"));
   wireBoolSetting(inlineMathCheck_, QStringLiteral("markdown/inlineMath"));
   wireBoolSetting(relaxedInlineMathCheck_, QStringLiteral("markdown/relaxedInlineMath"));
@@ -255,9 +258,8 @@ void muffin::PrefsMarkdownPage::retranslateUi() {
   // Card 1: Syntax Preferences
   syntaxLabel_->setText(tr("Markdown Syntax Preferences"));
   strictModeCheck_->setText(tr("Strict Mode"));
-  strictModeCheck_->setToolTip(tr("Strict Mode turns off tables, strikethrough and task lists for plain CommonMark "
-                                  "structure. Inline extensions (formulas, auto links, sub/superscript, etc.) always "
-                                  "follow their own switches and are not affected by Strict Mode."));
+  strictModeCheck_->setToolTip(tr("Treat strikethrough and task-list markers as plain text. "
+                                  "Configure tables and other extensions under Markdown Extended Syntax."));
   breakOnSingleNewlineCheck_->setText(tr("Break on Single Newline"));
   breakOnSingleNewlineCheck_->setToolTip(
       tr("Render a single line break as a new line. "
@@ -271,6 +273,7 @@ void muffin::PrefsMarkdownPage::retranslateUi() {
 
   // Card 2: Extended Syntax
   extSyntaxLabel_->setText(tr("Markdown Extended Syntax"));
+  tablesCheck_->setText(tr("Pipe Tables"));
   autoLinkCheck_->setText(tr("Auto Recognize Links"));
   inlineMathCheck_->setText(tr("Inline Formula") + QStringLiteral(" ($\\LaTeX$)"));
   relaxedInlineMathCheck_->setText(tr("Allow Spaces Inside Formula Delimiters") + QStringLiteral(" ($ x $)"));
@@ -324,6 +327,7 @@ void muffin::PrefsMarkdownPage::loadSettings() {
   loadComboIndex(headingStyleCombo_, QStringLiteral("markdown/headingStyle"), 0);
   loadComboIndex(unorderedListCombo_, QStringLiteral("markdown/unorderedList"), 0);
   loadComboIndex(orderedListCombo_, QStringLiteral("markdown/orderedList"), 0);
+  loadCheck(tablesCheck_, QStringLiteral("markdown/tables"), true);
   loadCheck(autoLinkCheck_, QStringLiteral("markdown/autoLink"), true);
   loadCheck(inlineMathCheck_, QStringLiteral("markdown/inlineMath"), true);
   loadCheck(relaxedInlineMathCheck_, QStringLiteral("markdown/relaxedInlineMath"), true);

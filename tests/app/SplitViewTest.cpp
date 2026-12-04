@@ -1,4 +1,5 @@
 #include "app/MainWindow.h"
+#include "app/PreferencesDialog.h"
 #include "app/PrefsShortcutsPage.h"
 #include "editor/EditorView.h"
 #include "editor/DocumentSearch.h"
@@ -11,6 +12,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
 #include <QClipboard>
 #include <QElapsedTimer>
 #include <QFile>
@@ -89,6 +91,54 @@ struct Fixture {
     return tab;
   }
 };
+
+void strictModePipeTablesInPreview() {
+  SettingsOverride strictMode{"markdown/strictMode", true};
+  SettingsOverride tableSetting{"markdown/tables", true};
+  SettingsOverride lineBreaks{"markdown/breakOnSingleNewline", false};
+  Fixture f;
+  const QString source = QStringLiteral("hello\nworld\n\n| Month | Savings |\n| --- | ---: |\n| January | $250 |\n");
+  auto* tab = f.open(source);
+  f.command("Source and Preview")->trigger();
+
+  const auto verifyPreview = [&](bool tables, bool breaks) {
+    waitFor([&] { return !tab->renderView->isLayoutPending(); }, "strict-mode preview is ready");
+    const auto& document = tab->session.document();
+    const auto* paragraph = document.topLevelBlockAtOffset(0);
+    const auto* block = paragraph ? tab->renderView->blockLayoutForNode(paragraph->id()) : nullptr;
+    const auto expectedText = breaks ? QStringLiteral("hello\nworld") : QStringLiteral("hello world");
+    require(block && block->inlineLayout() && block->inlineLayout()->plainText() == expectedText,
+            "the single newline setting controls soft breaks in the preview");
+    const auto* table = document.topLevelBlockAtOffset(source.indexOf(QStringLiteral("| Month")));
+    const auto* layout = table ? tab->renderView->blockLayoutForNode(table->id()) : nullptr;
+    require(layout && layout->tableRows().size() == (tables ? 2 : 0),
+            "the preview lays out table rows according to the table setting");
+    require(tab->session.markdownText().toString() == source && !document.isModified(),
+            "changing preview preferences preserves the source document");
+  };
+  const auto changePreference = [&](const QString& label, bool checked) {
+    QTimer::singleShot(0, &f.window, [&] {
+      auto* dialog = f.window.findChild<PreferencesDialog*>();
+      require(dialog, "Markdown preferences dialog exists");
+      for (auto* check : dialog->findChildren<QCheckBox*>()) {
+        if (check->text() == label) {
+          check->setChecked(checked);
+          dialog->accept();
+          return;
+        }
+      }
+      require(false, QStringLiteral("missing Markdown preference: %1").arg(label));
+    });
+    f.command("Preferences...")->trigger();
+  };
+  verifyPreview(true, false);
+  changePreference(QStringLiteral("Break on Single Newline"), true);
+  verifyPreview(true, true);
+  changePreference(QStringLiteral("Pipe Tables"), false);
+  verifyPreview(false, true);
+  changePreference(QStringLiteral("Pipe Tables"), true);
+  verifyPreview(true, true);
+}
 
 void editingWorkflow() {
   SettingsOverride theme{"appearance/themeName", qEnvironmentVariable("MUFFIN_SPLIT_VIEW_CAPTURE_THEME", "github")};
@@ -1142,6 +1192,7 @@ void caretStaysOnItsTextWhenLazyBlocksAreMeasured() {
 }
 
 void runSplitViewTests() {
+  runTest("splitViewStrictModePipeTables", strictModePipeTablesInPreview);
   runTest("splitViewResizeAndArrangePanes", resizeAndArrangePanes);
   runTest("splitViewWritingModesBelongToTheEditingPane", writingModesBelongToTheEditingPane);
   runTest("splitViewTypewriterBandAtDocumentEdges", typewriterKeepsTheCaretInItsBandAtTheDocumentEdges);

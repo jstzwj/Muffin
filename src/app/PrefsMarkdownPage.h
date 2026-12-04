@@ -33,6 +33,7 @@ private:
 
   // Card 2: Extended Syntax
   QLabel* extSyntaxLabel_ = nullptr;
+  QCheckBox* tablesCheck_ = nullptr;
   QCheckBox* autoLinkCheck_ = nullptr;
   QCheckBox* inlineMathCheck_ = nullptr;
   QCheckBox* relaxedInlineMathCheck_ = nullptr;
