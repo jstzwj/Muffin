@@ -88,9 +88,8 @@ jobs:
             exit 1
           fi
 
-      # A manual rebuild keeps application sources at the immutable tag, but
-      # uses packaging/test repairs from the selected workflow revision.
-      # Only these non-application files may be overlaid onto the tag.
+      # A manual rebuild keeps the editor at the immutable tag and takes
+      # packaging and test repairs from the selected workflow revision.
       - name: Check out release tooling
         if: github.event_name == 'workflow_dispatch'
         uses: actions/checkout@v4
@@ -103,6 +102,7 @@ jobs:
             cmake/Info.plist.in
             cmake/QuickLook-Info.plist.in
             cmake/MuffinIcuData.cmake
+            installer/ba/UpdateHandoff.cs
             profiles/macos
             profiles/windows-arm64
             scripts/check_macos_deployment.py
@@ -129,6 +129,11 @@ jobs:
           # reviewed compatibility snapshot and fail if it cannot resolve.
           if [ ! -f conan.lock ]; then
             cp .release-tooling/conan.lock conan.lock
+          fi
+          # The v0.7.18 tag predates the Windows installer handoff race fix.
+          # Rebuild its setup helper from the reviewed packaging revision.
+          if [ "$RUNNER_OS" = "Windows" ] && [ "$MUFFIN_RELEASE_TAG" = "v0.7.18" ]; then
+            cp .release-tooling/installer/ba/UpdateHandoff.cs installer/ba/UpdateHandoff.cs
           fi
           cp .release-tooling/tests/installer/UpdateHandoffTest.cs tests/installer/UpdateHandoffTest.cs
           echo "Application source: $(git rev-parse HEAD)"

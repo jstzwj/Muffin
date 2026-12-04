@@ -23,6 +23,37 @@ internal static class UpdateHandoffTest
         if (!condition) throw new InvalidOperationException(message);
     }
 
+    private static Process StartEditor(string application, string stem)
+    {
+        return Process.Start(new ProcessStartInfo(application)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            Arguments = "--handoff-child \"" + stem + "\"",
+        });
+    }
+
+    private static void WaitForEditorFixture(string stem)
+    {
+        var elapsed = Stopwatch.StartNew();
+        while (!File.Exists(stem + ".started") && elapsed.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+        Require(File.Exists(stem + ".started"), "fixture process started");
+    }
+
+    private static void RemoveEditorFixture(string directory)
+    {
+        // A Windows executable can remain locked briefly after its process exits.
+        var elapsed = Stopwatch.StartNew();
+        while (true)
+        {
+            try { Directory.Delete(directory, true); return; }
+            catch (UnauthorizedAccessException) when (elapsed.ElapsedMilliseconds < 3000) { }
+            catch (IOException error) when (elapsed.ElapsedMilliseconds < 3000 &&
+                (error.HResult & 0xffff) is 32 or 33 or 145) { }
+            Thread.Sleep(25);
+        }
+    }
+
     private static IBootstrapperCommand Command(string arguments, LaunchAction action = LaunchAction.Install,
                                                 Display display = Display.Passive)
     {
@@ -123,68 +154,38 @@ internal static class UpdateHandoffTest
         Directory.CreateDirectory(directory);
         var application = Path.Combine(directory, "Muffin.exe");
         File.Copy(Process.GetCurrentProcess().MainModule.FileName, application);
+        var otherDirectory = Directory.CreateDirectory(Path.Combine(directory, "another installation"));
+        var otherApplication = Path.Combine(otherDirectory.FullName, "Muffin.exe");
+        File.Copy(application, otherApplication);
         try
         {
-            foreach (var scenario in new[] { "commit", "cancel", "no-commit", "late-cancel", "retry" })
+            foreach (var scenario in new[] { "commit", "cancel", "no-commit", "late-cancel", "retry", "same-copy", "other-copy" })
             {
                 var stem = Path.Combine(directory, Guid.NewGuid().ToString("N"));
                 var readyDirectory = stem + ".update";
                 Directory.CreateDirectory(readyDirectory);
                 var ready = Path.Combine(readyDirectory, scenario == "retry" ?
                                          "update-" + Guid.NewGuid().ToString("N") + ".ready" : "update.ready");
-                using (var child = Process.Start(new ProcessStartInfo(application)
+                var otherStem = stem + "-other";
+                var otherPath = scenario == "same-copy" ? application : scenario == "other-copy" ? otherApplication : null;
+                using (var otherEditor = otherPath == null ? null : StartEditor(otherPath, otherStem))
+                using (var child = StartEditor(application, stem))
                 {
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    Arguments = "--handoff-child \"" + stem + "\"",
-                }))
-                {
-                    var elapsed = Stopwatch.StartNew();
-                    while (!File.Exists(stem + ".started") && elapsed.ElapsedMilliseconds < 10000) Thread.Sleep(10);
-                    Require(File.Exists(stem + ".started"), "fixture process started");
-                    var token = child.Id + ":" + Convert.ToBase64String(Encoding.UTF8.GetBytes(application)) + ":" +
-                                Convert.ToBase64String(Encoding.UTF8.GetBytes(ready));
-                    // Exercise the same WiX command parser and BA entry as a
-                    // real Burn invocation, not just the token decoder.
-                    using (var handoff = UpdateHandoff.FromCommand(Command("/norestart \"MuffinUpdate=" + token + "\"")))
+                    try
                     {
-                        Task<bool> previous = null;
-                        UpdateHandoff previousHandoff = null;
-                        if (scenario == "retry")
-                        {
-                            var oldReady = Path.Combine(readyDirectory, "update-" + Guid.NewGuid().ToString("N") + ".ready");
-                            var oldToken = child.Id + ":" + Convert.ToBase64String(Encoding.UTF8.GetBytes(application)) + ":" +
-                                           Convert.ToBase64String(Encoding.UTF8.GetBytes(oldReady));
-                            previousHandoff = UpdateHandoff.FromCommand(Command("MuffinUpdate=" + oldToken));
-                            // A timed-out attempt can start after the retry.
-                            // Its canceled decision must remain independent.
-                            previousHandoff.Cancel();
-                            previous = Task.Run(() => previousHandoff.WaitForExit());
-                        }
-                        var task = Task.Run(() => handoff.WaitForExit());
-                        elapsed.Restart();
-                        while (!File.Exists(ready) && elapsed.ElapsedMilliseconds < 10000) Thread.Sleep(10);
-                        Require(File.Exists(ready) && !task.IsCompleted, "updater acknowledges readiness but waits for editor exit");
-                        if (scenario == "cancel")
-                        {
-                            File.WriteAllText(ready + ".cancel", "cancel");
-                            Require(task.Wait(10000) && !task.Result && !child.HasExited, "cancel never closes editor or permits installation");
-                        }
-                        if (scenario == "retry")
-                        {
-                            Require(previous.Wait(10000) && !previous.Result && !task.IsCompleted,
-                                    "late canceled helper cannot acknowledge or cancel the new attempt");
-                            previousHandoff.MarkFinished();
-                            previousHandoff.Dispose();
-                        }
-                        if (scenario == "commit" || scenario == "late-cancel" || scenario == "retry")
-                            File.WriteAllText(ready + ".decision", "install");
-                        if (scenario == "late-cancel")
-                            handoff.Cancel();
+                        WaitForEditorFixture(stem);
+                        if (otherEditor != null) WaitForEditorFixture(otherStem);
+                        RunScenario(scenario, stem, ready, child, application);
+                    }
+                    finally
+                    {
                         File.WriteAllText(stem + ".exit", "exit");
-                        Require(child.WaitForExit(10000), "editor exits normally without forced termination");
-                        Require(task.Wait(10000) && task.Result == (scenario == "commit" || scenario == "retry"),
-                            "installation needs explicit approval and exit, and cancellation wins over approval");
+                        child.WaitForExit(10000);
+                        if (otherEditor != null)
+                        {
+                            File.WriteAllText(otherStem + ".exit", "exit");
+                            otherEditor.WaitForExit(10000);
+                        }
                     }
                 }
             }
@@ -197,7 +198,51 @@ internal static class UpdateHandoffTest
                 Require(rejected, "malformed handoff rejected");
             }
         }
-        finally { Directory.Delete(directory, true); }
+        finally { RemoveEditorFixture(directory); }
         Console.WriteLine("Update handoff: WiX command line, legacy/current markers, retry, wait, cancel and process identity passed");
+    }
+
+    private static void RunScenario(string scenario, string stem, string ready, Process child, string application)
+    {
+        var tokenPrefix = child.Id + ":" + Convert.ToBase64String(Encoding.UTF8.GetBytes(application)) + ":";
+        var token = tokenPrefix + Convert.ToBase64String(Encoding.UTF8.GetBytes(ready));
+        // Exercise the same WiX command parser and BA entry as a real Burn invocation.
+        using (var handoff = UpdateHandoff.FromCommand(Command("/norestart \"MuffinUpdate=" + token + "\"")))
+        {
+            var oldReady = Path.Combine(Path.GetDirectoryName(ready), "update-" + Guid.NewGuid().ToString("N") + ".ready");
+            var oldToken = tokenPrefix + Convert.ToBase64String(Encoding.UTF8.GetBytes(oldReady));
+            using var previousHandoff = scenario == "retry" ? UpdateHandoff.FromCommand(Command("MuffinUpdate=" + oldToken)) : null;
+            Task<bool> previous = null;
+            if (previousHandoff != null)
+            {
+                // A timed-out attempt can start after the retry. Its decision remains independent.
+                previousHandoff.Cancel();
+                previous = Task.Run(() => previousHandoff.WaitForExit());
+            }
+            var task = Task.Run(() => handoff.WaitForExit());
+            var elapsed = Stopwatch.StartNew();
+            while (!File.Exists(ready) && elapsed.ElapsedMilliseconds < 10000) Thread.Sleep(10);
+            Require(File.Exists(ready) && !task.IsCompleted, scenario + ": updater waits for editor exit");
+            if (scenario == "cancel")
+            {
+                File.WriteAllText(ready + ".cancel", "cancel");
+                Require(task.Wait(10000) && !task.Result && !child.HasExited, "cancel never closes editor or permits installation");
+            }
+            if (previousHandoff != null)
+            {
+                Require(previous.Wait(10000) && !previous.Result && !task.IsCompleted,
+                        "late canceled helper cannot acknowledge or cancel the new attempt");
+                previousHandoff.MarkFinished();
+            }
+            if (scenario != "cancel" && scenario != "no-commit")
+                File.WriteAllText(ready + ".decision", "install");
+            if (scenario == "late-cancel")
+                handoff.Cancel();
+            File.WriteAllText(stem + ".exit", "exit");
+            Require(child.WaitForExit(10000), scenario + ": editor exits normally without forced termination");
+            var permitsInstall = scenario == "commit" || scenario == "retry" || scenario == "other-copy";
+            Require(task.Wait(10000) && task.Result == permitsInstall,
+                    scenario + ": installation needs approval, editor exit and no other process using the same copy");
+        }
     }
 }

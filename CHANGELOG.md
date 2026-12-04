@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preserve empty task-list markers and improve editing at code-block boundaries, including removing the surrounding fence and navigating up into a code block.
 - Keep inline code and math markers from overlapping during editing. Hide the empty-document prompt while composing text with an input method.
 - Use a visible default background for highlights in themes without a `mark` background. Soften popup menu borders and separators. ([#43](https://github.com/jstzwj/Muffin/issues/43))
+- Windows setup waits for exiting editor processes before deciding whether the installation is still in use.
 
 ## [0.7.17] - 2026-11-29
 

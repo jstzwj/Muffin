@@ -1,8 +1,11 @@
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
+using Microsoft.Win32.SafeHandles;
 using WixToolset.Mba.Core;
 
 namespace Muffin.Setup
@@ -11,13 +14,30 @@ namespace Muffin.Setup
     // installed Qt DLLs and does not start MSI until the old process is gone.
     internal sealed class UpdateHandoff : IDisposable
     {
-        private readonly Process _parent;
+        private const uint ProcessQueryLimitedInformation = 0x1000;
+        private const uint Synchronize = 0x00100000;
+        private const uint WaitSignaled = 0;
+        private const uint WaitTimeout = 258;
+        private const int ErrorInvalidParameter = 87;
+        private const uint EditorExitGraceMs = 250;
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern SafeProcessHandle OpenProcess(uint access, bool inheritHandle, int processId);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool QueryFullProcessImageName(SafeProcessHandle process, uint flags,
+                                                            StringBuilder fileName, ref int length);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern uint WaitForSingleObject(SafeProcessHandle process, uint milliseconds);
+
+        private readonly SafeProcessHandle _parent;
         private readonly string _application;
         private readonly string _ready;
         private readonly object _decisionLock = new object();
         private bool _parentExited;
 
-        private UpdateHandoff(Process parent, string application, string ready)
+        private UpdateHandoff(SafeProcessHandle parent, string application, string ready)
         {
             _parent = parent;
             _application = application;
@@ -63,6 +83,25 @@ namespace Muffin.Setup
                    Guid.TryParseExact(name.Substring(7, 32), "N", out _);
         }
 
+        private static string ImagePath(SafeProcessHandle process)
+        {
+            var path = new StringBuilder(32768);
+            var length = path.Capacity;
+            if (!QueryFullProcessImageName(process, 0, path, ref length))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            return Path.GetFullPath(path.ToString());
+        }
+
+        private static bool HasExited(SafeProcessHandle process, uint milliseconds = 0)
+        {
+            switch (WaitForSingleObject(process, milliseconds))
+            {
+                case WaitSignaled: return true;
+                case WaitTimeout: return false;
+                default: throw new Win32Exception(Marshal.GetLastWin32Error());
+            }
+        }
+
         internal static UpdateHandoff Parse(string token)
         {
             var parts = token.Split(':');
@@ -73,10 +112,13 @@ namespace Muffin.Setup
             if (!string.Equals(Path.GetFileName(application), "Muffin.exe", StringComparison.OrdinalIgnoreCase) ||
                 !IsReadyName(Path.GetFileName(ready)) || !Directory.Exists(Path.GetDirectoryName(ready)))
                 throw new ArgumentException("Invalid update handoff paths.");
-            var parent = Process.GetProcessById(pid);
+            var parent = OpenProcess(ProcessQueryLimitedInformation | Synchronize, false, pid);
             try
             {
-                if (!string.Equals(Path.GetFullPath(parent.MainModule.FileName), application, StringComparison.OrdinalIgnoreCase))
+                if (parent.IsInvalid)
+                    throw new Win32Exception(Marshal.GetLastWin32Error());
+                // Keep the same process object from identity validation until exit.
+                if (!string.Equals(ImagePath(parent), application, StringComparison.OrdinalIgnoreCase))
                     throw new ArgumentException("Update parent does not match the installed application.");
                 return new UpdateHandoff(parent, application, ready);
             }
@@ -119,7 +161,7 @@ namespace Muffin.Setup
             }
             File.WriteAllText(_ready, "ready");
             var elapsed = Stopwatch.StartNew();
-            while (!_parent.WaitForExit(100))
+            while (!HasExited(_parent, 100))
             {
                 if (elapsed.Elapsed.TotalSeconds > 120)
                     return false;
@@ -139,20 +181,47 @@ namespace Muffin.Setup
                 return false;
             // Refuse to update a copy that is still in use by another process.
             // Neither the editor nor the installer force-terminates writers.
-            foreach (var process in Process.GetProcessesByName("Muffin"))
+            return !HasRunningEditorAtApplicationPath();
+        }
+
+        private bool HasRunningEditorAtApplicationPath()
+        {
+            var editors = Process.GetProcessesByName("Muffin");
+            try
             {
-                using (process)
+                foreach (var editor in editors)
                 {
-                    try
+                    using (var process = OpenProcess(ProcessQueryLimitedInformation | Synchronize, false, editor.Id))
                     {
-                        if (string.Equals(Path.GetFullPath(process.MainModule.FileName), _application, StringComparison.OrdinalIgnoreCase))
-                            return false;
+                        if (process.IsInvalid)
+                        {
+                            // A process can exit between the name snapshot and OpenProcess.
+                            // Any other error leaves a potentially running editor unverified.
+                            if (Marshal.GetLastWin32Error() == ErrorInvalidParameter)
+                                continue;
+                            return true;
+                        }
+                        if (HasExited(process))
+                            continue;
+                        try
+                        {
+                            if (string.Equals(ImagePath(process), _application, StringComparison.OrdinalIgnoreCase) &&
+                                !HasExited(process))
+                                return true;
+                        }
+                        catch (Win32Exception)
+                        {
+                            // Windows can deny the image query during teardown before
+                            // the process handle is signaled. Wait on that exact process
+                            // and keep the update blocked if it is still running.
+                            if (!HasExited(process, EditorExitGraceMs))
+                                return true;
+                        }
                     }
-                    catch (InvalidOperationException) { }
-                    catch (System.ComponentModel.Win32Exception) { return false; }
                 }
+                return false;
             }
-            return true;
+            finally { foreach (var editor in editors) editor.Dispose(); }
         }
 
         internal void Relaunch(int status)
