@@ -7,9 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.18] - 2026-12-05
+
 ### Added
 
 - **Narrow content width (860 px)** - Content Width in Preferences → Appearance has a new choice between the theme default and Comfortable (1024 px), for long reading and writing sessions. ([#29](https://github.com/jstzwj/Muffin/issues/29))
+- Open a folder directly from the empty file tree. The Files and Outline tabs share the sidebar header evenly. ([#41](https://github.com/jstzwj/Muffin/issues/41))
+- Separate code-block line numbers from the code with a thin vertical divider. ([#42](https://github.com/jstzwj/Muffin/issues/42))
+
+### Fixed
+
+- Render pipe tables by default in Strict Mode. The separate Pipe Tables preference controls table syntax in either mode. ([#40](https://github.com/jstzwj/Muffin/issues/40))
+- Keep the caret in a newly inserted table, including when redoing the insertion. Preserve the block boundary when saving and reopening Markdown. ([#36](https://github.com/jstzwj/Muffin/issues/36))
+- Preserve empty task-list markers and improve editing at code-block boundaries, including removing the surrounding fence and navigating up into a code block.
+- Keep inline code and math markers from overlapping during editing. Hide the empty-document prompt while composing text with an input method.
+- Use a visible default background for highlights in themes without a `mark` background. Soften popup menu borders and separators. ([#43](https://github.com/jstzwj/Muffin/issues/43))
 
 ## [0.7.17] - 2026-11-29
 
@@ -911,7 +923,8 @@ An internal-architecture release. No user-visible behavior changes — every edi
 - **List indentation** - Fixed list item indent/outdent logic
 - **Cross-platform build** - Added `libxcb-util-dev` dependency for Linux CI and offscreen rendering environment for macOS tests
 
-[Unreleased]: https://github.com/jstzwj/Muffin/compare/v0.7.17...HEAD
+[Unreleased]: https://github.com/jstzwj/Muffin/compare/v0.7.18...HEAD
+[0.7.18]: https://github.com/jstzwj/Muffin/compare/v0.7.17...v0.7.18
 [0.7.17]: https://github.com/jstzwj/Muffin/compare/v0.7.16...v0.7.17
 [0.7.4]: https://github.com/jstzwj/Muffin/releases/tag/v0.7.4
 [0.7.3]: https://github.com/jstzwj/Muffin/releases/tag/v0.7.3
