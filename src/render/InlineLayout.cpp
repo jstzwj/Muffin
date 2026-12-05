@@ -294,10 +294,9 @@ void InlineLayout::build(const QVector<InlineNode>& inlines, QString sourceText,
   buildHtmlFormatSpans(theme, width);
   buildTextLayout(theme, width, baseFont);
   buildInlineBoxes();
-  // Genuinely empty: no text glyphs and no rendered image. Checking the image
-  // atoms (not just plainText) matters because an image with blank alt text
-  // flattens to empty text but is still visible content.
-  isEmpty_ = plainText_.isEmpty() && imageAtoms_.isEmpty() && htmlAtoms_.isEmpty() && generatedPseudoAtoms_.isEmpty();
+  // Images count as paragraph content while loading or while their source is revealed.
+  isEmpty_ =
+      plainText_.isEmpty() && imageResources_.isEmpty() && htmlAtoms_.isEmpty() && generatedPseudoAtoms_.isEmpty();
 }
 
 QSizeF InlineLayout::size() const {
@@ -1830,15 +1829,12 @@ QString InlineLayout::texForInlineMathSpan(const QVector<InlineNode>& inlines, c
 void InlineLayout::buildImageAtoms(const QVector<InlineNode>& inlines, const RenderTheme& theme, qreal width,
                                    const QString& documentPath, QHash<QString, std::shared_ptr<void>>* resources) {
   Q_UNUSED(inlines);
-  // Quick check: are there any image Atom spans at all?
-  bool hasImageAtom = false;
-  for (const InlineProjectionSpan& span : projection_.spans()) {
-    if (span.type == InlineType::Image && span.kind == InlineSpanKind::Atom && span.displayEnd > span.displayStart) {
-      hasImageAtom = true;
-      break;
-    }
-  }
-  if (!hasImageAtom) {
+  const auto& spans = projection_.spans();
+  const auto hasImageResource = [](const InlineProjectionSpan& span) {
+    // A revealed image with empty alt text has a zero-length label and still needs a preview.
+    return span.type == InlineType::Image && span.kind == InlineSpanKind::Atom && !span.href.isEmpty();
+  };
+  if (std::none_of(spans.cbegin(), spans.cend(), hasImageResource)) {
     return;
   }
 
@@ -1848,13 +1844,11 @@ void InlineLayout::buildImageAtoms(const QVector<InlineNode>& inlines, const Ren
   QVector<OffsetMapEntry> rebuiltMap;
   QVector<DisplayOffsetMapEntry> rebuiltDisplayMap;
 
-  for (const InlineProjectionSpan& span : projection_.spans()) {
-    if (span.displayEnd <= span.displayStart) {
-      continue;
-    }
-
-    const bool isImageAtom = span.type == InlineType::Image && span.kind == InlineSpanKind::Atom;
-    if (!isImageAtom) {
+  for (const InlineProjectionSpan& span : spans) {
+    if (!hasImageResource(span)) {
+      if (span.displayEnd <= span.displayStart) {
+        continue;
+      }
       const auto previous = layoutDisplayRangeForProjectionRange(span.displayStart, span.displayEnd);
       const QString spanText = previous.valid
                                    ? displayMap_.text().mid(previous.start, previous.end - previous.start)
@@ -1872,19 +1866,8 @@ void InlineLayout::buildImageAtoms(const QVector<InlineNode>& inlines, const Ren
       continue;
     }
 
-    const bool collapsed = !isImageSourceRevealed(projection_.spans(), span);
-
-    const QString srcUrl = span.href;
-    if (srcUrl.isEmpty()) {
-      const QString spanText = projectedDisplay.mid(span.displayStart, span.displayEnd - span.displayStart);
-      const qsizetype displayStart = rebuiltDisplay.size();
-      rebuiltDisplay += spanText;
-      rebuiltMap.push_back(OffsetMapEntry{displayStart, rebuiltDisplay.size(), span.visibleStart, span.visibleEnd});
-      rebuiltDisplayMap.push_back(
-          DisplayOffsetMapEntry{span.displayStart, span.displayEnd, displayStart, rebuiltDisplay.size()});
-      continue;
-    }
-
+    const bool collapsed = !isImageSourceRevealed(spans, span);
+    const QString& srcUrl = span.href;
     const QUrl resolved = resolvedUrlForDocumentResource(srcUrl, documentPath);
     const QString resourceKey = resolved.toString(QUrl::FullyEncoded);
     imageResources_.append(ImageLoader::instance().retain(resourceKey));

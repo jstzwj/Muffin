@@ -1475,9 +1475,14 @@ void InlineProjection::appendInline(BuildState& state, const InlineNode& node, q
     break;
   }
   case InlineType::Image: {
+    const QString alt = node.alt();
+    const QString src = node.href();
     if (!active) {
-      appendTextSpan(state, node.type(), InlineSpanKind::Atom, sourceStart, sourceEnd, node.alt(), true);
-      state.spans.last().href = node.href();
+      // The collapsed image needs a display position even when its visible text is empty.
+      const bool needsDisplaySlot = alt.isEmpty() && !src.isEmpty();
+      appendTextSpan(state, node.type(), InlineSpanKind::Atom, sourceStart, sourceEnd,
+                     needsDisplaySlot ? QString(QChar::Space) : alt, !needsDisplaySlot);
+      state.spans.last().href = src;
       break;
     }
     InlineRange openMarker = localRange(node.openMarkerRange(), state.sourceBase);
@@ -1488,9 +1493,8 @@ void InlineProjection::appendInline(BuildState& state, const InlineNode& node, q
       appendTextSpan(state, node.type(), InlineSpanKind::OpenMarker, sourceStart, labelStart,
                      state.sourceText->mid(sourceStart, labelStart - sourceStart), false);
     }
-    appendTextSpan(state, node.type(), InlineSpanKind::Atom, sourceStart, sourceEnd, labelStart, labelEnd, node.alt(),
-                   true);
-    state.spans.last().href = node.href();
+    appendTextSpan(state, node.type(), InlineSpanKind::Atom, sourceStart, sourceEnd, labelStart, labelEnd, alt, true);
+    state.spans.last().href = src;
     if (labelEnd < sourceEnd) {
       appendTextSpan(state, node.type(), InlineSpanKind::HiddenSyntax, labelEnd, sourceEnd,
                      state.sourceText->mid(labelEnd, sourceEnd - labelEnd), false);

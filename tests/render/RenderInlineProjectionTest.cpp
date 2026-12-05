@@ -350,12 +350,12 @@ void testInlineProjectionContract() {
 }
 
 void testImageInsideLinkProjectsAsClickableImage() {
-  // [![ko-fi](img.svg)](link) — an image wrapped in a link. Must project as a clickable IMAGE:
+  // [![](img.svg)](link) — an image wrapped in a link. Must project as a clickable IMAGE:
   // the Image Atom span survives (type stays Image so buildImageAtoms loads it) AND it is part of
   // the link (span.link + a linkRange → clicking opens the link URL). Before the fix, the link's
   // re-tag overwrote the span type to Link, so buildImageAtoms skipped it and only alt text rendered.
   const QString markdown =
-      QStringLiteral("[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/sumruler)");
+      QStringLiteral("[![](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/sumruler)");
   DocumentSession session;
   session.setMarkdownText(markdown, false);
   const QVector<InlineNode> inlines = session.document().root().children().front()->inlines();
@@ -398,27 +398,7 @@ void testActiveLoadedImageKeepsSourceTextAndAddsPreviewSpace() {
   image.fill(QColor(20, 120, 200));
   require(image.save(imagePath), QStringLiteral("temporary image should save"));
 
-  const QString markdown = QStringLiteral("![San Juan Mountains](%1 \"San Juan Mountains\")").arg(imagePath);
-  DocumentSession session;
-  session.setMarkdownText(markdown, false);
-  const QVector<InlineNode> inlines = session.document().root().children().front()->inlines();
   const RenderTheme theme = RenderTheme::github();
-
-  InlineLayout inactive;
-  inactive.build(inlines, markdown, theme, 400.0, theme.paragraphFont(), InlineLayout::BuildOptions{});
-  require(inactive.displayText() != markdown, QStringLiteral("inactive loaded image should collapse"));
-  require(!inactive.displayText().contains(QStringLiteral("![")),
-          QStringLiteral("inactive loaded image should hide source syntax"));
-
-  InlineLayout::BuildOptions activeOptions;
-  activeOptions.projectionState.cursorSourceOffset = 2;
-  InlineLayout active;
-  active.build(inlines, markdown, theme, 400.0, theme.paragraphFont(), activeOptions);
-  require(active.displayText() == markdown,
-          QStringLiteral("active loaded image should show complete source, got: %1").arg(active.displayText()));
-  require(active.height() > inactive.height(),
-          QStringLiteral("active loaded image should reserve preview space below source text"));
-
   const auto renderBlueBounds = [&](const InlineLayout& layout) {
     QImage canvas(QSize(420, qCeil(layout.height()) + 20), QImage::Format_ARGB32);
     canvas.fill(theme.backgroundColor());
@@ -437,13 +417,41 @@ void testActiveLoadedImageKeepsSourceTextAndAddsPreviewSpace() {
     }
     return bounds;
   };
-  const QRect inactiveImageBounds = renderBlueBounds(inactive);
-  const QRect activeImageBounds = renderBlueBounds(active);
-  require(!inactiveImageBounds.isNull() && !activeImageBounds.isNull(),
-          QStringLiteral("loaded image should paint in both states"));
-  require(qAbs(inactiveImageBounds.width() - activeImageBounds.width()) <= 1 &&
-              qAbs(inactiveImageBounds.height() - activeImageBounds.height()) <= 1,
-          QStringLiteral("active preview should keep the same image size as inactive rendering"));
+  for (const QString& alt : {QStringLiteral("San Juan Mountains"), QString()}) {
+    const QString markdown = QStringLiteral("![%1](%2 \"San Juan Mountains\")").arg(alt, imagePath);
+    DocumentSession session;
+    session.setMarkdownText(markdown, false);
+    const auto& inlines = session.document().root().children().front()->inlines();
+
+    InlineLayout inactive;
+    inactive.build(inlines, markdown, theme, 400.0, theme.paragraphFont(), InlineLayout::BuildOptions{});
+    require(inactive.displayText().size() == 1, QStringLiteral("inactive loaded image should collapse to one glyph"));
+    require(inactive.visibleText() == alt,
+            QStringLiteral("the image glyph should leave visible text equal to alt text"));
+    require(!inactive.selectionRectsForSourceOffsets(0, markdown.size()).isEmpty(),
+            QStringLiteral("the collapsed image should retain its full source range"));
+
+    InlineLayout::BuildOptions activeOptions;
+    activeOptions.projectionState.cursorSourceOffset = 2;
+    InlineLayout active;
+    active.build(inlines, markdown, theme, 400.0, theme.paragraphFont(), activeOptions);
+    require(active.displayText() == markdown,
+            QStringLiteral("active loaded image should show complete source, got: %1").arg(active.displayText()));
+    require(active.hitTestSourceOffset(active.cursorRectForSourceOffset(2).center()) == 2,
+            QStringLiteral("the caret should round-trip at the start of the alt text"));
+    require(active.height() > inactive.height(),
+            QStringLiteral("active loaded image should reserve preview space below source text"));
+    require(!inactive.isEmpty() && !active.isEmpty(),
+            QStringLiteral("the image paragraph should count as content in both states"));
+
+    const QRect inactiveImageBounds = renderBlueBounds(inactive);
+    const QRect activeImageBounds = renderBlueBounds(active);
+    require(!inactiveImageBounds.isNull() && !activeImageBounds.isNull(),
+            QStringLiteral("loaded image should paint in both states"));
+    require(qAbs(inactiveImageBounds.width() - activeImageBounds.width()) <= 1 &&
+                qAbs(inactiveImageBounds.height() - activeImageBounds.height()) <= 1,
+            QStringLiteral("active preview should keep the same image size as inactive rendering"));
+  }
 }
 
 void testEntityDisplayAfterEdit() {

@@ -303,14 +303,14 @@ void asyncAndLocalImages() {
   const auto remote = QString("http://127.0.0.1:%1/image.png").arg(server.serverPort());
   const auto htmlImage = remote + "?html";
   DocumentSession download;
-  download.setMarkdownText("![download](" + remote + ")\n\n<img width=\"572\" alt=\"Screenshot\" src=\"" + htmlImage +
-                               "\">\n\nneighbor",
-                           false);
+  download.setMarkdownText(
+      "![](" + remote + ")\n\n<img width=\"572\" alt=\"Screenshot\" src=\"" + htmlImage + "\">\n\nneighbor", false);
   auto readingTheme = RenderTheme::fromDefinition(CssThemeMapper::fromCss("#write{padding:0;margin:0}", "reading", {}));
   DocumentLayout pending;
   pending.rebuild(download.document(), readingTheme, 420);
   // Simulate a document whose decoded screenshots exceed the warm cache budget.
   auto& loader = ImageLoader::instance();
+  require(loader.isPending(remote), "a Markdown image with empty alt text starts its download");
   loader.setCacheLimits(1024, 2);
   timer.restart();
   while (timer.elapsed() < 3000 && (loader.isPending(remote) || loader.isPending(htmlImage))) {

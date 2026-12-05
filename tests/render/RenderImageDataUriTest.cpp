@@ -172,7 +172,7 @@ void testDocumentRelativeImagesAndIndependentBases() {
   }
   const QString redPath = root.filePath(QStringLiteral("red/doc.md"));
   const QString bluePath = root.filePath(QStringLiteral("blue/doc.md"));
-  const QString image = QStringLiteral("![x](assets/a%20b.svg)");
+  const QString image = QStringLiteral("![](assets/a%20b.svg)");
   const QStringList markdown{image, QStringLiteral("# ") + image, QStringLiteral("- ") + image,
                              QStringLiteral("| A |\n| --- |\n| %1 |").arg(image)};
   for (const QString& md : markdown) {
@@ -260,10 +260,10 @@ void testImageDoesNotOverflowAboveItsBlock() {
 // block), not as the grey "broken image" placeholder. Exercises the whole path:
 // markdown image -> InlineLayout::buildImageAtoms -> decodeDataUri.
 void testPercentEncodedDataUriRendersImage() {
-  const QString md = QStringLiteral("![red](%1)\n").arg(redSvgPercentDataUri());
+  const QString md = QStringLiteral("![](%1)\n").arg(redSvgPercentDataUri());
   const QImage img = renderParagraphImage(plainTheme(), md);
   const QRect red = colorBBox(img, isRed);
-  require(red.isValid(), QStringLiteral("percent-encoded data: URI image should paint red pixels"));
+  require(red.isValid(), QStringLiteral("percent-encoded image with empty alt text should paint red pixels"));
   require(red.width() >= 10 && red.height() >= 10,
           QStringLiteral("rendered image should be a real block, not a tiny placeholder (bbox=%1x%2)")
               .arg(red.width())
@@ -287,10 +287,12 @@ void testBase64DataUriRendersImage() {
 // placeholder — no coloured pixels leak through.
 void testBrokenDataUriShowsPlaceholder() {
   // "AAAA" is valid base64 but decodes to 3 NUL bytes — not any image format.
-  const QString md = QStringLiteral("![x](data:image/png;base64,AAAA)\n");
+  const QString md = QStringLiteral("![](data:image/png;base64,AAAA)\n");
   const QImage img = renderParagraphImage(plainTheme(), md);
   const QRect red = colorBBox(img, isRed);
   require(!red.isValid(), QStringLiteral("broken data: URI should render the placeholder, not a coloured image"));
+  const QRect placeholder = colorBBox(img, [](QRgb pixel) { return pixel != qRgb(255, 255, 255); });
+  require(placeholder.isValid(), QStringLiteral("broken image with empty alt text should paint a placeholder"));
 }
 
 } // namespace
