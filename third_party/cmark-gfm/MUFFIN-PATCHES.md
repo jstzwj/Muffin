@@ -42,3 +42,9 @@ Emphasis source positions track the exact characters consumed from each
 delimiter run. For `***text***`, the inner strong node owns two delimiters on
 each side and the outer emphasis owns the remaining pair. Unmatched delimiters
 keep their own text ranges so the editor can display and edit them.
+
+Muffin enables `CMARK_OPT_MUFFIN_CJK_PUNCTUATION` in its default Markdown
+mode. This lets an emphasis delimiter after punctuation close immediately
+before CJK text. The bare URL scanner also stops at East Asian sentence
+punctuation. Strict Mode uses the original CommonMark and GFM rules for these
+boundaries.

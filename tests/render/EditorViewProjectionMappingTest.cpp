@@ -504,6 +504,63 @@ void testInlineHtmlImageProjectionContract() {
           QStringLiteral("inline html image visible text mismatch: %1").arg(projection.visibleText()));
 }
 
+void testCjkPunctuationProjection() {
+  DocumentSession session;
+  const QString phrase = QStringLiteral("格式");
+  const QString following = QStringLiteral("紧接中文");
+  for (const QString& marker : {QStringLiteral("*"), QStringLiteral("**"), QStringLiteral("_"),
+                                QStringLiteral("__"), QStringLiteral("***")}) {
+    for (const QString& punctuation : {QStringLiteral("："), QStringLiteral("……"), QStringLiteral("..."),
+                                       QStringLiteral("。"), QStringLiteral("，"), QStringLiteral(".")}) {
+      const QString formatted = phrase + punctuation;
+      const QString source = marker + formatted + marker + following;
+      session.setMarkdownText(source, false);
+      const auto& inlines = blockAt(session, 0)->inlines();
+      requireProjectionRoundTrip(inlines, source, marker.size() + 1, formatted + following, source,
+                                 "reveal and edit CJK emphasis without adding whitespace");
+      const InlineProjection collapsed(inlines, source, {});
+      require(collapsed.displayText() == formatted + following &&
+                  collapsed.spans().front().bold == (marker.size() >= 2) &&
+                  collapsed.spans().front().italic == (marker.size() != 2) &&
+                  !collapsed.spans().back().bold && !collapsed.spans().back().italic,
+              QStringLiteral("style should apply only inside the markers in [%1]").arg(source));
+    }
+  }
+
+  const QString prefix = QStringLiteral("打开");
+  const QString suffix = QStringLiteral("。然后我又使用");
+  for (const QString& address : {QStringLiteral("http://127.0.0.1:3080"), QStringLiteral("https://example.org/中文"),
+                                 QStringLiteral("www.example.org/中文")}) {
+    const QString source = (address.startsWith(QStringLiteral("www.")) ? prefix + u' ' : prefix) + address + suffix;
+    session.setMarkdownText(source, false);
+    auto* block = blockAt(session, 0);
+    const InlineProjection projection(block->inlines(), source, {});
+    const qsizetype linkEnd = source.size() - suffix.size();
+    require(block->inlines().at(1).sourceEnd() == linkEnd && projection.displayText() == source &&
+                projection.spans().at(1).link && projection.spans().at(1).sourceEnd == linkEnd &&
+                !projection.spans().back().link,
+            QStringLiteral("the link must stop before the sentence punctuation in [%1]").arg(source));
+  }
+
+  const QString adjacentSource = QStringLiteral("打开https://example.org/%E3%80%82。https://example.net/路径，正文");
+  session.setMarkdownText(adjacentSource, false);
+  const auto& adjacentLinks = blockAt(session, 0)->inlines();
+  QStringList destinations;
+  for (const auto& node : adjacentLinks) {
+    if (node.type() == InlineType::Link)
+      destinations.push_back(node.href());
+  }
+  require(destinations == QStringList{QStringLiteral("https://example.org/%E3%80%82"),
+                                      QStringLiteral("https://example.net/路径")} &&
+              InlineProjection(adjacentLinks, adjacentSource, {}).displayText() == adjacentSource,
+          "each bare URL stops at the first unencoded sentence separator");
+
+  const QString explicitLink = QStringLiteral("[链接](https://example.org/中文，正文)");
+  session.setMarkdownText(explicitLink, false);
+  require(blockAt(session, 0)->inlines().front().href() == QStringLiteral("https://example.org/中文，正文"),
+          "explicit link destinations may contain CJK punctuation");
+}
+
 void testParsedNestedEmphasisProjection() {
   DocumentSession session;
   for (const QString& marker : {QStringLiteral("***"), QStringLiteral("___")}) {
@@ -675,6 +732,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testInlineProjectionForwardBiasAtInlineEnd);
   RUN_TEST(testInlineProjectionSpanContracts);
   RUN_TEST(testInlineHtmlImageProjectionContract);
+  RUN_TEST(testCjkPunctuationProjection);
   RUN_TEST(testParsedNestedEmphasisProjection);
   RUN_TEST(testInlineProjectionMappingMatrix);
   RUN_TEST(testInlineCodeCaretLeftAndBackspaceAfterCjk);

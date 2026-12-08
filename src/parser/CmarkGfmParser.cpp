@@ -1705,7 +1705,10 @@ ParseResult CmarkGfmParser::parseDocumentImpl(QStringView markdown, const ParseO
   std::unique_ptr<cmark_node, decltype(&cmark_node_free)> document(nullptr, cmark_node_free);
   {
     ParsePerfTimer t("parse.cmark", metrics);
-    parser.reset(cmark_parser_new_with_mem(CMARK_OPT_DEFAULT | CMARK_OPT_FOOTNOTES, allocator.memory()));
+    int flags = CMARK_OPT_FOOTNOTES;
+    if (options.enableCjkPunctuation)
+      flags |= CMARK_OPT_MUFFIN_CJK_PUNCTUATION;
+    parser.reset(cmark_parser_new_with_mem(flags, allocator.memory()));
     attachExtensions(parser.get(), options);
     cmark_parser_feed(parser.get(), utf8.constData(), static_cast<size_t>(utf8.size()));
     document.reset(finishCmarkParse(parser.get()));

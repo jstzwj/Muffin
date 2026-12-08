@@ -410,10 +410,27 @@ static cmark_node *handle_backticks(subject *subj, int options) {
 }
 
 
+static bool is_cjk_letter(int32_t c) {
+  // Han ideographs, kana and Hangul. Keep ASCII and punctuation out of
+  // this check even when they appear in a line of CJK prose.
+  if (c < 0x1100)
+    return false;
+  return c == 0x3005 || c == 0x3007 ||
+         (c >= 0x3400 && c <= 0x4dbf) || (c >= 0x4e00 && c <= 0x9fff) ||
+         (c >= 0xf900 && c <= 0xfaff) || (c >= 0x20000 && c <= 0x2ee5f) ||
+         (c >= 0x2f800 && c <= 0x2fa1f) || (c >= 0x30000 && c <= 0x323af) ||
+         (c >= 0x3041 && c <= 0x3096) || (c >= 0x309d && c <= 0x309f) ||
+         (c >= 0x30a1 && c <= 0x30fa) || (c >= 0x30fc && c <= 0x30ff) ||
+         (c >= 0x31f0 && c <= 0x31ff) || (c >= 0xff66 && c <= 0xff9d) ||
+         (c >= 0x1100 && c <= 0x11ff) || (c >= 0x3131 && c <= 0x318e) ||
+         (c >= 0xa960 && c <= 0xa97c) || (c >= 0xac00 && c <= 0xd7a3) ||
+         (c >= 0xd7b0 && c <= 0xd7fb);
+}
+
 // Scan ***, **, or * and return number scanned, or 0.
 // Advances position.
 static int scan_delims(subject *subj, unsigned char c, bool *can_open,
-                       bool *can_close) {
+                       bool *can_close, int options) {
   int numdelims = 0;
   bufsize_t before_char_pos, after_char_pos;
   int32_t after_char = 0;
@@ -480,6 +497,14 @@ static int scan_delims(subject *subj, unsigned char c, bool *can_open,
   } else {
     *can_open = left_flanking;
     *can_close = right_flanking;
+  }
+  // CJK prose does not need whitespace after a formatted phrase. A run
+  // following punctuation may also close before a CJK letter. Keep the
+  // opening rules and the delimiter stack's matching rules intact.
+  if (!*can_close && (options & CMARK_OPT_MUFFIN_CJK_PUNCTUATION) &&
+      (c == '*' || c == '_') && left_flanking &&
+      is_cjk_letter(after_char) && cmark_utf8proc_is_punctuation(before_char)) {
+    *can_close = true;
   }
   return numdelims;
 }
@@ -566,13 +591,14 @@ static void push_bracket(subject *subj, bool image, cmark_node *inl_text) {
 }
 
 // Assumes the subject has a c at the current position.
-static cmark_node *handle_delim(subject *subj, unsigned char c, bool smart) {
+static cmark_node *handle_delim(subject *subj, unsigned char c, int options) {
   bufsize_t numdelims;
   cmark_node *inl_text;
   bool can_open, can_close;
   cmark_chunk contents;
 
-  numdelims = scan_delims(subj, c, &can_open, &can_close);
+  numdelims = scan_delims(subj, c, &can_open, &can_close, options);
+  const bool smart = (options & CMARK_OPT_SMART) != 0;
 
   if (c == '\'' && smart) {
     contents = cmark_chunk_literal(RIGHTSINGLEQUOTE);
@@ -1485,7 +1511,7 @@ static int parse_inline(cmark_parser *parser, subject *subj, cmark_node *parent,
   case '_':
   case '\'':
   case '"':
-    new_inl = handle_delim(subj, c, (options & CMARK_OPT_SMART) != 0);
+    new_inl = handle_delim(subj, c, options);
     break;
   case '-':
     new_inl = handle_hyphen(subj, (options & CMARK_OPT_SMART) != 0);

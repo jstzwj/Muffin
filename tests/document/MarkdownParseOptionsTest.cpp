@@ -193,6 +193,37 @@ void testMarkdownParseOptionsStrictModeDoesNotOverrideSwitches() {
   QSettings().remove(QStringLiteral("markdown")); // clean up isolated test settings
 }
 
+void testCjkPunctuationFollowsStrictMode() {
+  const QString markdown = QStringLiteral("**粗体内容：**前面没有空格。\n\n"
+                                          "___粗斜体。___続き\n\n"
+                                          "打开http://127.0.0.1:3080。然后我又使用\n\n"
+                                          "**English.**text");
+  CmarkGfmParser parser;
+  for (const bool strict : {false, true}) {
+    QSettings().setValue(QStringLiteral("markdown/strictMode"), strict);
+    QSettings().setValue(QStringLiteral("markdown/autoLink"), true);
+    const auto parsed = parser.parseDocument(markdown, markdownParseOptions());
+    require(parsed.root && parsed.root->children().size() == 4, "expected four independent paragraphs");
+    require(countInlineType(childAt(*parsed.root, 0), InlineType::Strong) == (strict ? 0 : 1),
+            "strict mode should control the CJK closing boundary");
+    require(countInlineType(childAt(*parsed.root, 1), InlineType::Emphasis) == (strict ? 0 : 1),
+            "strict mode should control the CJK boundary for nested underscore emphasis");
+    const auto& link = childAt(*parsed.root, 2).inlines().at(1);
+    require(link.type() == InlineType::Link, "auto-link preference should work in both modes");
+    require(link.href() == (strict ? QStringLiteral("http://127.0.0.1:3080。然后我又使用")
+                                   : QStringLiteral("http://127.0.0.1:3080")),
+            "only default mode should end a bare URL at CJK sentence punctuation");
+    require(countInlineType(childAt(*parsed.root, 3), InlineType::Strong) == 0,
+            "punctuation before Latin prose should keep CommonMark behavior");
+  }
+  QSettings().setValue(QStringLiteral("markdown/strictMode"), false);
+  QSettings().setValue(QStringLiteral("markdown/autoLink"), false);
+  const auto noAutolinks = parser.parseDocument(markdown, markdownParseOptions());
+  require(countInlineType(*noAutolinks.root, InlineType::Link) == 0,
+          "the CJK boundary must respect the auto-link preference");
+  QSettings().remove(QStringLiteral("markdown"));
+}
+
 // enableUnicodeRemap: Smart Dashes turns a typed `---` horizontal rule into a single em-dash char,
 // which cmark no longer recognizes as a thematic break. The byte-length-preserving remap restores
 // `---` for the parser only; source ranges still map onto the original em-dash text.
@@ -229,6 +260,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testPipeTablesFollowTheirOwnSetting);
   RUN_TEST(testStrictModeGatesStrikethroughAndTaskLists);
   RUN_TEST(testMarkdownParseOptionsStrictModeDoesNotOverrideSwitches);
+  RUN_TEST(testCjkPunctuationFollowsStrictMode);
   RUN_TEST(testEnableUnicodeRemapParsesEmDashAsThematicBreak);
 #undef RUN_TEST
   return 0;

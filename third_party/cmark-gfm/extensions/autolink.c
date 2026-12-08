@@ -36,6 +36,39 @@ static int sd_autolink_issafe(const uint8_t *link, size_t link_len) {
   return 0;
 }
 
+static bool is_cjk_url_boundary(int32_t ch) {
+  switch (ch) {
+  case 0x2026: // …
+  case 0x3001: // 、
+  case 0x3002: // 。
+  case 0xff01: // ！
+  case 0xff0c: // ，
+  case 0xff1a: // ：
+  case 0xff1b: // ；
+  case 0xff1f: // ？
+  case 0xff61: // ｡
+  case 0xff64: // ､
+    return true;
+  default:
+    return false;
+  }
+}
+
+static size_t scan_bare_url_end(const uint8_t *data, size_t size, size_t end,
+                               int options) {
+  while (end < size && !cmark_isspace(data[end]) && data[end] != '<') {
+    if (data[end] >= 0xc2 && (options & CMARK_OPT_MUFFIN_CJK_PUNCTUATION)) {
+      int32_t ch;
+      if (cmark_utf8proc_iterate(data + end, (bufsize_t)(size - end), &ch) > 0 &&
+          is_cjk_url_boundary(ch)) {
+        break;
+      }
+    }
+    end++;
+  }
+  return end;
+}
+
 static size_t autolink_delim(uint8_t *data, size_t link_end) {
   size_t i;
   size_t closing = 0;
@@ -188,9 +221,7 @@ static cmark_node *www_match(cmark_parser *parser, cmark_node *parent,
   if (link_end == 0)
     return NULL;
 
-  while (link_end < size && !cmark_isspace(data[link_end]) && data[link_end] != '<')
-    link_end++;
-
+  link_end = scan_bare_url_end(data, size, link_end, parser->options);
   link_end = autolink_delim(data, link_end);
 
   if (link_end == 0)
@@ -248,9 +279,7 @@ static cmark_node *url_match(cmark_parser *parser, cmark_node *parent,
     return 0;
 
   link_end += domain_len;
-  while (link_end < size && !cmark_isspace(data[link_end]) && data[link_end] != '<')
-    link_end++;
-
+  link_end = scan_bare_url_end(data, size, link_end, parser->options);
   link_end = autolink_delim(data, link_end);
 
   if (link_end == 0)

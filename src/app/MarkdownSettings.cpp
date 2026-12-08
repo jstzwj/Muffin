@@ -20,6 +20,7 @@ ParseOptions markdownParseOptions() {
   const bool strictMode = settings.value(QStringLiteral("markdown/strictMode"), false).toBool();
   options.enableStrikethrough = !strictMode;
   options.enableTaskList = !strictMode;
+  options.enableCjkPunctuation = !strictMode;
   return options;
 }
 
