@@ -44,7 +44,7 @@ public:
   // Exposed for tests so they can assert popup visibility after typing a ":shortcode" trigger.
   EmojiCompleter* emojiCompleter() const { return emojiCompleter_; }
 
-  bool insertText(QString text);
+  bool insertText(QString text, bool deferThematicBreak = true);
   bool insertParagraphBreak();
   bool insertBlockAfterCurrentBlock(QString text = {});
   bool deleteBackward();
@@ -115,11 +115,11 @@ private:
   bool deleteSelectionInActiveLiteral();
   bool exitActiveLiteralEditor();
   QString activeLiteralTabText() const;
-  bool insertIntoEmptyDocument(QString text);
+  bool insertIntoEmptyDocument(QString text, bool deferThematicBreak = true);
   bool shouldIndentListItemFromKeyboard() const;
-  bool editParagraph(TextBlockCommandBuilder::Operation operation, QString text = {});
-  bool applyTextCommand(const TextBlockCommandBuilder::Command& command);
-  bool replaceSelection(QString text, EditTransaction::Kind kind, QString label);
+  bool editParagraph(TextBlockCommandBuilder::Operation operation, QString text = {}, bool deferThematicBreak = true);
+  bool applyTextCommand(const TextBlockCommandBuilder::Command& command, bool deferThematicBreak = true);
+  bool replaceSelection(QString text, EditTransaction::Kind kind, QString label, bool deferThematicBreak = true);
   bool tryRemoveExactWholeBlockSelection(EditTransaction::Kind kind, const QString& label);
   bool tryRemoveEmptyLiteralBlock(EditTransaction::Kind kind, const QString& label);
   bool tryUnwrapLiteralBlockAtStart(EditTransaction::Kind kind, const QString& label);
@@ -200,7 +200,7 @@ private:
   void applyLocalEdit(EditTransaction::Kind kind, const QString& label, qsizetype sourceStart, qsizetype removedLength,
                       QString insertedText, CursorPosition preferredCursor, qsizetype fallbackSourceOffset,
                       QVector<LocalEditNodeHint> nodeHints = {}, bool preferLaterEmptyAtOffset = false,
-                      bool structureEdit = false);
+                      bool structureEdit = false, bool deferThematicBreak = true);
   QString printableText(QKeyEvent* event) const;
 
   LiteralBlockController* activeLiteralEditor() const;

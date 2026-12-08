@@ -28,6 +28,7 @@ bool mayStartPendingMarker(QStringView source) {
     case '-':
     case '+':
     case '*':
+    case '_':
     case '`':
     case '~':
     case '$':
@@ -124,15 +125,23 @@ PendingBlockMarker detectFenceMarker(QStringView singleLine) {
   return marker;
 }
 
-qsizetype pendingMarkerStartInLine(QStringView line) {
-  if (detectPendingBlockMarker(line).isValid()) {
-    return 0;
+qsizetype pendingMarkerStartInLine(QStringView line, bool includeThematicBreak = true) {
+  qsizetype start = 0;
+  auto marker = detectPendingBlockMarker(line);
+  if (!marker.isValid()) {
+    start = containerContentStart(line);
+    if (start <= 0 || start >= line.size()) {
+      return -1;
+    }
+    marker = detectPendingBlockMarker(line.mid(start));
   }
-  const qsizetype contentStart = containerContentStart(line);
-  if (contentStart > 0 && contentStart < line.size() && detectPendingBlockMarker(line.mid(contentStart)).isValid()) {
-    return contentStart;
+  if (marker.kind == PendingBlockMarkerKind::ThematicBreak) {
+    if (!includeThematicBreak)
+      return -1;
+    while (line.at(start) == u' ')
+      ++start;
   }
-  return -1;
+  return marker.isValid() ? start : -1;
 }
 
 QStringView pendingMarkerParagraphText(QStringView markdown, const MarkdownNode& node) {
@@ -160,6 +169,14 @@ bool PendingBlockMarker::commitsOnEnter() const {
 PendingBlockMarker detectPendingBlockMarker(QStringView singleLine) {
   PendingBlockMarker marker;
   if (singleLine.indexOf(QLatin1Char('\n')) >= 0) {
+    return marker;
+  }
+
+  static const QRegularExpression thematicBreak(QStringLiteral(
+      "^[ ]{0,3}(?:(?:\\*[ \\t]*){3,}|(?:-[ \\t]*){3,}|(?:_[ \\t]*){3,})\\r?$"));
+  if (thematicBreak.matchView(singleLine).hasMatch()) {
+    marker.kind = PendingBlockMarkerKind::ThematicBreak;
+    marker.targetType = BlockType::ThematicBreak;
     return marker;
   }
 
@@ -227,6 +244,8 @@ PendingBlockMarker detectPendingBlockMarkerForNode(QStringView markdown, const M
     return marker.kind == PendingBlockMarkerKind::Heading ? marker : PendingBlockMarker();
   case BlockType::List:
     return marker.kind == PendingBlockMarkerKind::List ? marker : PendingBlockMarker();
+  case BlockType::ThematicBreak:
+    return marker.kind == PendingBlockMarkerKind::ThematicBreak ? marker : PendingBlockMarker();
   case BlockType::CodeFence:
     return marker.kind == PendingBlockMarkerKind::CodeFence ? marker : PendingBlockMarker();
   case BlockType::MathBlock:
@@ -242,12 +261,20 @@ bool shouldDemotePendingMarker(QStringView markdown, const MarkdownNode& node) {
   return node.type() != BlockType::Paragraph && detectPendingBlockMarkerForNode(markdown, node).isValid();
 }
 
-void demotePendingMarkerToParagraph(QStringView markdown, MarkdownNode& node) {
-  const QStringView text = pendingMarkerParagraphText(markdown, node);
+void demotePendingMarkerToParagraph(QStringView markdown, MarkdownNode& node, bool includeThematicBreak) {
+  if (node.type() == BlockType::ThematicBreak && !includeThematicBreak) {
+    return;
+  }
+  QStringView text = pendingMarkerParagraphText(markdown, node);
   if (text.isEmpty()) {
     return;
   }
-  const SourceRange range = node.sourceRange();
+  SourceRange range = node.sourceRange();
+  if (node.type() == BlockType::ThematicBreak && text.endsWith(u'\r')) {
+    text.chop(1);
+    --range.byteEnd;
+    node.setSourceRange(range);
+  }
   const qsizetype end = qMin(range.byteEnd, markdown.size());
   node.setType(BlockType::Paragraph);
   node.setLiteral(QString());
@@ -331,7 +358,7 @@ QVector<qsizetype> collectPendingMarkerOffsets(QStringView markdown, const Markd
   return offsets;
 }
 
-qsizetype pendingBlockMarkerOffset(QStringView markdown, qsizetype offset) {
+qsizetype pendingBlockMarkerOffset(QStringView markdown, qsizetype offset, bool includeThematicBreak) {
   if (offset < 0 || offset > markdown.size()) {
     return -1;
   }
@@ -343,7 +370,8 @@ qsizetype pendingBlockMarkerOffset(QStringView markdown, qsizetype offset) {
   while (lineEnd < markdown.size() && markdown.at(lineEnd) != QLatin1Char('\n')) {
     ++lineEnd;
   }
-  const qsizetype markerStart = pendingMarkerStartInLine(markdown.mid(lineStart, lineEnd - lineStart));
+  const QStringView line = markdown.mid(lineStart, lineEnd - lineStart);
+  const qsizetype markerStart = mayStartPendingMarker(line) ? pendingMarkerStartInLine(line, includeThematicBreak) : -1;
   return markerStart >= 0 ? lineStart + markerStart : -1;
 }
 

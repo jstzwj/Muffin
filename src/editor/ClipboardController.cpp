@@ -164,12 +164,12 @@ bool ClipboardController::paste() {
   if (mimeData->hasFormat(QStringLiteral("text/markdown"))) {
     const auto markdown = QString::fromUtf8(mimeData->data(QStringLiteral("text/markdown")));
     if (!markdown.isEmpty())
-      return inputController_->insertText(markdown);
+      return inputController_->insertText(markdown, /*deferThematicBreak=*/false);
   }
   if (mimeData->hasHtml()) {
     const auto markdown = clipboardHtmlMarkdown(mimeData->html());
     if (!markdown.isEmpty())
-      return inputController_->insertText(markdown);
+      return inputController_->insertText(markdown, /*deferThematicBreak=*/false);
   }
   // A genuine bitmap still follows the user's image insertion policy.
   if (mimeData && mimeData->hasImage() && ctx_.hasSession()) {
@@ -191,7 +191,7 @@ bool ClipboardController::paste() {
   const auto table = clipboardTableMarkdown(text);
   if (!table.isEmpty())
     return inputController_->insertText(table);
-  return text.isEmpty() ? false : inputController_->insertText(text);
+  return text.isEmpty() ? false : inputController_->insertText(text, /*deferThematicBreak=*/false);
 }
 
 bool ClipboardController::copyAsPlainText() {
@@ -253,7 +253,7 @@ bool ClipboardController::pasteAsPlainText() {
   }
 
   const QString text = QApplication::clipboard()->text();
-  return text.isEmpty() ? false : inputController_->insertText(text);
+  return text.isEmpty() ? false : inputController_->insertText(text, /*deferThematicBreak=*/false);
 }
 
 } // namespace muffin

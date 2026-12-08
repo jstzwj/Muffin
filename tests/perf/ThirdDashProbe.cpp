@@ -1,12 +1,11 @@
 // Regression test for the "third dash freezes the editor" bug.
 //
-// Typing the 3rd dash turns paragraph "--" into a thematic break (---). A thematic break hosts no
+// Typing the 3rd dash used to turn paragraph "--" into a thematic break (---). A thematic break hosts no
 // inline text, so the post-edit caret used to be unresolvable: the caret after the edit could
 // not be placed, the caret was cleared, and (because the caret was invalid) the edit took the
 // snapshot-undo path, which copies the whole document — plus an O(document) selection-clear
-// chain. On a 112k-block document this was ~49 s per keystroke. The fix lands the caret behind
-// the non-text block so it stays resolvable, collapsing all three O(document) phases back to the
-// normal TextDeltaCommand typing path.
+// chain. On a 112k-block document this was ~49 s per keystroke. The third dash now stays in an
+// editable paragraph until Enter commits the thematic break and places the caret below it.
 //
 // This test types three dashes into an empty paragraph of a large document and asserts the 3rd dash
 // behaves like normal typing:
@@ -179,17 +178,21 @@ int main(int argc, char** argv) {
 
   setCursor(controller.selection(), empty, 0);
 
-  // Three dashes: 1 & 2 stay paragraphs (normal typing baseline); 3 turns "--" into a thematic break.
+  // All three dashes stay in the same editable paragraph.
   const KeystrokeResult dashes[3] = {
       typeAndCapture(&view, QLatin1Char('-')),
       typeAndCapture(&view, QLatin1Char('-')),
       typeAndCapture(&view, QLatin1Char('-')),
   };
-  const bool madeThematicBreak = session.markdownText().toString().contains(QStringLiteral("---"));
-  // Enter after the rule (caret is block-after) → insertBlockAfterCurrentBlock (count=0, inserts
-  // "\n\n"), the path that froze ~50 s pre-fix: it passes preferLaterEmptyAtOffset=true, so the
-  // unpruned nodeAtContentSourceOffset walked the whole tree without early-return.
+  const auto pending = controller.selection().cursorPosition();
+  const auto* pendingNode = session.document().node(pending.blockId);
+  const bool keptMarkerEditable = pendingNode && pendingNode->type() == muffin::BlockType::Paragraph &&
+                                  !pending.afterBlock && pending.text.textOffset == 3;
+  // Committing the marker also needs the source-range-pruned lookup to find the
+  // new empty paragraph at the boundary of the next block.
   const KeystrokeResult enterAfterRule = pressAndCapture(&view, Qt::Key_Return, QStringLiteral("\n"));
+  const auto* rule = session.document().topLevelBlockAtOffset(pending.text.sourceOffset - 1);
+  const bool madeThematicBreak = rule && rule->type() == muffin::BlockType::ThematicBreak;
 
   // === reproduce the user's real scenario: Enter repeatedly right after the rule ===
   // The single Enter above passes the regression, but pressing Enter 2-3 more times froze the
@@ -227,13 +230,13 @@ int main(int argc, char** argv) {
   const double ratio = baseline > 0.0 ? dashes[2].syncMs / baseline : 0.0;
   const double walkBaseline = std::max(dashes[0].cursorAfterEditMs, std::max(dashes[1].cursorAfterEditMs, 1.0));
 
-  std::fprintf(stdout, "dash1=%.2f ms  dash2=%.2f ms  dash3(thematic-break)=%.2f ms  (ratio=%.1fx baseline)\n",
+  std::fprintf(stdout, "dash1=%.2f ms  dash2=%.2f ms  dash3=%.2f ms  (ratio=%.1fx baseline)\n",
                dashes[0].syncMs, dashes[1].syncMs, dashes[2].syncMs, ratio);
   std::fprintf(stdout, "cursorAfterEdit (tree-walk signal): dash1=%.2f dash2=%.2f dash3=%.2f ms\n",
                dashes[0].cursorAfterEditMs, dashes[1].cursorAfterEditMs, dashes[2].cursorAfterEditMs);
   std::fprintf(stdout, "snapshot undo record on dash3: %s  (the snapshot path means the caret was invalid)\n",
                dashes[2].tookSnapshotUndo ? "YES" : "no");
-  std::fprintf(stdout, "enter-after-rule: sync=%.2f ms  cursorAfterEdit=%.2f ms  (insertBlockAfterCurrentBlock path)\n",
+  std::fprintf(stdout, "commit-rule: sync=%.2f ms  cursorAfterEdit=%.2f ms\n",
                enterAfterRule.syncMs, enterAfterRule.cursorAfterEditMs);
   std::fprintf(stdout, "source now contains a thematic break: %s\n", madeThematicBreak ? "YES" : "no");
 
@@ -246,13 +249,17 @@ int main(int argc, char** argv) {
   }
 
   bool ok = true;
+  if (!keptMarkerEditable) {
+    std::fprintf(stdout, "FAIL: the 3rd dash should leave the caret on an editable marker.\n");
+    ok = false;
+  }
   if (!madeThematicBreak) {
-    std::fprintf(stdout, "FAIL: the 3rd dash did not produce a thematic break — scenario not exercised.\n");
+    std::fprintf(stdout, "FAIL: Enter did not produce a thematic break.\n");
     ok = false;
   }
   if (dashes[2].tookSnapshotUndo) {
     std::fprintf(stdout, "FAIL: 3rd dash took the snapshot-undo path (caret was unresolvable). "
-                         "Expected the block-after caret to keep it on the TextDeltaCommand path.\n");
+                         "Expected an inline caret and a text delta.\n");
     ok = false;
   }
   // The tree-walk signal: resolving an offset on the thematic break must NOT recurse the whole
@@ -271,7 +278,7 @@ int main(int argc, char** argv) {
     std::fprintf(stdout, "FAIL: 3rd dash is %.1fx normal typing (cap %.0fx) — still pathological.\n", ratio, kMaxRatio);
     ok = false;
   }
-  // The insertBlockAfterCurrentBlock path (Enter after the rule): preferLaterEmptyAtOffset=true used
+  // When Enter commits the rule, preferLaterEmptyAtOffset=true used
   // to make nodeAtContentSourceOffset walk the whole tree without early-return (~50s freeze). The
   // source-range prune must keep this on the normal-typing path too.
   if (enterAfterRule.cursorAfterEditMs > kMaxCursorAfterEdit || enterAfterRule.syncMs > kMaxRatio * baseline) {
@@ -281,8 +288,7 @@ int main(int argc, char** argv) {
                  enterAfterRule.cursorAfterEditMs, enterAfterRule.syncMs);
     ok = false;
   }
-  // insertBlockAfterCurrentBlock used to pass structureEdit=true, forcing the O(document) snapshot
-  // undo. It must stay on the text-delta path for a plain text insert.
+  // Committing the marker inserts a separator and can be stored as a text delta.
   if (enterAfterRule.tookSnapshotUndo) {
     std::fprintf(stdout, "FAIL: enter-after-rule took the snapshot-undo path (a plain text insert "
                          "should record a text delta).\n");

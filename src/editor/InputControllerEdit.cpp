@@ -74,7 +74,7 @@ bool InputController::blockSelectionSourceRange(qsizetype& start, qsizetype& end
   return start < end;
 }
 
-bool InputController::editParagraph(TextBlockCommandBuilder::Operation operation, QString text) {
+bool InputController::editParagraph(TextBlockCommandBuilder::Operation operation, QString text, bool deferThematicBreak) {
   PerfTimer perf("input.editParagraph.buildCommand");
   BlockEditContextResolver resolver = contextResolver();
   BlockEditContext context;
@@ -85,10 +85,10 @@ bool InputController::editParagraph(TextBlockCommandBuilder::Operation operation
   }
 
   const TextBlockCommandBuilder builder(ctx_.session, &resolver);
-  return applyTextCommand(builder.buildTextEdit(context, operation, std::move(text)));
+  return applyTextCommand(builder.buildTextEdit(context, operation, std::move(text)), deferThematicBreak);
 }
 
-bool InputController::applyTextCommand(const TextBlockCommandBuilder::Command& command) {
+bool InputController::applyTextCommand(const TextBlockCommandBuilder::Command& command, bool deferThematicBreak) {
   if (!ctx_.hasSession() || !ctx_.session->isEditingAllowed() || !command.valid) {
     return false;
   }
@@ -99,7 +99,7 @@ bool InputController::applyTextCommand(const TextBlockCommandBuilder::Command& c
   if (command.hasLocalEdit()) {
     applyLocalEdit(command.kind, command.label, command.sourceStart, command.removedLength, command.insertedText,
                    command.preferredCursor, command.fallbackSourceOffset, command.nodeHints,
-                   command.preferLaterEmptyAtOffset, command.structureEdit);
+                   command.preferLaterEmptyAtOffset, command.structureEdit, deferThematicBreak);
   }
   return true;
 }
@@ -115,13 +115,14 @@ void InputController::performLocalEdit(EditTransaction::Kind kind, const QString
 void InputController::applyLocalEdit(EditTransaction::Kind kind, const QString& label, qsizetype sourceStart,
                                      qsizetype removedLength, QString insertedText, CursorPosition preferredCursor,
                                      qsizetype fallbackSourceOffset, QVector<LocalEditNodeHint> nodeHints,
-                                     bool preferLaterEmptyAtOffset, bool structureEdit) {
+                                     bool preferLaterEmptyAtOffset, bool structureEdit, bool deferThematicBreak) {
   PerfTimer perf("input.applyLocalEdit");
   const EditOutcome outcome = applyEdit(ctx_,
                                         {.sourceStart = sourceStart,
                                          .removedLength = removedLength,
                                          .insertedText = std::move(insertedText),
-                                         .nodeHints = std::move(nodeHints)},
+                                         .nodeHints = std::move(nodeHints),
+                                         .deferThematicBreak = deferThematicBreak},
                                         {.kind = kind,
                                          .label = label,
                                          .cursor = std::move(preferredCursor),

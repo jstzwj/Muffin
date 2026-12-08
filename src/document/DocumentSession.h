@@ -28,6 +28,12 @@ struct LocalEditNodeHint {
   BlockType type = BlockType::Unknown;
 };
 
+struct PendingMarkerEdit {
+  bool deferThematicBreak = false;
+  // Undo and redo supply the marker offsets in the target document.
+  const QVector<qsizetype>* restoreOffsets = nullptr;
+};
+
 // Outcome of a text edit: applyTextEdit and the block-snapshot edits below.
 enum class TextEditResult {
   Rejected,       // nothing changed: editing is locked, or the range is invalid
@@ -144,7 +150,7 @@ public:
   // cannot take is still applied rather than left to the caller. `nodeHints` name the blocks the
   // edit is about and let the slice parser keep their ids.
   TextEditResult applyTextEdit(qsizetype sourceStart, qsizetype removedLength, QString insertedText,
-                               QVector<LocalEditNodeHint> nodeHints = {});
+                               QVector<LocalEditNodeHint> nodeHints = {}, PendingMarkerEdit markers = {});
   // The same edit for a block changed in place: its source is replaced by the serialized snapshot.
   TextEditResult applyTableSnapshot(NodeId tableId, int tableIndex, const MarkdownNode& tableSnapshot);
   TextEditResult applyNodeSnapshot(NodeId nodeId, BlockType nodeType, int nodeIndex, const MarkdownNode& nodeSnapshot);
@@ -191,7 +197,7 @@ private:
   void finishAsyncParse(QFutureWatcher<std::shared_ptr<AsyncParseResult>>* watcher, quint64 generation);
   bool tryApplyTopLevelLocalEdit(qsizetype sourceStart, qsizetype sourceEnd, const QString& replacementText,
                                  bool modified, const QVector<LocalEditNodeHint>& nodeHints,
-                                 std::shared_ptr<LocalParseInput> prepared = {});
+                                 std::shared_ptr<LocalParseInput> prepared = {}, PendingMarkerEdit markers = {});
 
   MarkdownDocument document_;
   UndoStack undoStack_;

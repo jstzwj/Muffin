@@ -410,6 +410,25 @@ TextBlockCommandBuilder::buildConvertPendingToBlock(const BlockEditContext& cont
 
   const QString content = context.contentText;
   const PendingBlockMarker marker = detectPendingBlockMarker(QStringView(content));
+  if (marker.targetType == BlockType::ThematicBreak) {
+    if (context.node->parent()->type() == BlockType::Document) {
+      const auto& markdown = session_->markdownText();
+      command = paragraphAfterBlock(markdown, *context.node);
+      if (command.valid && command.sourceStart > context.blockRange.byteEnd) {
+        // Include the existing terminator in the edit so the marker line is committed.
+        // Keep its bytes and the caret's position below the rule.
+        const qsizetype end = context.blockRange.byteEnd;
+        const qsizetype terminatorLength = command.sourceStart - end;
+        command.insertedText.prepend(markdown.mid(end, terminatorLength));
+        command.removedLength += terminatorLength;
+        command.sourceStart = end;
+      }
+      return command;
+    }
+    command = buildInsertBlockAfter(context);
+    command.preferLaterEmptyAtOffset = true;
+    return command;
+  }
   if (!marker.commitsOnEnter()) {
     return command;
   }

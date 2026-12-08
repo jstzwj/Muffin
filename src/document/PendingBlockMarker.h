@@ -10,7 +10,7 @@ namespace muffin {
 
 class MarkdownNode;
 
-enum class PendingBlockMarkerKind { None, Heading, List, CodeFence, MathDollar, MathBracket };
+enum class PendingBlockMarkerKind { None, Heading, List, CodeFence, MathDollar, MathBracket, ThematicBreak };
 
 struct PendingBlockMarker {
   PendingBlockMarkerKind kind = PendingBlockMarkerKind::None;
@@ -35,7 +35,7 @@ bool shouldDemotePendingMarker(QStringView markdown, const MarkdownNode& node);
 // ``` ``` ```, `$$`) back into a Paragraph holding the opener as plain text. Clears any block
 // children so a lone-marker List (cmark emits List -> ListItem for `*` alone, since a trailing
 // newline satisfies its bullet check) collapses into a single-text paragraph.
-void demotePendingMarkerToParagraph(QStringView markdown, MarkdownNode& node);
+void demotePendingMarkerToParagraph(QStringView markdown, MarkdownNode& node, bool includeThematicBreak = false);
 
 // Demote every lone-marker List (bullet/ordered marker with no trailing space, e.g. `*` or `1.`
 // alone on a line) back to a Paragraph, recursively (so it also applies inside block quotes).
@@ -57,7 +57,7 @@ void demoteEmptyBlockQuotes(MarkdownNode& root, QStringView markdown);
 // currently being typed and therefore demoted to paragraphs are collected.
 QVector<qsizetype> collectPendingMarkerOffsets(QStringView markdown, const MarkdownNode& root);
 
-qsizetype pendingBlockMarkerOffset(QStringView markdown, qsizetype offset);
+qsizetype pendingBlockMarkerOffset(QStringView markdown, qsizetype offset, bool includeThematicBreak = false);
 
 // Shift pre-edit pending marker offsets to their post-edit positions.
 // - Offsets before sourceStart: unchanged.

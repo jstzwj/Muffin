@@ -408,7 +408,8 @@ bool EditTransaction::isValid() const {
 }
 
 void EditTransaction::mergeTextDelta(const TextDeltaCommand& next) {
-  TextDelta& prevDelta = std::get<TextDeltaCommand>(storage_).delta;
+  auto& prev = std::get<TextDeltaCommand>(storage_);
+  TextDelta& prevDelta = prev.delta;
   const TextDelta& nextDelta = next.delta;
   prevDelta.insertedText += nextDelta.insertedText;
   prevDelta.removedText = nextDelta.removedText + prevDelta.removedText;
@@ -416,7 +417,8 @@ void EditTransaction::mergeTextDelta(const TextDeltaCommand& next) {
   if (nextDelta.start < prevDelta.start) {
     prevDelta.start = nextDelta.start;
   }
-  updateAfterCursor(next.afterCursor);
+  prev.afterCursor = next.afterCursor;
+  prev.afterMarkers = next.afterMarkers;
 }
 
 void EditTransaction::updateAfterCursor(const CursorPosition& cursor) {

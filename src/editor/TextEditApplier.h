@@ -21,6 +21,7 @@ struct TextEdit {
   // The blocks the edit is about, usually the ones holding the caret and the selection. The
   // slice parser keeps their node ids, and they are re-laid out afterwards.
   QVector<LocalEditNodeHint> nodeHints;
+  bool deferThematicBreak = false;
 };
 
 // What the editor does around an edit, beyond changing the text.

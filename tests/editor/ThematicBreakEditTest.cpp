@@ -1,6 +1,7 @@
 #include "document/DocumentSession.h"
 #include "document/MarkdownNode.h"
 #include "edit/UndoStack.h"
+#include "editor/ClipboardController.h"
 #include "editor/EditorController.h"
 #include "editor/EditorView.h"
 #include "editor/SelectionController.h"
@@ -8,6 +9,7 @@
 #include "EditorTestUtils.h"
 
 #include <QApplication>
+#include <QClipboard>
 
 using namespace muffin;
 
@@ -510,8 +512,8 @@ void testSelectRuleThenEnterRemovesIt() {
 // Guard: the caret resting ON a virtual empty paragraph in the blank gap below a rule (a real click
 // target, not the afterBlock area) must keep a valid caret — and a valid view cursorHit (what
 // paintInsertionCursor gates on) — across repeated Enter, in mid-doc / trailing / leading-rule / lazy
-// (far-below-viewport) configurations. A sibling regression (3rd-dash → afterBlock → Enter) is
-// covered by testEnterAfterThirdDashConversionKeepsCaret.
+// (far-below-viewport) configurations. The typed-marker path is covered separately by
+// testEnterCommitsPendingThematicBreak.
 void testEnterOnEmptyParagraphBelowRuleKeepsCaret() {
   struct Case {
     const char* name;
@@ -568,12 +570,7 @@ void testEnterOnEmptyParagraphBelowRuleKeepsCaret() {
   }
 }
 
-// The user's report: type `--` then `-` (the 3rd dash) → the paragraph converts to a thematic break,
-// and the caret lands in the rule's afterBlock area (between the rule and the next paragraph). Pressing
-// Enter from THAT state lost the caret: insertBlockAfterCurrentBlock set caretOffset past the inserted
-// "\n\n", which landed in a blank gap no block covers, so the caret fell back to END-OF-DOCUMENT (the
-// end of the following paragraph) and looked like it vanished. Now it lands on the new empty paragraph.
-void testEnterAfterThirdDashConversionKeepsCaret() {
+void testEnterCommitsPendingThematicBreak() {
   struct Case {
     const char* name;
     const char* md;
@@ -593,24 +590,25 @@ void testEnterAfterThirdDashConversionKeepsCaret() {
     require(dashPara != nullptr, QString::fromLatin1(tc.name) + ": should start with a '--' paragraph");
     setCursor(h.controller.selection(), dashPara, 2); // caret at end of "--"
 
-    // Type the 3rd dash: "--" + "-" -> "---" -> a thematic break; the caret lands afterBlock on the rule.
     require(h.controller.inputController().insertText(QStringLiteral("-")),
             QString::fromLatin1(tc.name) + ": typing the 3rd dash should be handled");
-    require(findThematicBreak(&h.session.document().root()) != nullptr,
-            QString::fromLatin1(tc.name) + ": the 3rd dash should create a rule");
+    require(findThematicBreak(&h.session.document().root()) == nullptr &&
+                h.controller.selection().cursorPosition().text.sourceOffset == 3 &&
+                !h.controller.selection().cursorPosition().afterBlock,
+            QString::fromLatin1(tc.name) + ": the third dash should leave an editable marker");
 
-    // Enter from that afterBlock caret (the user's "Enter loses focus" step).
     require(h.controller.inputController().insertParagraphBreak(),
             QString::fromLatin1(tc.name) + ": enter should be handled");
     QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    require(findThematicBreak(&h.session.document().root()) != nullptr,
+            QString::fromLatin1(tc.name) + ": Enter should render the rule");
 
     const CursorPosition afterEnter = h.controller.selection().cursorPosition();
     require(afterEnter.blockId.isValid(),
             QString::fromLatin1(tc.name) + ": caret should remain valid after Enter (not cleared)");
     require(h.view.cursorHit().isValid(),
             QString::fromLatin1(tc.name) + ": view.cursorHit should remain valid after Enter");
-    // For a rule followed by a paragraph, the caret must land on the NEW empty paragraph in the gap
-    // (a VEP just below the rule) — NOT fall back to end-of-document (end of the following paragraph).
+    // The caret belongs to the empty paragraph just below the rule.
     if (QString::fromLatin1(tc.md).contains(QStringLiteral("beta"))) {
       require(afterEnter.text.sourceOffset < h.session.markdownText().toString().indexOf(QStringLiteral("beta")),
               QString::fromLatin1(tc.name) + ": caret should land in the gap below the rule, not at end-of-doc");
@@ -627,12 +625,74 @@ void testEnterAfterThirdDashConversionKeepsCaret() {
     h.controller.undo();
     h.controller.undo();
     require(h.session.markdownText().toString() == QString::fromLatin1(tc.md).replace("--", "---"),
-            QString::fromLatin1(tc.name) + ": undo should restore the rule and its original separator");
+            QString::fromLatin1(tc.name) + ": undo should restore the marker and its original separator");
+    require(!findThematicBreak(&h.session.document().root()) &&
+                h.controller.selection().cursorPosition().text.sourceOffset == 3,
+            QString::fromLatin1(tc.name) + ": undo should put the caret back on the uncommitted marker");
     h.controller.redo();
+    require(findThematicBreak(&h.session.document().root()) != nullptr,
+            QString::fromLatin1(tc.name) + ": redo should render the rule again");
     h.controller.redo();
     require(h.session.markdownText().toString() == typed,
             QString::fromLatin1(tc.name) + ": redo should restore the typed paragraph");
   }
+}
+
+void testAsterisksContinueInline() {
+  SettingsOverride pairing("editor/matchMarkdown", false);
+  Harness h;
+  for (const QChar ch : QStringLiteral("***")) {
+    require(h.controller.inputController().insertText(QString(ch)), "asterisks should be handled from an empty editor");
+  }
+  require(!findThematicBreak(&h.session.document().root()), "asterisks should stay editable before Enter");
+  require(h.controller.inputController().insertText(QStringLiteral("粗斜体")), "IME text should continue on the same line");
+  for (const QChar ch : QStringLiteral("***")) {
+    require(h.controller.inputController().insertText(QString(ch)), "closing asterisks should be handled");
+  }
+  require(h.session.markdownText().toString() == QStringLiteral("***粗斜体***"), "inline input should preserve the source");
+  const auto* paragraph = findFirstParagraph(&h.session.document().root());
+  require(paragraph, "completed input should remain a paragraph");
+  const auto& inlines = paragraph->inlines();
+  require(inlines.size() == 1 && inlines.front().type() == InlineType::Emphasis &&
+              inlines.front().children().size() == 1 && inlines.front().children().front().type() == InlineType::Strong,
+          "completed input should parse as bold italic");
+}
+
+void testThematicBreakInputModes() {
+  SettingsOverride pairing("editor/matchMarkdown", false);
+  SettingsOverride mode("markdown/convertOnInput", 1);
+  SettingsOverride dashes("markdown/smartDashes", true);
+  for (const QString& marker : {QStringLiteral("---"), QStringLiteral("***"), QStringLiteral("_ _ _")}) {
+    Harness h;
+    for (const QChar ch : marker) {
+      require(h.controller.inputController().insertText(QString(ch)), marker + ": marker character should be handled");
+    }
+    require(h.session.markdownText().toString() == marker && !findThematicBreak(&h.session.document().root()),
+            marker + ": the marker should keep its characters and stay editable");
+    require(h.controller.inputController().insertParagraphBreak() && findThematicBreak(&h.session.document().root()),
+            marker + ": Enter should commit the marker as a rule");
+  }
+
+  Harness pasted;
+  QApplication::clipboard()->setText(QStringLiteral("***"));
+  require(pasted.controller.clipboardController().paste() && findThematicBreak(&pasted.session.document().root()),
+          "pasting a complete rule should render it immediately");
+}
+
+void testPendingMarkerBesideExistingRule() {
+  Harness h;
+  h.load(QStringLiteral("---\n\n> --"));
+  auto* paragraph = findLastParagraph(&h.session.document().root());
+  setCursor(h.controller.selection(), paragraph, 2);
+  require(h.controller.inputController().insertText(QStringLiteral("-")), "third dash inside quote should be handled");
+  auto& root = h.session.document().root();
+  require(root.children().front()->type() == BlockType::ThematicBreak &&
+              !findThematicBreak(root.children().back().get()),
+          "only the newly typed marker should stay pending");
+  require(h.controller.inputController().insertParagraphBreak(), "Enter inside quote should be handled");
+  require(findThematicBreak(root.children().back().get()) &&
+              h.controller.selection().cursorPosition().text.sourceOffset > 10,
+          "Enter should commit the nested rule and move the caret below it");
 }
 
 // Guard for the structureEdit=false change in insertBlockAfterCurrentBlock: typing after a non-text
@@ -706,6 +766,9 @@ int main(int argc, char** argv) {
   testSelectRuleThenDeleteRemovesIt();
   testSelectRuleThenEnterRemovesIt();
   testEnterOnEmptyParagraphBelowRuleKeepsCaret();
-  testEnterAfterThirdDashConversionKeepsCaret();
+  testEnterCommitsPendingThematicBreak();
+  testAsterisksContinueInline();
+  testThematicBreakInputModes();
+  testPendingMarkerBesideExistingRule();
   return 0;
 }

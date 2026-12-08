@@ -269,7 +269,8 @@ void EditorController::attach(DocumentSession* session, EditorView* view) {
     connect(
         view_, &EditorView::selectionChanged, &selection_,
         static_cast<void (SelectionController::*)(SelectionRange, HitTestResult)>(&SelectionController::setSelection));
-    connect(view_, &EditorView::textCommitted, &inputController_, &InputController::insertText);
+    connect(view_, &EditorView::textCommitted, &inputController_,
+            [this](QString text) { inputController_.insertText(std::move(text)); });
     connect(view_, &EditorView::htmlEditToggleRequested, this, [this](NodeId blockId) {
       if (!htmlLiteral_.blockById(blockId)) {
         return;

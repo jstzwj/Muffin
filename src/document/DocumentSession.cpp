@@ -54,21 +54,27 @@ struct TopLevelSlice {
                                   // a leading VEP in the replacements is a separator artifact
 };
 
-// A full parse turns every marker that is still being typed (`###`, `*`, "```") into the block it
-// starts. They are paragraphs until completed, so the parse is told to keep them: the ones that
-// existed before the edit, moved to where the edit left them, and for an edit that stayed on one
-// line the edited line itself, which may only now look like a marker.
-QVector<qsizetype> demotedPendingMarkers(const QVector<qsizetype>& markersBefore, const QString& text,
-                                         qsizetype sourceStart, qsizetype removedLength, const QString& insertedText) {
-  QVector<qsizetype> offsets =
-      muffin::shiftPendingMarkerOffsets(markersBefore, sourceStart, removedLength, insertedText.size());
-  if (!insertedText.contains(QLatin1Char('\n'))) {
-    const qsizetype edited = muffin::pendingBlockMarkerOffset(text, sourceStart);
-    if (edited >= 0) {
-      offsets.append(edited);
-    }
+bool staysOnOneLine(QStringView removed, QStringView inserted) {
+  return !removed.contains(u'\n') && !removed.contains(u'\r') &&
+         !inserted.contains(u'\n') && !inserted.contains(u'\r');
+}
+
+QVector<qsizetype> pendingMarkersAfterEdit(const muffin::PieceTable& text, const QVector<qsizetype>& before,
+                                         qsizetype start, qsizetype removed, QStringView inserted,
+                                         muffin::PendingMarkerEdit options) {
+  if (options.restoreOffsets)
+    return *options.restoreOffsets;
+  if (before.isEmpty())
+    return {};
+  auto shifted = muffin::shiftPendingMarkerOffsets(before, start, removed, inserted.size());
+  if (inserted.contains(u'\n') || inserted.contains(u'\r')) {
+    // Enter commits the marker on the line being split. Shifting alone would retain its
+    // offset when the newline is inserted at the end of the marker.
+    const qsizetype lineStart = text.lineStartOffset(text.lineForOffset(start));
+    shifted.erase(std::lower_bound(shifted.begin(), shifted.end(), lineStart),
+                  std::lower_bound(shifted.begin(), shifted.end(), start + inserted.size()));
   }
-  return offsets;
+  return shifted;
 }
 
 void warnLocalEditRejected(const char* reason, qsizetype sourceStart, qsizetype sourceEnd, qsizetype replacementLength,
@@ -191,7 +197,7 @@ bool demotePendingMarkerAtOffset(const QString& markdown, muffin::MarkdownNode& 
     }
   }
   const muffin::BlockType beforeType = node.type();
-  muffin::demotePendingMarkerToParagraph(markdown, node);
+  muffin::demotePendingMarkerToParagraph(markdown, node, true);
   return node.type() != beforeType;
 }
 
@@ -201,12 +207,12 @@ bool demotePendingMarkerAtOffset(const QString& markdown, muffin::MarkdownNode& 
 // recursive so pending markers behave the same inside block quotes and list items as they do at
 // document root.
 void demotePendingMarkersAtOffsets(const QString& markdown, muffin::MarkdownNode& root,
-                                   const QVector<qsizetype>& offsets) {
+                                   const QVector<qsizetype>& offsets, qsizetype sourceBase = 0,
+                                   qsizetype sourceEnd = std::numeric_limits<qsizetype>::max()) {
   for (const qsizetype offset : offsets) {
-    if (offset < 0) {
-      continue;
+    if (offset >= sourceBase && offset <= sourceEnd) {
+      demotePendingMarkerAtOffset(markdown, root, offset - sourceBase);
     }
-    demotePendingMarkerAtOffset(markdown, root, offset);
   }
 }
 
@@ -744,8 +750,11 @@ void muffin::DocumentSession::prepareBatch(std::shared_ptr<BatchTextCommand> com
             if (prepared->local) {
               const QSignalBlocker sessionSignals(this), documentSignals(&document_);
               const auto& delta = prepared->local->delta;
+              const auto* markers = direction < 0 ? &command->beforeMarkers
+                                    : direction > 0 ? &command->afterMarkers : nullptr;
               localCommitted = tryApplyTopLevelLocalEdit(delta.start, delta.start + delta.removedText.size(),
-                                                         delta.insertedText, wasModified, {}, prepared->local);
+                                                         delta.insertedText, wasModified, {}, prepared->local,
+                                                         {.restoreOffsets = markers});
             }
             if (prepared->local && !localCommitted) {
               prepareBatch(command, label, direction, {}, false);
@@ -1130,7 +1139,8 @@ void muffin::DocumentSession::setOpenConfirmationPending(bool pending) {
 
 muffin::TextEditResult muffin::DocumentSession::applyTextEdit(qsizetype sourceStart, qsizetype removedLength,
                                                               QString insertedText,
-                                                              QVector<LocalEditNodeHint> nodeHints) {
+                                                              QVector<LocalEditNodeHint> nodeHints,
+                                                              PendingMarkerEdit markers) {
   // Reject edits before touching history or parseGeneration_. During an async open the current
   // document is still the old buffer; superseding the worker here would discard the opened file.
   if (!isEditingAllowed()) {
@@ -1150,7 +1160,7 @@ muffin::TextEditResult muffin::DocumentSession::applyTextEdit(qsizetype sourceSt
                           insertedText.size(), document_.pieceText().size());
     return TextEditResult::Rejected;
   }
-  if (tryApplyTopLevelLocalEdit(sourceStart, sourceStart + removedLength, insertedText, true, nodeHints)) {
+  if (tryApplyTopLevelLocalEdit(sourceStart, sourceStart + removedLength, insertedText, true, nodeHints, {}, markers)) {
     emit documentLocallyEdited(sourceStart, removedLength, insertedText);
     qCDebug(sessionPerf).nospace() << "localEdit.applied start=" << sourceStart << " removedLen=" << removedLength
                                    << " insertedLen=" << insertedText.size();
@@ -1162,11 +1172,17 @@ muffin::TextEditResult muffin::DocumentSession::applyTextEdit(qsizetype sourceSt
   lastLocalTopLevelRangeChange_ = {};
   // The slice parser could not take the edit on its own: it reaches into a construct whose context
   // lies outside the touched top-level blocks. The whole document is re-parsed instead.
-  const QVector<qsizetype> markersBefore = pendingMarkerOffsets_;
+  auto offsets = pendingMarkersAfterEdit(document_.pieceText(), pendingMarkerOffsets_, sourceStart, removedLength,
+                                         insertedText, markers);
   QString text = document_.markdownText().toString();
+  const bool singleLine = staysOnOneLine(QStringView(text).mid(sourceStart, removedLength), insertedText);
   text.replace(sourceStart, removedLength, insertedText);
-  parseAndStore(std::move(text), true,
-                demotedPendingMarkers(markersBefore, text, sourceStart, removedLength, insertedText));
+  if (!markers.restoreOffsets && singleLine) {
+    const qsizetype edited = pendingBlockMarkerOffset(text, sourceStart, markers.deferThematicBreak);
+    if (edited >= 0)
+      offsets.append(edited);
+  }
+  parseAndStore(std::move(text), true, std::move(offsets));
   emit documentTextChanged(document_.markdownText().toString());
   return TextEditResult::Reparsed;
 }
@@ -1381,13 +1397,14 @@ void muffin::DocumentSession::setParseOptions(ParseOptions options) {
   }
   // Re-parse in place, preserving the current text and modified flag. parseAndStore sets
   // lastParseWasLocalEdit_=false, so the rendered view rebuilds via the `parsed` signal.
-  parseAndStore(document_.markdownText().toString(), document_.isModified());
+  parseAndStore(document_.markdownText().toString(), document_.isModified(), pendingMarkerOffsets_);
 }
 
 bool muffin::DocumentSession::tryApplyTopLevelLocalEdit(qsizetype sourceStart, qsizetype sourceEnd,
                                                         const QString& replacementText, bool modified,
                                                         const QVector<LocalEditNodeHint>& nodeHints,
-                                                        std::shared_ptr<LocalParseInput> prepared) {
+                                                        std::shared_ptr<LocalParseInput> prepared,
+                                                        PendingMarkerEdit markers) {
   PerfTimer perf("session.localParse");
   const PieceTable& oldText = document_.pieceText(); // Phase 2a: read the piece-table, not the QString cache
   const QString removedText = oldText.mid(sourceStart, sourceEnd - sourceStart);
@@ -1468,6 +1485,14 @@ bool muffin::DocumentSession::tryApplyTopLevelLocalEdit(qsizetype sourceStart, q
         demotePendingMarkersInSubtree(sliceMarkdown, *child);
       }
     }
+    auto offsets = pendingMarkersAfterEdit(oldText, pendingMarkerOffsets_, sourceStart, sourceEnd - sourceStart,
+                                           replacementText, markers);
+    if (!markers.restoreOffsets && markers.deferThematicBreak && staysOnOneLine(removedText, replacementText)) {
+      const qsizetype edited = pendingBlockMarkerOffset(sliceMarkdown, sourceStart - slice.sourceStart, true);
+      if (edited >= 0)
+        offsets.append(slice.sourceStart + edited);
+    }
+    demotePendingMarkersAtOffsets(sliceMarkdown, *parsedSlice.root, offsets, slice.sourceStart, nextSliceEnd);
   }
   const QVector<qsizetype> slicePendingMarkerOffsets =
       collectPendingMarkerOffsets(QStringView(sliceMarkdown), *parsedSlice.root);

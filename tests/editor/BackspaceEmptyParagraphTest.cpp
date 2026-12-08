@@ -307,25 +307,20 @@ void testEmptyParagraphAfterThematicBreakIsSafe() {
   require(h.session.markdownText().toString().contains(QStringLiteral("---")), "thematic break must survive backspace");
 }
 
-// Regression: typing "---" (→ thematic break), then clicking the virtual trailing area below it
-// and typing text, must NOT leave a phantom paragraph that renders the thematic break's source
-// "---" as literal text. Root cause: the incremental local-edit slice parse synthesized a
-// context-dependent virtual empty paragraph at the slice boundary, which then rendered the
-// preceding thematic break's line range as "---". The fix strips boundary VEPs from slice results.
+// Typing in the empty paragraph created by committing a rule must not leave a phantom
+// paragraph that renders the preceding rule's source as literal text.
 void testTypingAfterThematicBreakRendersNoStaleMarker() {
   Harness h;
   h.load(QString());
-  // Type "---" character by character; the third dash commits it to a thematic break.
   h.controller.inputController().insertText(QStringLiteral("-"));
   h.controller.inputController().insertText(QStringLiteral("-"));
   h.controller.inputController().insertText(QStringLiteral("-"));
-  require(h.session.document().root().children().size() == 1, "typed '---' should be a single thematic break");
+  require(h.controller.inputController().insertParagraphBreak(), "Enter should commit the typed marker");
   require(h.session.document().root().children().at(0)->type() == BlockType::ThematicBreak,
-          "typed '---' should parse as a thematic break");
+          "the committed marker should parse as a thematic break");
 
-  // Click the virtual trailing paragraph below the break and type "123".
-  h.placeInTrailing();
-  h.controller.inputController().insertText(QStringLiteral("123"));
+  require(h.controller.inputController().insertText(QStringLiteral("123")),
+          "typing should use the new paragraph below the rule");
 
   // Source must be exactly the break followed by the typed paragraph.
   require(h.session.markdownText().toString() == QStringLiteral("---\n\n123"), "markdown should be '---\\n\\n123'");

@@ -221,7 +221,7 @@ bool InputController::eventFilter(QObject* watched, QEvent* event) {
   return QObject::eventFilter(watched, event);
 }
 
-bool InputController::insertText(QString text) {
+bool InputController::insertText(QString text, bool deferThematicBreak) {
   // Empty key/IME input is not an edit. In particular, modifier-only keypresses
   // must never reach selection replacement or activate a literal editor.
   if (text.isEmpty()) {
@@ -232,7 +232,7 @@ bool InputController::insertText(QString text) {
     return false;
   }
   if (ctx_.hasSession() && ctx_.session->markdownText().isEmpty()) {
-    return insertIntoEmptyDocument(std::move(text));
+    return insertIntoEmptyDocument(std::move(text), deferThematicBreak);
   }
   reconcileLiteralEditorForCursor();
   if (hasActiveLiteralEditor()) {
@@ -269,7 +269,8 @@ bool InputController::insertText(QString text) {
   }
   if (ctx_.selection && ctx_.selection->hasCursor() && !ctx_.selection->selection().isCollapsed()) {
     const bool replaced =
-        replaceSelection(std::move(text), EditTransaction::Kind::InsertText, QStringLiteral("Replace Selection"));
+        replaceSelection(std::move(text), EditTransaction::Kind::InsertText, QStringLiteral("Replace Selection"),
+                         deferThematicBreak);
     if (replaced) {
       maybeUpdateEmojiPopup();
     }
@@ -283,7 +284,8 @@ bool InputController::insertText(QString text) {
     hideEmojiPopup();
     return true;
   }
-  const bool inserted = editParagraph(TextBlockCommandBuilder::Operation::InsertText, std::move(text));
+  const bool inserted =
+      editParagraph(TextBlockCommandBuilder::Operation::InsertText, std::move(text), deferThematicBreak);
   if (inserted) {
     maybeUpdateEmojiPopup();
   }
@@ -468,7 +470,7 @@ bool InputController::hasEditableSelection() const {
   return selectionSourceRange(start, end) || blockSelectionSourceRange(start, end);
 }
 
-bool InputController::replaceSelection(QString text, EditTransaction::Kind kind, QString label) {
+bool InputController::replaceSelection(QString text, EditTransaction::Kind kind, QString label, bool deferThematicBreak) {
   if (text.isEmpty() && kind == EditTransaction::Kind::DeleteText && tryRemoveExactWholeBlockSelection(kind, label)) {
     return true;
   }
@@ -488,7 +490,7 @@ bool InputController::replaceSelection(QString text, EditTransaction::Kind kind,
                                             context.node->type()});
     }
     applyLocalEdit(kind, label, sourceStart, end - start, std::move(text), CursorPosition(),
-                   sourceStart + insertedLength, std::move(nodeHints));
+                   sourceStart + insertedLength, std::move(nodeHints), false, false, deferThematicBreak);
     return true;
   }
 
@@ -508,7 +510,7 @@ bool InputController::replaceSelection(QString text, EditTransaction::Kind kind,
     nodeHints.push_back(LocalEditNodeHint{range.focus.blockId, sourceEnd, BlockType::Unknown});
   }
   applyLocalEdit(kind, label, sourceStart, sourceEnd - sourceStart, std::move(text), CursorPosition(),
-                 sourceStart + insertedLength, std::move(nodeHints));
+                 sourceStart + insertedLength, std::move(nodeHints), false, false, deferThematicBreak);
   return true;
 }
 
@@ -934,13 +936,13 @@ bool InputController::handleKeyPress(QKeyEvent* event) {
   }
 }
 
-bool InputController::insertIntoEmptyDocument(QString text) {
+bool InputController::insertIntoEmptyDocument(QString text, bool deferThematicBreak) {
   if (!ctx_.hasSession() || !ctx_.session->markdownText().isEmpty() || text.isEmpty()) {
     return false;
   }
   const qsizetype insertedLength = text.size();
   applyLocalEdit(EditTransaction::Kind::InsertText, QStringLiteral("Insert Text"), 0, 0, std::move(text),
-                 CursorPosition(), insertedLength, {}, false, true);
+                 CursorPosition(), insertedLength, {}, false, true, deferThematicBreak);
   return true;
 }
 

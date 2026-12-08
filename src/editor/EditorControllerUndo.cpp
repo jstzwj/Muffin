@@ -429,7 +429,8 @@ bool EditorController::applySnapshot(const DocumentSnapshot& snapshot) {
   const qsizetype curSuffix = current.size() - commonSuffix;
   const qsizetype tgtSuffix = target.size() - commonSuffix;
   const QString inserted = target.mid(prefix, tgtSuffix - prefix);
-  const TextEditResult applied = session_->applyTextEdit(prefix, curSuffix - prefix, inserted);
+  const TextEditResult applied =
+      session_->applyTextEdit(prefix, curSuffix - prefix, inserted, {}, {.restoreOffsets = &snapshot.demoteAtOffsets});
   // Record the diff region + outcome so the perf trace shows exactly why a snapshot undo either
   // localized (fast) or fell back to a full reparse (the ~20s regression). curSize/tgtSize make a
   // pathological "whole document changed" diff obvious at a glance.
@@ -644,8 +645,10 @@ bool EditorController::applyTransaction(const EditTransaction& transaction, bool
   for (NodeId nodeId : command.affectedNodes) {
     nodeHints.push_back(LocalEditNodeHint{nodeId, replaceStart, BlockType::Unknown});
   }
-  const TextEditResult applied =
-      session_->applyTextEdit(replaceStart, replaceEnd - replaceStart, replacement, std::move(nodeHints));
+  const auto& markers = undo ? command.beforeMarkers : command.afterMarkers;
+  const TextEditResult applied = session_->applyTextEdit(
+      replaceStart, replaceEnd - replaceStart, replacement, std::move(nodeHints),
+      {.restoreOffsets = markers ? &*markers : nullptr});
   qCDebug(undoPerf).nospace() << "undo.textDelta replaceStart=" << replaceStart
                               << " replaceLen=" << (replaceEnd - replaceStart)
                               << " replacementLen=" << replacement.size()

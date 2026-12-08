@@ -11,6 +11,7 @@
 #include <QVector>
 
 #include <memory>
+#include <optional>
 #include <variant>
 
 namespace muffin {
@@ -38,6 +39,8 @@ struct TextDeltaCommand {
   CursorPosition beforeCursor;
   CursorPosition afterCursor;
   QVector<NodeId> affectedNodes;
+  std::optional<QVector<qsizetype>> beforeMarkers;
+  std::optional<QVector<qsizetype>> afterMarkers;
 
   bool isValid() const;
 };

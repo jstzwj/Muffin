@@ -85,7 +85,8 @@ EditOutcome applyEdit(EditorContext& ctx, TextEdit edit, const EditOptions& opti
   const QVector<qsizetype> markersBefore = session->pendingMarkerOffsets();
 
   const TextEditResult result =
-      session->applyTextEdit(edit.sourceStart, edit.removedLength, insertedText, std::move(edit.nodeHints));
+      session->applyTextEdit(edit.sourceStart, edit.removedLength, insertedText, std::move(edit.nodeHints),
+                             {.deferThematicBreak = edit.deferThematicBreak});
   if (result == TextEditResult::Rejected) {
     return outcome;
   }
@@ -124,7 +125,8 @@ EditOutcome applyEdit(EditorContext& ctx, TextEdit edit, const EditOptions& opti
       transaction = EditTransaction(
           options.kind, options.label,
           TextDeltaCommand{TextDelta{edit.sourceStart, outcome.removedText, insertedText}, beforeCursor, outcome.cursor,
-                           QVector<NodeId>{layoutBlockOf(session->document(), outcome.cursor.blockId)}});
+                           QVector<NodeId>{layoutBlockOf(session->document(), outcome.cursor.blockId)},
+                           markersBefore, session->pendingMarkerOffsets()});
     } else {
       // The text before the edit is the text after it with the replacement undone: only the edit
       // itself changes the text, whichever way the session applied it.

@@ -9,6 +9,8 @@
 #include <QSettings>
 #include <QString>
 
+#include <algorithm>
+
 namespace muffin {
 namespace {
 
@@ -50,6 +52,13 @@ bool InputController::trySmartDashes(QChar ch) {
   const PieceTable& md = ctx_.session ? ctx_.session->markdownText() : PieceTable::empty();
   const qsizetype off = context.cursorSourceOffset;
   if (off < 1 || off > md.size()) {
+    return false;
+  }
+  // Keep a dash-only paragraph editable as a possible thematic break. In prose,
+  // the same keystrokes still produce smart dashes.
+  if ((context.blockType == BlockType::Paragraph || context.blockType == BlockType::ListItem) &&
+      std::all_of(context.contentText.begin(), context.contentText.end(),
+                  [](QChar c) { return c == u'-' || c == u' ' || c == u'\t'; })) {
     return false;
   }
   // "---" → em-dash: two dashes already precede the caret; the typed dash is consumed into "—".
