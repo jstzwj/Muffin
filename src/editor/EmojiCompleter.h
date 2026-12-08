@@ -4,7 +4,8 @@
 #include "Export.h"
 
 #include <QObject>
-#include <QPoint>
+#include <QPointer>
+#include <QRect>
 #include <QString>
 #include <QVector>
 
@@ -26,10 +27,11 @@ class MUFFIN_UI_EXPORT EmojiCompleter : public QObject {
 
 public:
   EmojiCompleter(QWidget* viewport, const EmojiProvider* provider, QObject* parent = nullptr);
+  ~EmojiCompleter() override;
 
-  // Refresh the candidate list for `prefix` and show the popup at `caretViewportPos` (viewport
-  // coordinates, typically the caret's bottom-left). Hides itself when there is nothing to show.
-  void present(const QString& prefix, const QPoint& caretViewportPos);
+  // The caret rectangle and popup both use viewport coordinates.
+  void present(const QString& prefix, const QRect& caret);
+  void reposition(const QRect& caret);
   bool isVisible() const;
   void hide();
   void moveSelection(int delta);
@@ -40,13 +42,13 @@ signals:
 
 private:
   void ensurePopup();
+  bool placeAtCaret(const QRect& caret);
 
-  QWidget* viewport_;
+  QPointer<QWidget> viewport_;
   const EmojiProvider* provider_;
-  QListView* popup_ = nullptr;
+  QPointer<QListView> popup_;
   QStringListModel* model_ = nullptr;
   QVector<EmojiEntry> entries_; // parallel to model rows
-  bool active_ = false;         // whether a candidate list is currently presented (owned, not Qt-visibility)
 };
 
 } // namespace muffin

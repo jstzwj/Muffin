@@ -3,12 +3,13 @@
 #include "blocks/table/TableController.h"
 #include "document/DocumentSession.h"
 #include "edit/EditTransaction.h"
+#include "editor/BrushQueue.h"
 #include "editor/EditorView.h"
 #include "editor/EmojiCompleter.h"
 #include "editor/EmojiProvider.h"
 #include "editor/SelectionController.h"
 
-#include <QPoint>
+#include <QGuiApplication>
 #include <QRectF>
 #include <QSettings>
 #include <QString>
@@ -16,11 +17,12 @@
 namespace muffin {
 
 void InputController::setEmojiProvider(const EmojiProvider* provider) {
-  emojiProvider_ = provider;
-  emojiColonStart_ = -1;
-  if (emojiCompleter_) {
-    emojiCompleter_->hide();
+  hideEmojiPopup();
+  if (emojiProvider_ != provider) {
+    delete emojiCompleter_;
+    emojiCompleter_ = nullptr;
   }
+  emojiProvider_ = provider;
 }
 
 EmojiCompleter* InputController::ensureEmojiCompleter() {
@@ -29,7 +31,32 @@ EmojiCompleter* InputController::ensureEmojiCompleter() {
   }
   emojiCompleter_ = new EmojiCompleter(ctx_.view->viewport(), emojiProvider_, this);
   connect(emojiCompleter_, &EmojiCompleter::accepted, this, [this](const QString& glyph) { insertEmoji(glyph); });
+  connect(qGuiApp, &QGuiApplication::applicationStateChanged, emojiCompleter_, [this](Qt::ApplicationState state) {
+    if (state != Qt::ApplicationActive)
+      hideEmojiPopup();
+  });
   return emojiCompleter_;
+}
+
+QRect InputController::emojiCaretInViewport() const {
+  const auto* view = ctx_.view;
+  if (!view || !ctx_.selection || !view->hasFocus() || !view->isActiveWindow() || !view->isVisible() ||
+      view->isLayoutPending() || view->editingLocked())
+    return {};
+  const auto cursor = ctx_.selection->cursorPosition();
+  const auto& hit = view->cursorHit();
+  if (hit.blockId != cursor.blockId || hit.sourceOffset != cursor.text.sourceOffset || hit.cursorRect.isEmpty())
+    return {};
+
+  // The selection records the source position. The view resolves the painted rectangle,
+  // including layout changes and scrolling that happen after the selection was set.
+  const QRectF caret = view->effectiveCursorRect();
+  return QRectF(view->mapDocumentToViewport(caret.topLeft()), caret.size()).toAlignedRect();
+}
+
+void InputController::repositionEmojiPopup() {
+  if (emojiCompleter_ && emojiCompleter_->isVisible())
+    emojiCompleter_->reposition(emojiCaretInViewport());
 }
 
 void InputController::hideEmojiPopup() {
@@ -42,7 +69,7 @@ void InputController::hideEmojiPopup() {
 // Re-scan the line up to the caret for a ":shortcode" trigger and show/hide the popup accordingly.
 // State is derived from the document source on every keystroke (no fragile accumulated buffer).
 void InputController::maybeUpdateEmojiPopup() {
-  if (!emojiProvider_ || !ctx_.hasSession() || !ctx_.selection) {
+  if (!emojiProvider_ || !ctx_.hasSession() || !ctx_.selection || !ctx_.view) {
     return;
   }
   if (!QSettings().value(QStringLiteral("editor/emojiAutocomplete"), true).toBool() || hasActiveLiteralEditor() ||
@@ -89,15 +116,19 @@ void InputController::maybeUpdateEmojiPopup() {
     }
   }
 
-  emojiColonStart_ = colon;
-  EmojiCompleter* completer = ensureEmojiCompleter();
-  if (!completer || !ctx_.view) {
+  QRect anchor = emojiCaretInViewport();
+  // An edit that changed the block structure may still have a queued layout refresh.
+  if (anchor.isEmpty() && ctx_.brushQueue && ctx_.view->hasFocus() && !ctx_.view->isLayoutPending()) {
+    ctx_.brushQueue->flush();
+    anchor = emojiCaretInViewport();
+  }
+  if (anchor.isEmpty()) {
+    hideEmojiPopup();
     return;
   }
-  const QRectF caretDocRect = ctx_.selection->currentHit().cursorRect;
-  const QPointF caretViewport = ctx_.view->mapDocumentToViewport(
-      caretDocRect.isEmpty() ? QPointF(0, 0) : QPointF(caretDocRect.left(), caretDocRect.bottom()));
-  completer->present(code, QPoint(qRound(caretViewport.x()), qRound(caretViewport.y())));
+  EmojiCompleter* completer = ensureEmojiCompleter();
+  completer->present(code, anchor);
+  emojiColonStart_ = completer->isVisible() ? colon : -1;
 }
 
 void InputController::insertEmoji(const QString& glyph) {

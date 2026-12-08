@@ -3,7 +3,6 @@
 #include <QFile>
 #include <QGraphicsDropShadowEffect>
 #include <QListView>
-#include <QScreen>
 #include <QStringListModel>
 #include <QTextStream>
 
@@ -61,13 +60,16 @@ EmojiCompleter::EmojiCompleter(QWidget* viewport, const EmojiProvider* provider,
     : QObject(parent), viewport_(viewport), provider_(provider) {
 }
 
+EmojiCompleter::~EmojiCompleter() {
+  delete popup_.data();
+}
+
 void EmojiCompleter::ensurePopup() {
   if (popup_) {
     return;
   }
   popup_ = new QListView(viewport_);
   popup_->setObjectName(QStringLiteral("emojiPopup"));
-  popup_->setWindowFlags(Qt::ToolTip | Qt::FramelessWindowHint);
   popup_->setUniformItemSizes(true);
   popup_->setEditTriggers(QAbstractItemView::NoEditTriggers);
   popup_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -101,16 +103,12 @@ void EmojiCompleter::ensurePopup() {
   popup_->hide();
 }
 
-void EmojiCompleter::present(const QString& prefix, const QPoint& caretViewportPos) {
-  if (!provider_) {
+void EmojiCompleter::present(const QString& prefix, const QRect& caret) {
+  if (!provider_ || !viewport_) {
     hide();
     return;
   }
   ensurePopup();
-  if (!popup_ || !viewport_) {
-    hide();
-    return;
-  }
 
   entries_ = provider_->matches(prefix, 50);
   if (entries_.isEmpty()) {
@@ -126,35 +124,48 @@ void EmojiCompleter::present(const QString& prefix, const QPoint& caretViewportP
   model_->setStringList(labels);
   popup_->setCurrentIndex(model_->index(0));
 
-  const int rowHeight = 26 + 6; // min-height 26 + padding 3*2
-  const int width = 240;
-  const int visibleRows = qMin(entries_.size(), 8);
-  popup_->setFixedSize(width, qMax(1, visibleRows) * rowHeight + 8);
-
-  // The popup is a top-level window (Qt::ToolTip), so move() takes global screen coordinates —
-  // map the caret's viewport position out of the viewport before positioning.
-  const QPoint caretGlobal = viewport_->mapToGlobal(caretViewportPos);
-  int x = caretGlobal.x();
-  int y = caretGlobal.y() + 4;
-  const QRect available = viewport_->screen()->availableGeometry();
-  if (x + width > available.right()) {
-    x = qMax(0, available.right() - width);
+  if (!placeAtCaret(caret)) {
+    hide();
+    return;
   }
-  if (y + popup_->height() > available.bottom()) {
-    y = qMax(available.top(), caretGlobal.y() - popup_->height() - 4); // flip above the caret
-  }
-  popup_->move(qMax(0, x), qMax(0, y));
   popup_->show();
   popup_->raise();
-  active_ = true;
+}
+
+bool EmojiCompleter::placeAtCaret(const QRect& caret) {
+  const QRect bounds = viewport_->rect();
+  if (!bounds.intersects(caret))
+    return false;
+
+  constexpr int gap = 4;
+  constexpr int rowHeight = 26 + 6;
+  constexpr int padding = 8;
+  const int desiredHeight = qMin(entries_.size(), 8) * rowHeight + padding;
+  const int belowY = caret.bottom() + 1 + gap;
+  const int below = bounds.height() - belowY;
+  const int above = caret.top() - gap;
+  const bool placeBelow = below >= desiredHeight || below >= above;
+  const int height = qMin(desiredHeight, placeBelow ? below : above);
+  if (height < rowHeight + padding)
+    return false;
+
+  const int width = qMin(240, bounds.width());
+  const int x = qBound(0, caret.left(), bounds.width() - width);
+  const int y = placeBelow ? belowY : above - height;
+  popup_->setGeometry(x, y, width, height);
+  return true;
+}
+
+void EmojiCompleter::reposition(const QRect& caret) {
+  if (isVisible() && !placeAtCaret(caret))
+    hide();
 }
 
 bool EmojiCompleter::isVisible() const {
-  return active_;
+  return popup_ && popup_->isVisible();
 }
 
 void EmojiCompleter::hide() {
-  active_ = false;
   if (popup_) {
     popup_->hide();
   }

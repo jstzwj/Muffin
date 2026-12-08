@@ -1,7 +1,6 @@
 #include "document/DocumentSession.h"
 #include "document/MarkdownNode.h"
-#include "edit/UndoStack.h"
-#include "editor/BrushQueue.h"
+#include "editor/EditorController.h"
 #include "editor/EditorView.h"
 #include "editor/EmojiCompleter.h"
 #include "editor/EmojiProvider.h"
@@ -13,6 +12,8 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QKeyEvent>
+#include <QListView>
+#include <QScrollBar>
 #include <QSettings>
 
 using namespace muffin;
@@ -44,26 +45,40 @@ public:
 
 struct Harness {
   DocumentSession session;
-  SelectionController selection;
-  UndoStack undoStack;
-  BrushQueue brushQueue;
-  InputController input;
   EditorView view;
   FakeEmojiProvider provider;
+  EditorController controller;
+  InputController& input = controller.inputController();
+
   Harness() {
-    wireInput(input, session, selection, undoStack, brushQueue, &view);
+    controller.attach(&session, &view);
     input.setEmojiProvider(&provider);
     view.resize(640, 360);
+    view.show();
+    QApplication::setActiveWindow(&view);
+    view.setFocus();
+    QApplication::processEvents();
+    require(view.hasFocus(), "emoji completion requires a focused editor");
+  }
+
+  QListView* popup() const {
+    return view.viewport()->findChild<QListView*>(QStringLiteral("emojiPopup"));
+  }
+
+  QRect caretInViewport() const {
+    const QRectF caret = view.effectiveCursorRect();
+    return QRectF(view.mapDocumentToViewport(caret.topLeft()), caret.size()).toAlignedRect();
   }
 };
 
 // Type `:smi`, assert the popup opens, then accept via Tab and assert the shortcode is replaced.
-void typeShortcode(Harness& h, const QString& doc) {
+void typeShortcode(Harness& h, const QString& doc, qsizetype offset = -1) {
   h.session.setMarkdownText(doc, false);
-  const qsizetype end = h.session.markdownText().toString().size();
-  setSourceCursor(h.selection, blockAt(h.session, 0), end, end);
+  h.view.setDocument(h.session.document());
+  h.controller.setCursorForSourceOffset(offset < 0 ? doc.size() : offset);
   for (QChar c : QStringLiteral(":smi")) {
-    h.input.insertText(QString(c));
+    QKeyEvent event(QEvent::KeyPress, c.unicode(), Qt::NoModifier, QString(c));
+    QApplication::sendEvent(&h.view, &event);
   }
 }
 
@@ -114,6 +129,57 @@ void testEmojiSettingDisabled() {
           "popup must not open when the emojiAutocomplete preference is off");
 }
 
+void testEmojiFollowsPaintedCaret() {
+  SettingsOverride enabled("editor/emojiAutocomplete", true);
+  Harness h;
+  const QString prefix = QStringLiteral("First paragraph\n\nText at the insertion point");
+  typeShortcode(h, prefix + QStringLiteral("\n\nMore content").repeated(30), prefix.size());
+  auto* popup = h.popup();
+  require(popup && popup->isVisible() && !popup->isWindow(), "completion belongs to the editor viewport");
+  const QRect caret = h.caretInViewport();
+  require(caret.top() > 5 && caret.left() > 5 && popup->y() == caret.bottom() + 5 &&
+              popup->x() == qMin(caret.left(), h.view.viewport()->width() - popup->width()),
+          "completion should open directly below the caret produced by typing");
+
+  auto* scroll = h.view.verticalScrollBar();
+  scroll->setValue(scroll->value() + 12);
+  require(popup->isVisible() && popup->y() == h.caretInViewport().bottom() + 5 && popup->y() < caret.bottom() + 5,
+          "a visible completion should follow the caret during scrolling");
+  scroll->setValue(scroll->maximum());
+  require(!popup->isVisible() && !h.input.emojiCompleter()->isVisible(),
+          "scrolling the caret off screen should dismiss completion");
+}
+
+void testEmojiDismissesWhenEditorLosesFocus() {
+  SettingsOverride enabled("editor/emojiAutocomplete", true);
+  Harness h;
+  typeShortcode(h, QStringLiteral("Text "));
+  require(h.popup() && h.popup()->isVisible(), "completion is visible before deactivation");
+  QWidget other;
+  other.show();
+  QApplication::setActiveWindow(&other);
+  QApplication::processEvents();
+  require(!h.view.hasFocus() && !h.popup()->isVisible(), "completion dismisses when another window is active");
+
+  QApplication::setActiveWindow(&h.view);
+  h.view.setFocus();
+  QApplication::processEvents();
+  require(!h.popup()->isVisible(), "focusing the editor again must not reopen a stale completion");
+  sendKey(&h.view, Qt::Key_Return);
+  require(h.session.markdownText().toString() == QStringLiteral("Text :smi\n\n"),
+          "Enter after refocusing should insert a paragraph break");
+}
+
+void testEmojiDismissesWhenApplicationDeactivates() {
+  SettingsOverride enabled("editor/emojiAutocomplete", true);
+  Harness h;
+  typeShortcode(h, QStringLiteral("Text "));
+  require(h.popup() && h.popup()->isVisible(), "completion is visible before the application switches away");
+  emit qGuiApp->applicationStateChanged(Qt::ApplicationInactive);
+  require(!h.popup()->isVisible() && h.session.markdownText().toString() == QStringLiteral("Text :smi"),
+          "application deactivation hides completion and preserves the typed shortcode");
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -130,6 +196,9 @@ int main(int argc, char** argv) {
   RUN_TEST(testEmojiEscapeCancels);
   RUN_TEST(testEmojiHidesOnNonShortcodeChar);
   RUN_TEST(testEmojiSettingDisabled);
+  RUN_TEST(testEmojiFollowsPaintedCaret);
+  RUN_TEST(testEmojiDismissesWhenEditorLosesFocus);
+  RUN_TEST(testEmojiDismissesWhenApplicationDeactivates);
 #undef RUN_TEST
   QApplication::clipboard()->clear();
   return 0;

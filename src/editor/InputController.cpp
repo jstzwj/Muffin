@@ -39,6 +39,7 @@
 
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace muffin {
 namespace {
@@ -145,15 +146,30 @@ InputController::InputController(QObject* parent) : QObject(parent) {
 
 void InputController::setContext(const EditorContext& ctx) {
   EditorView* const oldView = ctx_.view;
+  SelectionController* const oldSelection = ctx_.selection;
+  hideEmojiPopup();
   ctx_ = ctx;
+  if (oldSelection != ctx_.selection) {
+    if (oldSelection)
+      oldSelection->disconnect(this);
+    if (ctx_.selection)
+      connect(ctx_.selection, &SelectionController::selectionChanged, this, &InputController::hideEmojiPopup);
+  }
   if (oldView != ctx_.view) {
+    delete std::exchange(emojiCompleter_, nullptr);
     if (oldView) {
+      oldView->disconnect(this);
       oldView->removeEventFilter(this);
       oldView->viewport()->removeEventFilter(this);
     }
     if (ctx_.view) {
       ctx_.view->installEventFilter(this);
       ctx_.view->viewport()->installEventFilter(this);
+      connect(ctx_.view, &EditorView::viewportPositionChanged, this, &InputController::repositionEmojiPopup);
+      connect(ctx_.view, &EditorView::layoutBusyChanged, this, [this](bool busy) {
+        if (busy)
+          hideEmojiPopup();
+      });
     }
   }
 }
@@ -168,6 +184,10 @@ void InputController::setCodeFenceController(CodeFenceController* codeFenceContr
 
 bool InputController::eventFilter(QObject* watched, QEvent* event) {
   if (watched == ctx_.view || (ctx_.view && watched == ctx_.view->viewport())) {
+    if (event->type() == QEvent::FocusOut || event->type() == QEvent::Hide ||
+        event->type() == QEvent::WindowDeactivate || event->type() == QEvent::Resize) {
+      hideEmojiPopup();
+    }
     if (ctx_.view && ctx_.view->blockInteractionActive() &&
         (event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride)) {
       const auto* key = static_cast<QKeyEvent*>(event);

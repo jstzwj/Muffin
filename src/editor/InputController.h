@@ -8,6 +8,7 @@
 #include "Export.h"
 
 #include <QObject>
+#include <QRect>
 #include <QVector>
 
 #include <optional>
@@ -108,6 +109,8 @@ private:
   QString maybeConvertSmartPunctuation(QString text);
   EmojiCompleter* ensureEmojiCompleter();
   void maybeUpdateEmojiPopup();
+  QRect emojiCaretInViewport() const;
+  void repositionEmojiPopup();
   void insertEmoji(const QString& glyph);
   void hideEmojiPopup();
   bool deleteBackwardInActiveLiteral();
