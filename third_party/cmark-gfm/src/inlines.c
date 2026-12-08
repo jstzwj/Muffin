@@ -811,8 +811,13 @@ static delimiter *S_insert_emph(subject *subj, delimiter *opener,
 
   emph->start_line = opener_inl->start_line;
   emph->end_line = closer_inl->end_line;
-  emph->start_column = opener_inl->start_column;
-  emph->end_column = closer_inl->end_column;
+  // Matching consumes the right edge of the opener and the left edge of
+  // the closer. Keep the remaining delimiter ranges in sync with their
+  // literal lengths so an outer match can consume them in turn.
+  emph->start_column = opener_inl->end_column - use_delims + 1;
+  emph->end_column = closer_inl->start_column + use_delims - 1;
+  opener_inl->end_column -= use_delims;
+  closer_inl->start_column += use_delims;
 
   // if opener has 0 characters, remove it and its associated inline
   if (opener_num_chars == 0) {

@@ -504,6 +504,40 @@ void testInlineHtmlImageProjectionContract() {
           QStringLiteral("inline html image visible text mismatch: %1").arg(projection.visibleText()));
 }
 
+void testParsedNestedEmphasisProjection() {
+  DocumentSession session;
+  for (const QString& marker : {QStringLiteral("***"), QStringLiteral("___")}) {
+    const QString content = QStringLiteral("粗斜体");
+    const QString source = marker + content + marker;
+    session.setMarkdownText(source, false);
+    const auto& inlines = blockAt(session, 0)->inlines();
+
+    InlineProjectionState after;
+    after.cursorSourceOffset = source.size();
+    InlineProjection collapsed(inlines, source, after);
+    require(collapsed.displayText() == content && collapsed.visibleText() == content,
+            QStringLiteral("collapsed nested emphasis displayed [%1]").arg(collapsed.displayText()));
+    require(collapsed.spans().size() == 1 && collapsed.spans().front().bold && collapsed.spans().front().italic,
+            "the rendered characters should have both styles");
+
+    requireProjectionRoundTrip(inlines, source, marker.size() + 1, content, source,
+                               "active nested emphasis should reveal each marker exactly once");
+  }
+
+  const QVector<QPair<QString, QString>> cases = {
+      {QStringLiteral("***粗斜体**"), QStringLiteral("*粗斜体")},
+      {QStringLiteral("**粗斜体***"), QStringLiteral("粗斜体*")},
+      {QStringLiteral("**粗***斜*"), QStringLiteral("粗斜")},
+      {QStringLiteral("🧁 ***粗斜体*** \\*"), QStringLiteral("🧁 粗斜体 *")},
+  };
+  for (const auto& [source, expected] : cases) {
+    session.setMarkdownText(source, false);
+    InlineProjection projection(blockAt(session, 0)->inlines(), source, {});
+    require(projection.displayText() == expected,
+            QStringLiteral("source [%1] displayed [%2], expected [%3]").arg(source, projection.displayText(), expected));
+  }
+}
+
 void testInlineProjectionMappingMatrix() {
   requireProjectionRoundTrip({InlineNode::emphasis(QStringLiteral("*"), {InlineNode::text(QStringLiteral("x"))})},
                              QStringLiteral("*x*"), 1, QStringLiteral("x"), QStringLiteral("*x*"),
@@ -641,6 +675,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testInlineProjectionForwardBiasAtInlineEnd);
   RUN_TEST(testInlineProjectionSpanContracts);
   RUN_TEST(testInlineHtmlImageProjectionContract);
+  RUN_TEST(testParsedNestedEmphasisProjection);
   RUN_TEST(testInlineProjectionMappingMatrix);
   RUN_TEST(testInlineCodeCaretLeftAndBackspaceAfterCjk);
 #undef RUN_TEST

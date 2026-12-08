@@ -37,3 +37,8 @@ oracle also includes footnote reference indices, definition counts and links
 from references to their definitions. See
 `docs/benchmarks/cmark-footnote-fast-path-2026-10-17.md` for measurements and
 the separately retained upstream entity-marker instability.
+
+Emphasis source positions track the exact characters consumed from each
+delimiter run. For `***text***`, the inner strong node owns two delimiters on
+each side and the outer emphasis owns the remaining pair. Unmatched delimiters
+keep their own text ranges so the editor can display and edit them.
