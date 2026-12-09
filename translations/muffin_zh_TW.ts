@@ -4897,7 +4897,7 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
     </message>
     <message>
         <location filename="../src/app/PrefsExportPage.cpp" line="323"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="342"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="344"/>
         <source>Font Size (px)</source>
         <translation>字型大小（px）</translation>
     </message>
@@ -4908,196 +4908,201 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
     </message>
     <message>
         <location filename="../src/app/PrefsExportPage.cpp" line="325"/>
+        <source>Start each level-two heading on a new page</source>
+        <translation>每個二級標題另起一頁</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsExportPage.cpp" line="327"/>
         <source>Header</source>
         <translation>頁首</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="326"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="328"/>
         <source>Footer</source>
         <translation>頁尾</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="328"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="330"/>
         <source>Show page numbers</source>
         <translation>顯示頁碼</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="329"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="331"/>
         <source>Header and footer variables: ${title}, ${author}, ${fileName}, ${date}, ${pageNo}, ${pageCount}. Space is reserved automatically so they do not overlap the document.</source>
         <translation>頁首和頁尾可用變數：${title}、${author}、${fileName}、${date}、${pageNo}、${pageCount}。系統會自動保留空間，避免與文件內容重疊。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="332"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="360"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="334"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="362"/>
         <source>Include a table of contents</source>
         <translation>包含目錄</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="335"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="337"/>
         <source>Add to &lt;head&gt;</source>
         <translation>加入 &lt;head&gt;</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="336"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="338"/>
         <source>Add before document content</source>
         <translation>加入文件內容之前</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="338"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="340"/>
         <source>Muffin adds no theme stylesheet to this format.</source>
         <translation>Muffin 不會為此格式加入佈景主題樣式表。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="340"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="342"/>
         <source>Width (px)</source>
         <translation>寬度（px）</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="341"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="343"/>
         <source>Output Scale</source>
         <translation>輸出縮放比例</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="344"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="346"/>
         <source>Exports one PNG. Maximum: 64 million pixels and 32,767 pixels in height. Use PDF for longer documents.</source>
         <translation>匯出為一張 PNG。總像素數上限為 6400 萬，高度上限為 32,767 像素。較長的文件請使用 PDF。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="346"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="348"/>
         <source>Requires Pandoc. Configure its path under General.</source>
         <translation>需要 Pandoc。請在「一般」中設定其路徑。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="348"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="350"/>
         <source>Reference Document</source>
         <translation>參考樣式文件</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="351"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="353"/>
         <source>Custom CSS</source>
         <translation>自訂 CSS</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="354"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="356"/>
         <source>Title</source>
         <translation>標題</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="327"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="356"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="329"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="358"/>
         <source>Author</source>
         <translation>作者</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="361"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="363"/>
         <source>TOC Depth</source>
         <translation>目錄層級</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="366"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="368"/>
         <source>Number sections</source>
         <translation>為章節編號</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Line Wrapping</source>
         <translation>換行方式</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Do not wrap</source>
         <translation>不換行</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Automatic</source>
         <translation>自動</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Preserve source wrapping</source>
         <translation>保留原始文件換行</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="373"/>
         <source>Additional Pandoc Arguments</source>
         <translation>Pandoc 附加參數</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="372"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="374"/>
         <source>Quote paths containing spaces. Muffin manages the input format, output format and output path.</source>
         <translation>包含空格的路徑需加上引號。輸入格式、輸出格式和輸出路徑由 Muffin 管理。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="375"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="377"/>
         <source>After Export</source>
         <translation>匯出後</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="377"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="379"/>
         <source>Open the exported file directory</source>
         <translation>開啟匯出檔案所在的目錄</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="379"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="381"/>
         <source>Open the exported file</source>
         <translation>開啟匯出的檔案</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="416"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="418"/>
         <source>New Export Preset</source>
         <translation>新增匯出預設組</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="421"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="423"/>
         <source>%1 (copy)</source>
         <translation>%1 (複本)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="422"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="465"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="424"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="467"/>
         <source>Name</source>
         <translation>名稱</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="427"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="429"/>
         <source>Custom Command</source>
         <translation>自訂命令</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="430"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="432"/>
         <source>Format</source>
         <translation>格式</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="441"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="473"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="443"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="475"/>
         <source>Enter a non-empty, unique preset name.</source>
         <translation>請輸入非空白且不重複的預設組名稱。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="465"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="473"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="467"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="475"/>
         <source>Rename Export Preset</source>
         <translation>重新命名匯出預設組</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="507"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="509"/>
         <source>Using: %1</source>
         <translation>使用中：%1</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="508"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="510"/>
         <source>Not a valid executable; will auto-detect.</source>
         <translation>不是有效的可執行檔；將自動偵測。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="515"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="517"/>
         <source>Detected: %1</source>
         <translation>偵測到：%1</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="514"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="516"/>
         <source>Pandoc was not found. Install it, or click Browse to locate.</source>
         <translation>找不到 Pandoc。請安裝它，或點擊「瀏覽」以指定位置。</translation>
     </message>
@@ -6250,12 +6255,12 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>目錄已釘選 — 點擊以跟隨目前分頁</translation>
     </message>
     <message>
+        <location filename="../src/app/SidebarWidget.cpp" line="1123"/>
         <location filename="../src/app/SidebarWidget.cpp" line="737"/>
         <source>Following active tab — click to pin this directory</source>
         <translation>正在跟隨目前分頁 — 點擊以釘選此目錄</translation>
     </message>
     <message>
-        <location filename="../src/app/SidebarWidget.cpp" line="1123"/>
         <source>No folder open</source>
         <translation>未開啟資料夾</translation>
     </message>

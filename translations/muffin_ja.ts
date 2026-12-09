@@ -4893,7 +4893,7 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
     </message>
     <message>
         <location filename="../src/app/PrefsExportPage.cpp" line="323"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="342"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="344"/>
         <source>Font Size (px)</source>
         <translation>フォントサイズ（px）</translation>
     </message>
@@ -4904,196 +4904,201 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
     </message>
     <message>
         <location filename="../src/app/PrefsExportPage.cpp" line="325"/>
+        <source>Start each level-two heading on a new page</source>
+        <translation>レベル 2 の見出しの前で改ページする</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsExportPage.cpp" line="327"/>
         <source>Header</source>
         <translation>ヘッダー</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="326"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="328"/>
         <source>Footer</source>
         <translation>フッター</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="328"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="330"/>
         <source>Show page numbers</source>
         <translation>ページ番号を表示</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="329"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="331"/>
         <source>Header and footer variables: ${title}, ${author}, ${fileName}, ${date}, ${pageNo}, ${pageCount}. Space is reserved automatically so they do not overlap the document.</source>
         <translation>ヘッダーとフッターで使える変数：${title}、${author}、${fileName}、${date}、${pageNo}、${pageCount}。本文と重ならないよう、余白を自動的に確保します。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="332"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="360"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="334"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="362"/>
         <source>Include a table of contents</source>
         <translation>目次を含める</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="335"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="337"/>
         <source>Add to &lt;head&gt;</source>
         <translation>&lt;head&gt; に追加</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="336"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="338"/>
         <source>Add before document content</source>
         <translation>文書の本文の前に追加</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="338"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="340"/>
         <source>Muffin adds no theme stylesheet to this format.</source>
         <translation>この形式にはテーマのスタイルシートを追加しません。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="340"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="342"/>
         <source>Width (px)</source>
         <translation>幅（px）</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="341"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="343"/>
         <source>Output Scale</source>
         <translation>出力倍率</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="344"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="346"/>
         <source>Exports one PNG. Maximum: 64 million pixels and 32,767 pixels in height. Use PDF for longer documents.</source>
         <translation>1 枚の PNG としてエクスポートします。上限は総画素数 6400 万ピクセル、高さ 32,767 ピクセルです。長い文書には PDF を使用してください。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="346"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="348"/>
         <source>Requires Pandoc. Configure its path under General.</source>
         <translation>Pandoc が必要です。「一般」でパスを設定してください。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="348"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="350"/>
         <source>Reference Document</source>
         <translation>スタイル参照文書</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="351"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="353"/>
         <source>Custom CSS</source>
         <translation>カスタム CSS</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="354"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="356"/>
         <source>Title</source>
         <translation>タイトル</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="327"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="356"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="329"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="358"/>
         <source>Author</source>
         <translation>著者</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="361"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="363"/>
         <source>TOC Depth</source>
         <translation>目次の深さ</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="366"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="368"/>
         <source>Number sections</source>
         <translation>節に番号を付ける</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Line Wrapping</source>
         <translation>行の折り返し</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Do not wrap</source>
         <translation>折り返さない</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Automatic</source>
         <translation>自動</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Preserve source wrapping</source>
         <translation>元の改行を保持</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="373"/>
         <source>Additional Pandoc Arguments</source>
         <translation>Pandoc の追加引数</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="372"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="374"/>
         <source>Quote paths containing spaces. Muffin manages the input format, output format and output path.</source>
         <translation>空白を含むパスは引用符で囲んでください。入力形式、出力形式、出力先パスは Muffin が管理します。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="375"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="377"/>
         <source>After Export</source>
         <translation>エクスポート後</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="377"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="379"/>
         <source>Open the exported file directory</source>
         <translation>エクスポート先のフォルダーを開く</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="379"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="381"/>
         <source>Open the exported file</source>
         <translation>エクスポートしたファイルを開く</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="416"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="418"/>
         <source>New Export Preset</source>
         <translation>新規エクスポートプリセット</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="421"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="423"/>
         <source>%1 (copy)</source>
         <translation>%1 (コピー)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="422"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="465"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="424"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="467"/>
         <source>Name</source>
         <translation>名前</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="427"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="429"/>
         <source>Custom Command</source>
         <translation>カスタムコマンド</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="430"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="432"/>
         <source>Format</source>
         <translation>形式</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="441"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="473"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="443"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="475"/>
         <source>Enter a non-empty, unique preset name.</source>
         <translation>空欄ではない、重複しないプリセット名を入力してください。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="465"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="473"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="467"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="475"/>
         <source>Rename Export Preset</source>
         <translation>エクスポートプリセットの名前を変更</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="507"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="509"/>
         <source>Using: %1</source>
         <translation>使用中: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="508"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="510"/>
         <source>Not a valid executable; will auto-detect.</source>
         <translation>有効な実行可能ファイルではありません。自動検出します。</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="515"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="517"/>
         <source>Detected: %1</source>
         <translation>検出: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="514"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="516"/>
         <source>Pandoc was not found. Install it, or click Browse to locate.</source>
         <translation>Pandoc が見つかりません。インストールするか、「参照」をクリックして場所を指定してください。</translation>
     </message>
@@ -6246,12 +6251,12 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>フォルダーを固定中 — クリックするとアクティブなタブに追従します</translation>
     </message>
     <message>
+        <location filename="../src/app/SidebarWidget.cpp" line="1123"/>
         <location filename="../src/app/SidebarWidget.cpp" line="737"/>
         <source>Following active tab — click to pin this directory</source>
         <translation>アクティブなタブに追従中 — クリックするとこのフォルダーを固定します</translation>
     </message>
     <message>
-        <location filename="../src/app/SidebarWidget.cpp" line="1123"/>
         <source>No folder open</source>
         <translation>フォルダーが開かれていません</translation>
     </message>

@@ -4893,7 +4893,7 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
     </message>
     <message>
         <location filename="../src/app/PrefsExportPage.cpp" line="323"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="342"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="344"/>
         <source>Font Size (px)</source>
         <translation>글꼴 크기 (px)</translation>
     </message>
@@ -4904,196 +4904,201 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
     </message>
     <message>
         <location filename="../src/app/PrefsExportPage.cpp" line="325"/>
+        <source>Start each level-two heading on a new page</source>
+        <translation>각 2단계 제목을 새 페이지에서 시작</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsExportPage.cpp" line="327"/>
         <source>Header</source>
         <translation>머리글</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="326"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="328"/>
         <source>Footer</source>
         <translation>바닥글</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="328"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="330"/>
         <source>Show page numbers</source>
         <translation>페이지 번호 표시</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="329"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="331"/>
         <source>Header and footer variables: ${title}, ${author}, ${fileName}, ${date}, ${pageNo}, ${pageCount}. Space is reserved automatically so they do not overlap the document.</source>
         <translation>머리글과 바닥글에서 사용할 수 있는 변수: ${title}, ${author}, ${fileName}, ${date}, ${pageNo}, ${pageCount}. 문서 내용과 겹치지 않도록 공간이 자동으로 확보됩니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="332"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="360"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="334"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="362"/>
         <source>Include a table of contents</source>
         <translation>목차 포함</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="335"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="337"/>
         <source>Add to &lt;head&gt;</source>
         <translation>&lt;head&gt;에 추가</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="336"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="338"/>
         <source>Add before document content</source>
         <translation>문서 내용 앞에 추가</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="338"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="340"/>
         <source>Muffin adds no theme stylesheet to this format.</source>
         <translation>Muffin은 이 형식에 테마 스타일시트를 추가하지 않습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="340"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="342"/>
         <source>Width (px)</source>
         <translation>너비 (px)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="341"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="343"/>
         <source>Output Scale</source>
         <translation>출력 배율</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="344"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="346"/>
         <source>Exports one PNG. Maximum: 64 million pixels and 32,767 pixels in height. Use PDF for longer documents.</source>
         <translation>하나의 PNG 이미지로 내보냅니다. 총 픽셀 수는 최대 6400만 픽셀, 높이는 최대 32,767 픽셀입니다. 긴 문서는 PDF를 사용하세요.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="346"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="348"/>
         <source>Requires Pandoc. Configure its path under General.</source>
         <translation>Pandoc이 필요합니다. 일반 설정에서 경로를 지정하세요.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="348"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="350"/>
         <source>Reference Document</source>
         <translation>스타일 참조 문서</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="351"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="353"/>
         <source>Custom CSS</source>
         <translation>사용자 지정 CSS</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="354"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="356"/>
         <source>Title</source>
         <translation>제목</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="327"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="356"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="329"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="358"/>
         <source>Author</source>
         <translation>작성자</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="361"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="363"/>
         <source>TOC Depth</source>
         <translation>목차 수준</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="366"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="368"/>
         <source>Number sections</source>
         <translation>섹션에 번호 매기기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Line Wrapping</source>
         <translation>줄 바꿈</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Do not wrap</source>
         <translation>줄 바꾸지 않음</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Automatic</source>
         <translation>자동</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Preserve source wrapping</source>
         <translation>원본 줄 바꿈 유지</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="373"/>
         <source>Additional Pandoc Arguments</source>
         <translation>Pandoc 추가 인수</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="372"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="374"/>
         <source>Quote paths containing spaces. Muffin manages the input format, output format and output path.</source>
         <translation>공백이 포함된 경로는 따옴표로 묶으세요. 입력 형식, 출력 형식 및 출력 경로는 Muffin이 관리합니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="375"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="377"/>
         <source>After Export</source>
         <translation>내보내기 후</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="377"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="379"/>
         <source>Open the exported file directory</source>
         <translation>내보낸 파일 디렉터리 열기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="379"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="381"/>
         <source>Open the exported file</source>
         <translation>내보낸 파일 열기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="416"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="418"/>
         <source>New Export Preset</source>
         <translation>새 내보내기 사전 설정</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="421"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="423"/>
         <source>%1 (copy)</source>
         <translation>%1 (복사본)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="422"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="465"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="424"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="467"/>
         <source>Name</source>
         <translation>이름</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="427"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="429"/>
         <source>Custom Command</source>
         <translation>사용자 지정 명령</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="430"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="432"/>
         <source>Format</source>
         <translation>형식</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="441"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="473"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="443"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="475"/>
         <source>Enter a non-empty, unique preset name.</source>
         <translation>비어 있지 않고 중복되지 않는 사전 설정 이름을 입력하세요.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="465"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="473"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="467"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="475"/>
         <source>Rename Export Preset</source>
         <translation>내보내기 사전 설정 이름 바꾸기</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="507"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="509"/>
         <source>Using: %1</source>
         <translation>사용 중: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="508"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="510"/>
         <source>Not a valid executable; will auto-detect.</source>
         <translation>올바른 실행 파일이 아닙니다. 자동으로 감지합니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="515"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="517"/>
         <source>Detected: %1</source>
         <translation>감지됨: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="514"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="516"/>
         <source>Pandoc was not found. Install it, or click Browse to locate.</source>
         <translation>Pandoc를 찾을 수 없습니다. 설치하거나 &apos;찾아보기&apos;를 클릭하여 위치를 지정하세요.</translation>
     </message>
@@ -6246,12 +6251,12 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>폴더 고정됨 — 클릭하면 활성 탭을 따라갑니다</translation>
     </message>
     <message>
+        <location filename="../src/app/SidebarWidget.cpp" line="1123"/>
         <location filename="../src/app/SidebarWidget.cpp" line="737"/>
         <source>Following active tab — click to pin this directory</source>
         <translation>활성 탭을 따라가는 중 — 클릭하면 이 폴더를 고정합니다</translation>
     </message>
     <message>
-        <location filename="../src/app/SidebarWidget.cpp" line="1123"/>
         <source>No folder open</source>
         <translation>열린 폴더 없음</translation>
     </message>

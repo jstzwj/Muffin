@@ -79,6 +79,7 @@ PdfExportOptions pdfExportOptions(const QVariantMap& settings) {
       QPageLayout(size, settings.value("landscape", false).toBool() ? QPageLayout::Landscape : QPageLayout::Portrait,
                   QMarginsF(margin, margin, margin, margin), QPageLayout::Millimeter);
   options.breakOnHeading = settings.value("breakOnHeading", false).toBool();
+  options.breakOnLevelTwoHeading = settings.value("breakOnLevelTwoHeading", false).toBool();
   options.theme = settings.value("theme", "current").toString();
   options.fontSize = qBound(10, settings.value("fontSize", 16).toInt(), 40);
   options.header = settings.value("header").toString();

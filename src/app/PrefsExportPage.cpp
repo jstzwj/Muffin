@@ -322,6 +322,8 @@ void muffin::PrefsExportPage::rebuildPage() {
     theme();
     number(tr("Font Size (px)"), p + "fontSize", 16, 10, 40, "ExportPdfFontSize");
     check(tr("Start each level-one heading on a new page"), p + "breakOnHeading", false, "ExportPdfHeadingBreak");
+    check(tr("Start each level-two heading on a new page"), p + "breakOnLevelTwoHeading", false,
+          "ExportPdfLevelTwoHeadingBreak");
     edit(tr("Header"), p + "header", "ExportPdfHeader");
     edit(tr("Footer"), p + "footer", "ExportPdfFooter");
     edit(tr("Author"), p + "author", "ExportPdfAuthor");

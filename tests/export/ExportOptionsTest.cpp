@@ -22,15 +22,19 @@ QByteArray read(const QString& path) {
 
 void pdfPageSettingsAndHeadingBreaks() {
   DocumentSession document;
-  document.setMarkdownText("# First\n\nAlpha\n\n# Second\n\nBeta\n", false);
-  QSettings().setValue("export/pdf/paper", "A5");
+  document.setMarkdownText("# Document title\n\nIntroduction\n\n## Chapter one\n\nAlpha\n\n"
+                           "### Subsection\n\nDetails\n\n# Second title\n\nOverview\n\n## Chapter two\n\nBeta\n",
+                           false);
+  QSettings().setValue("export/pdf/paper", "A4");
   QSettings().setValue("export/pdf/landscape", true);
   QSettings().setValue("export/pdf/margin", 10.0);
   auto options = pdfExportOptions();
   require(options.pageLayout.orientation() == QPageLayout::Landscape && options.pageLayout.margins().left() == 10,
           "PDF settings become a real page layout");
-  QTemporaryDir folder;
-  const auto plain = folder.filePath("plain.pdf");
+  QTemporaryDir temporary;
+  const QDir folder(qEnvironmentVariable("MUFFIN_PDF_QA_DIRECTORY", temporary.path()));
+  require(QDir().mkpath(folder.path()), "PDF QA directory");
+  const auto plain = folder.filePath("heading-breaks-none.pdf");
   auto theme = RenderTheme::defaultTheme();
   require(exportNativePdf(plain, document.document(), theme, {}, options), "export ordinary PDF");
   const auto data = QString::fromLatin1(read(plain));
@@ -46,13 +50,37 @@ void pdfPageSettingsAndHeadingBreaks() {
   };
   require(countPages(data) == 1, "short note fits one PDF page");
   const auto media = QRegularExpression("/MediaBox\\s*\\[\\s*0\\s+0\\s+([0-9.]+)\\s+([0-9.]+)").match(data);
-  require(media.hasMatch() && qAbs(media.captured(1).toDouble() - 595) < 2 &&
-              qAbs(media.captured(2).toDouble() - 420) < 2,
-          "PDF has A5 landscape dimensions in points");
-  options.breakOnHeading = true;
-  const auto split = folder.filePath("split.pdf");
-  require(exportNativePdf(split, document.document(), theme, {}, options), "export heading-paginated PDF");
-  require(countPages(QString::fromLatin1(read(split))) == 2, "level-one headings really introduce page breaks");
+  require(media.hasMatch() && qAbs(media.captured(1).toDouble() - 842) < 2 &&
+              qAbs(media.captured(2).toDouble() - 595) < 2,
+          "PDF has A4 landscape dimensions in points");
+
+  struct HeadingBreakCase {
+    bool levelOne;
+    bool levelTwo;
+    int pageCount;
+    QString output;
+  };
+  const HeadingBreakCase headingBreaks[] = {
+      {true, false, 2, "heading-breaks-h1.pdf"},
+      {false, true, 3, "heading-breaks-h2.pdf"},
+      {true, true, 4, "heading-breaks-both.pdf"},
+  };
+  for (const auto& headingBreak : headingBreaks) {
+    QSettings().setValue("export/pdf/breakOnHeading", headingBreak.levelOne);
+    QSettings().setValue("export/pdf/breakOnLevelTwoHeading", headingBreak.levelTwo);
+    options = pdfExportOptions();
+    const auto path = folder.filePath(headingBreak.output);
+    require(exportNativePdf(path, document.document(), theme, {}, options), "export heading-paginated PDF");
+    require(countPages(QString::fromLatin1(read(path))) == headingBreak.pageCount,
+            headingBreak.output + " should introduce only the selected heading breaks");
+  }
+
+  document.setMarkdownText("## Chapter first on page\n\nAlpha\n", false);
+  const auto first = folder.filePath("heading-breaks-first-h2.pdf");
+  require(exportNativePdf(first, document.document(), theme, {}, options), "export document beginning with level two");
+  require(countPages(QString::fromLatin1(read(first))) == 1, "leading level-two heading must not add an empty page");
+  QSettings().remove("export/pdf/breakOnHeading");
+  QSettings().remove("export/pdf/breakOnLevelTwoHeading");
 }
 
 void imageDimensionsAndContent() {

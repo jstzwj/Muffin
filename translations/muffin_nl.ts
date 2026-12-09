@@ -4891,7 +4891,7 @@ Bestanden die daarna zijn bewerkt of niet-opgeslagen wijzigingen bevatten, worde
     </message>
     <message>
         <location filename="../src/app/PrefsExportPage.cpp" line="323"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="342"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="344"/>
         <source>Font Size (px)</source>
         <translation>Lettergrootte (px)</translation>
     </message>
@@ -4902,196 +4902,201 @@ Bestanden die daarna zijn bewerkt of niet-opgeslagen wijzigingen bevatten, worde
     </message>
     <message>
         <location filename="../src/app/PrefsExportPage.cpp" line="325"/>
+        <source>Start each level-two heading on a new page</source>
+        <translation>Elke kop van niveau twee op een nieuwe pagina beginnen</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsExportPage.cpp" line="327"/>
         <source>Header</source>
         <translation>Koptekst</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="326"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="328"/>
         <source>Footer</source>
         <translation>Voettekst</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="328"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="330"/>
         <source>Show page numbers</source>
         <translation>Paginanummers tonen</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="329"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="331"/>
         <source>Header and footer variables: ${title}, ${author}, ${fileName}, ${date}, ${pageNo}, ${pageCount}. Space is reserved automatically so they do not overlap the document.</source>
         <translation>Variabelen voor kop- en voetteksten: ${title}, ${author}, ${fileName}, ${date}, ${pageNo}, ${pageCount}. Er wordt automatisch ruimte gereserveerd zodat ze de documentinhoud niet overlappen.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="332"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="360"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="334"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="362"/>
         <source>Include a table of contents</source>
         <translation>Inhoudsopgave opnemen</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="335"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="337"/>
         <source>Add to &lt;head&gt;</source>
         <translation>Toevoegen aan &lt;head&gt;</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="336"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="338"/>
         <source>Add before document content</source>
         <translation>Toevoegen vóór de documentinhoud</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="338"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="340"/>
         <source>Muffin adds no theme stylesheet to this format.</source>
         <translation>Muffin voegt geen themastijlblad toe aan dit formaat.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="340"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="342"/>
         <source>Width (px)</source>
         <translation>Breedte (px)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="341"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="343"/>
         <source>Output Scale</source>
         <translation>Uitvoerschaal</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="344"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="346"/>
         <source>Exports one PNG. Maximum: 64 million pixels and 32,767 pixels in height. Use PDF for longer documents.</source>
         <translation>Exporteert één PNG. Maximum: 64 miljoen pixels en 32,767 pixels hoog. Gebruik PDF voor langere documenten.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="346"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="348"/>
         <source>Requires Pandoc. Configure its path under General.</source>
         <translation>Pandoc is vereist. Stel het pad in onder Algemeen.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="348"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="350"/>
         <source>Reference Document</source>
         <translation>Referentiedocument</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="351"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="353"/>
         <source>Custom CSS</source>
         <translation>Aangepaste CSS</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="354"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="356"/>
         <source>Title</source>
         <translation>Titel</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="327"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="356"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="329"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="358"/>
         <source>Author</source>
         <translation>Auteur</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="361"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="363"/>
         <source>TOC Depth</source>
         <translation>Niveaus in inhoudsopgave</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="366"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="368"/>
         <source>Number sections</source>
         <translation>Secties nummeren</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Line Wrapping</source>
         <translation>Regelafbreking</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Do not wrap</source>
         <translation>Regels niet afbreken</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Automatic</source>
         <translation>Automatisch</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="369"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
         <source>Preserve source wrapping</source>
         <translation>Regelafbreking van de bron behouden</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="371"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="373"/>
         <source>Additional Pandoc Arguments</source>
         <translation>Aanvullende Pandoc-argumenten</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="372"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="374"/>
         <source>Quote paths containing spaces. Muffin manages the input format, output format and output path.</source>
         <translation>Zet paden met spaties tussen aanhalingstekens. Muffin beheert het invoerformaat, het uitvoerformaat en het uitvoerpad.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="375"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="377"/>
         <source>After Export</source>
         <translation>Na exporteren</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="377"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="379"/>
         <source>Open the exported file directory</source>
         <translation>De map van het geëxporteerde bestand openen</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="379"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="381"/>
         <source>Open the exported file</source>
         <translation>Het geëxporteerde bestand openen</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="416"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="418"/>
         <source>New Export Preset</source>
         <translation>Nieuwe exportvoorinstelling</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="421"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="423"/>
         <source>%1 (copy)</source>
         <translation>%1 (kopie)</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="422"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="465"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="424"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="467"/>
         <source>Name</source>
         <translation>Naam</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="427"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="429"/>
         <source>Custom Command</source>
         <translation>Aangepaste opdracht</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="430"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="432"/>
         <source>Format</source>
         <translation>Formaat</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="441"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="473"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="443"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="475"/>
         <source>Enter a non-empty, unique preset name.</source>
         <translation>Voer een unieke, niet-lege naam voor de voorinstelling in.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="465"/>
-        <location filename="../src/app/PrefsExportPage.cpp" line="473"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="467"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="475"/>
         <source>Rename Export Preset</source>
         <translation>Exportvoorinstelling hernoemen</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="507"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="509"/>
         <source>Using: %1</source>
         <translation>In gebruik: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="508"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="510"/>
         <source>Not a valid executable; will auto-detect.</source>
         <translation>Geen geldig uitvoerbaar bestand; wordt automatisch gedetecteerd.</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="515"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="517"/>
         <source>Detected: %1</source>
         <translation>Gedetecteerd: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/PrefsExportPage.cpp" line="514"/>
+        <location filename="../src/app/PrefsExportPage.cpp" line="516"/>
         <source>Pandoc was not found. Install it, or click Browse to locate.</source>
         <translation>Pandoc is niet gevonden. Installeer het, of klik op ‘Bladeren’ om het te vinden.</translation>
     </message>
@@ -6244,12 +6249,12 @@ Bestanden die daarna zijn bewerkt of niet-opgeslagen wijzigingen bevatten, worde
         <translation>Map vastgezet — klik om het actieve tabblad te volgen</translation>
     </message>
     <message>
+        <location filename="../src/app/SidebarWidget.cpp" line="1123"/>
         <location filename="../src/app/SidebarWidget.cpp" line="737"/>
         <source>Following active tab — click to pin this directory</source>
         <translation>Actief tabblad wordt gevolgd — klik om deze map vast te zetten</translation>
     </message>
     <message>
-        <location filename="../src/app/SidebarWidget.cpp" line="1123"/>
         <source>No folder open</source>
         <translation>Geen map geopend</translation>
     </message>

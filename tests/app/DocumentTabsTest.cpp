@@ -786,6 +786,8 @@ void exportPresetsAndRepeat() {
 
 void exportPreferencesAndOutputs() {
   Fixture f;
+  SettingsOverride levelOneBreak("export/pdf/breakOnHeading", false);
+  SettingsOverride levelTwoBreak("export/pdf/breakOnLevelTwoHeading", false);
   f.open(f.file("export.md", "# First\n\nExport **content**\n\n# Second\n\nEnd\n"));
   QSettings().setValue("preferences/lastCategory", "export");
   PreferencesDialog preferences;
@@ -807,6 +809,14 @@ void exportPreferencesAndOutputs() {
           "paper presets preserve custom dimensions");
   paper->setCurrentIndex(paper->findData("A5"));
   page->findChild<QCheckBox*>("ExportPdfLandscape")->setChecked(true);
+  auto* levelOne = page->findChild<QCheckBox*>("ExportPdfHeadingBreak");
+  auto* levelTwo = page->findChild<QCheckBox*>("ExportPdfLevelTwoHeadingBreak");
+  require(levelOne && levelTwo && !levelOne->isChecked() && !levelTwo->isChecked(),
+          "PDF has separate default-off page break settings for both heading levels");
+  levelTwo->setChecked(true);
+  require(!levelOne->isChecked() && QSettings().value("export/pdf/breakOnLevelTwoHeading").toBool(),
+          "level-two page breaks can be enabled independently");
+  levelOne->setChecked(true);
   formats->setCurrentRow(2);
   page->findChild<QCheckBox*>("ExportHtmlOutline")->setChecked(true);
   page->findChild<QComboBox*>("ExportTheme")->setCurrentIndex(1);
@@ -828,6 +838,9 @@ void exportPreferencesAndOutputs() {
   require(page->findChild<QComboBox*>("ExportPdfPaper")->currentData() == "A5" &&
               page->findChild<QCheckBox*>("ExportPdfLandscape")->isChecked(),
           "switching formats retains independent settings");
+  require(page->findChild<QCheckBox*>("ExportPdfHeadingBreak")->isChecked() &&
+              page->findChild<QCheckBox*>("ExportPdfLevelTwoHeadingBreak")->isChecked(),
+          "PDF retains both checked heading break settings after switching formats");
   const auto captures = qEnvironmentVariable("MUFFIN_EXPORT_SCREENSHOT_DIR");
   if (!captures.isEmpty()) {
     QDir().mkpath(captures);

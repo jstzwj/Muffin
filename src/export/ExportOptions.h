@@ -13,6 +13,7 @@ QString exportSettingsPrefix(ExportFormat format);
 struct PdfExportOptions {
   QPageLayout pageLayout;
   bool breakOnHeading = false;
+  bool breakOnLevelTwoHeading = false;
   QString theme;
   int fontSize = 16;
   QString header;

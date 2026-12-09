@@ -103,8 +103,10 @@ bool exportNativePdf(const QString& path, const MarkdownDocument& document, Rend
     const auto rect = block->rect();
     if (!std::isfinite(rect.bottom()))
       return false;
-    if (rect.top() >= pages.last().end ||
-        (options.breakOnHeading && block->headingLevel() == 1 && !pages.last().blocks.isEmpty()))
+    const int level = block->headingLevel();
+    const bool breakBeforeHeading =
+        (level == 1 && options.breakOnHeading) || (level == 2 && options.breakOnLevelTwoHeading);
+    if (rect.top() >= pages.last().end || (breakBeforeHeading && !pages.last().blocks.isEmpty()))
       pages.append(Page{rect.top(), pageEnd(rect.top()), {}});
     for (;;) {
       pages.last().blocks.append(block);
