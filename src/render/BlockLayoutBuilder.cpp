@@ -215,6 +215,23 @@ template <typename Text> bool isEmptyDocumentParagraph(const Text& markdown, con
   return markdown.isEmpty() && node.type() == BlockType::Paragraph && range.byteStart == 0 && range.byteEnd == 0;
 }
 
+std::vector<TableRowGroup> tableRowGroups(const MarkdownNode& table, const RenderTheme& theme) {
+  std::vector<TableRowGroup> groups;
+  const CssElement* previous = nullptr;
+  int index = 0;
+  for (const auto& row : table.children()) {
+    const auto* section = theme.cssElementForNode(*row)->parent;
+    if (section != previous) {
+      groups.push_back({index, index + 1, theme.styleForElement(*section)});
+      previous = section;
+    } else {
+      groups.back().endRow = index + 1;
+    }
+    ++index;
+  }
+  return groups;
+}
+
 QVector<qreal> tableColumnWidths(const MarkdownNode& table, const RenderTheme& theme, qreal width,
                                  bool breakOnSingleNewline, int columnCount, const CollapsedTableBorders* borders) {
   QVector<qreal> widths(columnCount);
@@ -1479,12 +1496,13 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildTable(const MarkdownNode& 
   for (const auto& row : node.children())
     columnCount = qMax(columnCount, static_cast<int>(row->children().size()));
 
+  auto groups = tableRowGroups(node, theme);
   std::shared_ptr<CollapsedTableBorders> borders;
   if (rowCount && columnCount &&
       theme.computedStyleForElement(*theme.cssElementForNode(node))
               .resolvedValue("border-collapse")
               .compare(QStringLiteral("collapse"), Qt::CaseInsensitive) == 0) {
-    borders = std::make_shared<CollapsedTableBorders>(node, theme, tableBox, columnCount);
+    borders = std::make_shared<CollapsedTableBorders>(node, theme, tableBox, columnCount, groups);
     // The cells reserve the perimeter border. Collapsed tables have no separate padding area.
     tableBox.borderTopWidth = tableBox.borderBottomWidth = tableBox.borderLeftWidth = tableBox.borderRightWidth = 0;
     tableBox.padding = {};
@@ -1510,6 +1528,7 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildTable(const MarkdownNode& 
 
   const QVector<TableAlignment> alignments = node.tableAlignments();
   std::vector<BlockLayout::TableRowLayout> rows;
+  rows.reserve(rowCount);
   qreal cursorY = y + tableInsets.top();
   int rowIndex = 0;
 
@@ -1601,6 +1620,18 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildTable(const MarkdownNode& 
     rows.push_back(std::move(row));
     cursorY += rowHeight;
     ++rowIndex;
+  }
+
+  // A group has one background positioning area, even when it spans many rows.
+  // Its box follows the grid without adding padding or borders to the row sizes.
+  for (auto& group : groups) {
+    auto& first = rows[group.firstRow];
+    const auto rect = first.rect.united(rows[group.endRow - 1].rect);
+    const auto key = group.style.key;
+    const auto font = theme.fontForStyle(group.style, theme.paragraphFont());
+    auto used = theme.usedBoxForStyle(group.style, contentWidth);
+    first.groupBox =
+        std::make_unique<LayoutBox>(LayoutBox::place(key, std::move(group.style), std::move(used), rect, font));
   }
 
   const QRectF tableRect(x, y, width, LayoutBox::borderHeight(tableBox, cursorY - y - tableInsets.top()));

@@ -15,6 +15,10 @@
 
 namespace muffin {
 namespace {
+QString tableSectionTag(const MarkdownNode& row) {
+  return row.tableRowIsHeader() ? QStringLiteral("thead") : QStringLiteral("tbody");
+}
+
 QString cssTagForInline(InlineType type) {
   switch (type) {
   case InlineType::Image:
@@ -296,21 +300,35 @@ const CssElement* NodeCssElementBuilder::ensure(const MarkdownNode& node) const 
     wrapper->parent = element->parent;
     wrapper->navigator = this;
     nodes_.insert(wrapper, &node);
-    synthetic_[&node].insert(QStringLiteral("figure"), wrapper);
+    auto& parts = synthetic_[&node];
+    parts.insert(QStringLiteral("figure"), wrapper);
     element->parent = wrapper;
     element->childIndex = element->typeIndex = 0;
-  }
-  if (node.type() == BlockType::TableRow && node.parent()) {
-    const QString section = node.tableRowIsHeader() ? QStringLiteral("thead") : QStringLiteral("tbody");
-    auto& sections = synthetic_[node.parent()];
-    if (!sections.contains(section)) {
-      auto* wrapper = makeOwned();
-      wrapper->tag = section;
-      wrapper->parent = ensure(*node.parent());
-      sections.insert(section, wrapper);
+
+    // Establish the group siblings before matching any row, even when the first
+    // style query is for a body cell. Markdown has at most one group of each kind.
+    CssElement* previous = nullptr;
+    for (const auto& row : node.children()) {
+      const auto tag = tableSectionTag(*row);
+      if (parts.contains(tag))
+        continue;
+      auto* section = makeOwned();
+      section->tag = tag;
+      section->parent = element;
+      section->navigator = this;
+      section->childIndex = previous ? previous->childIndex + 1 : 0;
+      section->typeIndex = 0;
+      section->previousSibling = previous;
+      if (previous)
+        previous->nextSibling = section;
+      parts.insert(tag, section);
+      if (previous)
+        break;
+      previous = section;
     }
-    element->parent = sections.value(section);
   }
+  if (node.type() == BlockType::TableRow && node.parent())
+    element->parent = synthetic_.value(node.parent()).value(tableSectionTag(node));
   return element;
 }
 
@@ -867,12 +885,14 @@ const MarkdownNode* NodeCssElementBuilder::nodeFor(const CssElement& element) co
 
 const CssElement* NodeCssElementBuilder::previousSibling(const CssElement& element) const {
   const MarkdownNode* node = nodeFor(element);
-  if (node && node->type() == BlockType::Table && element.tag == "table")
+  if (!node)
+    return element.previousSibling;
+  if (node->type() == BlockType::Table && element.tag == "table")
     return nullptr;
-  if (node && node->type() == BlockType::TableRow && node->previousSibling() &&
+  if (node->type() == BlockType::TableRow && node->previousSibling() &&
       node->previousSibling()->tableRowIsHeader() != node->tableRowIsHeader())
     return nullptr;
-  const auto* previous = node ? flowFor(*node)->previous(*node) : nullptr;
+  const auto* previous = flowFor(*node)->previous(*node);
   if (!previous)
     return nullptr;
   const auto* sibling = ensure(*previous);
@@ -881,12 +901,14 @@ const CssElement* NodeCssElementBuilder::previousSibling(const CssElement& eleme
 
 const CssElement* NodeCssElementBuilder::nextSibling(const CssElement& element) const {
   const MarkdownNode* node = nodeFor(element);
-  if (node && node->type() == BlockType::Table && element.tag == "table")
+  if (!node)
+    return element.nextSibling;
+  if (node->type() == BlockType::Table && element.tag == "table")
     return nullptr;
-  if (node && node->type() == BlockType::TableRow && node->nextSibling() &&
+  if (node->type() == BlockType::TableRow && node->nextSibling() &&
       node->nextSibling()->tableRowIsHeader() != node->tableRowIsHeader())
     return nullptr;
-  const auto* next = node ? flowFor(*node)->next(*node) : nullptr;
+  const auto* next = flowFor(*node)->next(*node);
   if (!next)
     return nullptr;
   const auto* sibling = ensure(*next);
@@ -903,7 +925,7 @@ int NodeCssElementBuilder::childIndex(const CssElement& element) const {
     return 0;
   if (node && node->type() == BlockType::TableRow && !node->tableRowIsHeader())
     return qMax(0, node->siblingIndex() - 1);
-  return node ? node->siblingIndex() : -1;
+  return node ? node->siblingIndex() : element.childIndex;
 }
 
 int NodeCssElementBuilder::typeIndex(const CssElement& element) const {
@@ -920,7 +942,7 @@ int NodeCssElementBuilder::typeIndex(const CssElement& element) const {
     return 0;
   if (node && node->type() == BlockType::TableRow)
     return childIndex(element);
-  return node ? node->siblingTypeIndex() : -1;
+  return node ? node->siblingTypeIndex() : element.typeIndex;
 }
 
 bool NodeCssElementBuilder::hasTag(const CssElement& element, const QString& tag, bool directChild) const {
@@ -937,21 +959,18 @@ bool NodeCssElementBuilder::hasTag(const CssElement& element, const QString& tag
 }
 
 bool NodeCssElementBuilder::hasTagUncached(const CssElement& element, const QString& tag, bool directChild) const {
-  if (flow_ && !flow_->empty()) {
+  const MarkdownNode* node = nodeFor(element);
+  if (!node || (flow_ && !flow_->empty())) {
     for (const auto* child : semanticChildren(element))
       if (child->tag == tag || (!directChild && hasTag(*child, tag, false)))
         return true;
-    return false;
-  }
-  const MarkdownNode* node = nodeFor(element);
-  if (!node) {
     return false;
   }
   if (node->type() == BlockType::Table && element.tag == "figure")
     return tag == "table" || (!directChild && hasTag(*ensure(*node), tag, false));
   if (node->type() == BlockType::Table && element.tag == "table" && directChild)
     return std::any_of(node->children().cbegin(), node->children().cend(),
-                       [&](const auto& row) { return tag == (row->tableRowIsHeader() ? "thead" : "tbody"); });
+                       [&](const auto& row) { return tag == tableSectionTag(*row); });
 
   for (const std::unique_ptr<MarkdownNode>& child : node->children()) {
     if ((child->type() == BlockType::Table ? QStringLiteral("figure") : cssTagForNode(*child)) == tag ||
@@ -1016,15 +1035,13 @@ bool NodeCssElementBuilder::hasClass(const CssElement& element, const QString& c
 
 bool NodeCssElementBuilder::hasClassUncached(const CssElement& element, const QString& className,
                                              bool directChild) const {
-  if (flow_ && !flow_->empty()) {
+  const MarkdownNode* node = nodeFor(element);
+  if (!node || (flow_ && !flow_->empty())) {
     for (const auto* child : semanticChildren(element))
       if (child->classes.contains(className) || (!directChild && hasClass(*child, className, false)))
         return true;
     return false;
   }
-  const MarkdownNode* node = nodeFor(element);
-  if (!node)
-    return false;
   if (node->type() == BlockType::Table && element.tag == "figure")
     return ensure(*node)->classes.contains(className) || (!directChild && hasClass(*ensure(*node), className, false));
   if (inlineTreeHasAuthoredClass(node->inlines()) || hasSyntheticAlertTitle(*node))

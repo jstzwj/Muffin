@@ -322,7 +322,7 @@ muffin_add_test(NAME MuffinRenderHeadingCounterTest SOURCE tests/render/HeadingC
 muffin_add_test(NAME MuffinRenderTableOfContentsTest SOURCE tests/render/TableOfContentsTest.cpp LINK MuffinUi RESOURCE_LOCK)
 muffin_add_test(NAME MuffinRenderLazyShiftGeometryTest SOURCE tests/render/LazyShiftGeometryTest.cpp LINK MuffinUi RESOURCE_LOCK)
 muffin_add_test(NAME MuffinRenderInlineHitTestBidiTest SOURCE tests/render/InlineHitTestBidiTest.cpp LINK MuffinUi RESOURCE_LOCK)
-muffin_add_test(NAME MuffinRenderTableBackgroundTest SOURCE tests/render/TableBackgroundTest.cpp LINK MuffinUi RESOURCE_LOCK)
+muffin_add_test(NAME MuffinRenderTableBackgroundTest SOURCE tests/render/TableBackgroundTest.cpp LINK MuffinUi EXTRA_SOURCES ${MUFFIN_THEMES_QRC} RESOURCE_LOCK)
 muffin_add_test(NAME MuffinRenderHeadingPillTest SOURCE tests/render/RenderHeadingPillTest.cpp LINK MuffinUi RESOURCE_LOCK)
 muffin_add_test(NAME MuffinRenderLetterSpacingTest SOURCE tests/render/RenderLetterSpacingTest.cpp LINK MuffinUi RESOURCE_LOCK)
 muffin_add_test(NAME MuffinRenderInlineCodeBoxTest SOURCE tests/render/RenderInlineCodeBoxTest.cpp LINK MuffinUi RESOURCE_LOCK)

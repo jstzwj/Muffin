@@ -14,10 +14,6 @@ int styleRank(const QString& style) {
   return order.indexOf(style);
 }
 
-ThemeElementStyle rowGroupStyle(const MarkdownNode& row, const RenderTheme& theme) {
-  return theme.styleForElement(*theme.cssElementForNode(row)->parent);
-}
-
 // Snap the stroke width independently of its position. Otherwise equal CSS widths
 // can cover different numbers of device pixels on a fractionally scaled display.
 QRectF borderStrip(QPointF start, qreal length, qreal width, qreal before, bool horizontal, const QTransform& device) {
@@ -53,20 +49,14 @@ void CollapsedTableBorders::Edge::consider(const Edge& other) {
 }
 
 CollapsedTableBorders::CollapsedTableBorders(const MarkdownNode& table, const RenderTheme& theme,
-                                             const ThemeElementBoxStyle& tableBox, int columns)
+                                             const ThemeElementBoxStyle& tableBox, int columns,
+                                             const std::vector<TableRowGroup>& groups)
     : rows_(static_cast<int>(table.children().size())), columns_(columns),
       horizontal_((rows_ + 1) * qsizetype(columns)), vertical_((columns + 1) * qsizetype(rows_)) {
   addBox(tableBox, Origin::Table, 0, rows_, 0, columns_);
-  for (int first = 0; first < rows_;) {
-    const auto& row = *table.children()[first];
-    int end = first + 1;
-    while (end < rows_ && table.children()[end]->tableRowIsHeader() == row.tableRowIsHeader())
-      ++end;
-    const auto group = rowGroupStyle(row, theme);
-    rowGroupStyles_.emplace_back(first, group.fingerprint);
-    addBox(theme.usedBoxForStyle(group), Origin::RowGroup, first, end, 0, columns_, group.paint.opacity);
-    first = end;
-  }
+  for (const auto& group : groups)
+    addBox(theme.usedBoxForStyle(group.style), Origin::RowGroup, group.firstRow, group.endRow, 0, columns_,
+           group.style.paint.opacity);
   for (int r = 0; r < rows_; ++r) {
     const auto& row = *table.children()[r];
     if (const auto* style = theme.elementStyleForNode(row, QStringLiteral("tr")))
@@ -79,14 +69,6 @@ CollapsedTableBorders::CollapsedTableBorders(const MarkdownNode& table, const Re
         addBox(theme.usedBoxForStyle(*style), Origin::Cell, r, r + 1, c, c + 1, style->paint.opacity);
     }
   }
-}
-
-bool CollapsedTableBorders::rowGroupStylesMatch(const MarkdownNode& table, const RenderTheme& theme) const {
-  for (const auto& [first, fingerprint] : rowGroupStyles_)
-    if (first >= static_cast<int>(table.children().size()) ||
-        rowGroupStyle(*table.children()[first], theme).fingerprint != fingerprint)
-      return false;
-  return true;
 }
 
 void CollapsedTableBorders::addBox(const ThemeElementBoxStyle& box, Origin origin, int firstRow, int endRow,

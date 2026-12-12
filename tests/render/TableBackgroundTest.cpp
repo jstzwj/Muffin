@@ -7,6 +7,7 @@
 #include "document/MarkdownDocument.h"
 #include "document/MarkdownNode.h"
 #include "render/BlockLayout.h"
+#include "render/BlockLayoutBuilder.h"
 #include "render/DocumentLayout.h"
 #include "theme/CssThemeMapper.h"
 #include "theme/RenderTheme.h"
@@ -15,6 +16,7 @@
 #include <QApplication>
 #include <QImage>
 #include <QPainter>
+#include <QTemporaryDir>
 
 #include <functional>
 
@@ -108,6 +110,82 @@ void testDeclaredTableBackgroundPaints() {
   }
   require(hasBlue, QStringLiteral("declared header background (#1122aa) should paint"));
   require(hasGreen, QStringLiteral("declared stripe background (#22aa55) should paint"));
+}
+
+// Sample the empty area to the right of the short, left-aligned cell text.
+QColor cellFill(const BlockLayout& table, const QImage& image, int row, int column) {
+  const auto& cell = table.tableRows().at(row).cells.at(column).rect;
+  const QPointF sample(cell.left() + .75 * cell.width(), cell.center().y());
+  return image.pixelColor(((sample - table.rect().topLeft()) * image.devicePixelRatio()).toPoint());
+}
+
+void testBuiltInTableHeaders() {
+  DocumentSession session;
+  session.setMarkdownText("| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |\n", false);
+  for (const auto& theme : {RenderTheme::github(), RenderTheme::newsprint()}) {
+    DocumentLayout layout;
+    layout.rebuild(session.document(), theme, 640);
+    const auto* table = layout.block(session.document().root().children().front()->id());
+    const auto image = paintTable(*table, theme, theme.backgroundColor());
+    require(cellFill(*table, image, 0, 0) == theme.tableHeaderBackgroundColor(),
+            "the built-in thead background is visible through the header cells");
+    require(cellFill(*table, image, 1, 0) == theme.backgroundColor(), "the first body row stays unstriped");
+    require(cellFill(*table, image, 2, 0) == theme.tableAlternateBackgroundColor(),
+            "the second body row retains the theme stripe");
+  }
+}
+
+void testRowGroupLayers() {
+  DocumentSession session;
+  session.setMarkdownText("| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |\n", false);
+  const auto& node = *session.document().root().children().front();
+  for (const QString mode : {"collapse", "separate"}) {
+    const auto css =
+        QStringLiteral("table { border-collapse:%1; background:white; }"
+                       "table > thead:first-child { background:rgba(255,0,0,.5); }"
+                       "th:last-child { background:blue; }"
+                       "thead + tbody:has(> tr) { background:linear-gradient(to bottom, red 50%, blue 50%); }"
+                       "tbody tr:nth-child(even) { background:rgba(0,255,0,.5); }"
+                       "td:last-child { background:yellow; }")
+            .arg(mode);
+    const auto theme = RenderTheme::fromDefinition(CssThemeMapper::fromCss(css, "groups", {}));
+    BlockLayoutBuilder builder;
+    builder.setMarkdownText(session.document().pieceText(), session.document().lineOffsets());
+    auto table = builder.build(node, theme, 10, 20, 640);
+    table->translate(23, 80);
+    const auto image = paintTable(*table, theme, Qt::black, 1.5);
+    const auto header = cellFill(*table, image, 0, 0);
+    require(header.red() == 255 && qAbs(header.green() - 127) <= 1 && header.blue() == header.green(),
+            "the header group composites once over the table after translation");
+    require(cellFill(*table, image, 0, 1) == Qt::blue, "a th background covers the header group");
+    require(cellFill(*table, image, 1, 0) == Qt::red, "the first row sees the top half of the body gradient");
+    const auto stripe = cellFill(*table, image, 2, 0);
+    require(stripe.red() == 0 && qAbs(stripe.green() - 128) <= 1 && qAbs(stripe.blue() - 127) <= 1,
+            "a translucent stripe reveals the bottom half of one continuous body gradient");
+    require(cellFill(*table, image, 2, 1) == Qt::yellow, "a td background covers the stripe and body group");
+    const auto changed = RenderTheme::fromDefinition(
+        CssThemeMapper::fromCss(css + "tbody { background:black !important; }", "groups", {}));
+    require(table->stylesMatch(theme, session.document()) && !table->stylesMatch(changed, session.document()),
+            "changing only a group background invalidates the cached table");
+  }
+}
+
+void testHeaderOnlyBackgroundImage() {
+  QTemporaryDir dir;
+  QImage tile(16, 16, QImage::Format_RGB32);
+  tile.fill(Qt::cyan);
+  require(dir.isValid() && tile.save(dir.filePath("tile.png")), "write local header texture");
+  const auto theme = RenderTheme::fromDefinition(CssThemeMapper::fromCss(
+      "thead:only-child { background-image:url(tile.png); background-size:100% 100%; background-repeat:no-repeat; }",
+      "texture", dir.path()));
+  DocumentSession session;
+  session.setMarkdownText("| A | B |\n| --- | --- |\n", false);
+  DocumentLayout layout;
+  layout.rebuild(session.document(), theme, 640);
+  const auto* table = layout.block(session.document().root().children().front()->id());
+  const auto image = paintTable(*table, theme, Qt::white);
+  require(cellFill(*table, image, 0, 0) == Qt::cyan && cellFill(*table, image, 0, 1) == Qt::cyan,
+          "a lone thead paints its background image across both columns without a phantom tbody");
 }
 
 // Sample across a particular grid line, well away from text and intersections.
@@ -218,6 +296,9 @@ int main(int argc, char** argv) {
 #define RUN_TEST(test) runTest(#test, test)
   RUN_TEST(testUndeclaredTableBackgroundIsNotBlack);
   RUN_TEST(testDeclaredTableBackgroundPaints);
+  RUN_TEST(testBuiltInTableHeaders);
+  RUN_TEST(testRowGroupLayers);
+  RUN_TEST(testHeaderOnlyBackgroundImage);
   RUN_TEST(testSharedTableEdges);
   RUN_TEST(testCollapsedBorderConflicts);
   RUN_TEST(testTranslucentTableJunction);

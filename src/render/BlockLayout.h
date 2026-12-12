@@ -64,6 +64,8 @@ public:
     TableRowLayout& operator=(TableRowLayout&&) noexcept = default;
 
     NodeId nodeId;
+    // Only the first row owns a box spanning the entire thead or tbody.
+    std::unique_ptr<LayoutBox> groupBox;
     LayoutBox box;
     QRectF rect;
     std::vector<TableCellLayout> cells;

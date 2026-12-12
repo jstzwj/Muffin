@@ -514,8 +514,6 @@ bool BlockLayout::stylesMatch(const RenderTheme& theme, const MarkdownDocument& 
   };
   if (!cssBoxGeometry_.hostKey.isEmpty() && !matches(cssBoxGeometry_, *node))
     return false;
-  if (collapsedTableBorders_ && !collapsedTableBorders_->rowGroupStylesMatch(*node, theme))
-    return false;
   if (outerCssBox_ && !matches(*outerCssBox_, *node))
     return false;
   if (inlineLayout_) {
@@ -530,6 +528,8 @@ bool BlockLayout::stylesMatch(const RenderTheme& theme, const MarkdownDocument& 
   for (const auto& row : tableRows_) {
     const auto* rowNode = document.node(row.nodeId);
     if (!rowNode || !matches(row.box, *rowNode))
+      return false;
+    if (row.groupBox && !matches(*row.groupBox, *node))
       return false;
     for (const auto& cell : row.cells) {
       if (const auto* owner = document.node(cell.nodeId)) {
@@ -547,31 +547,29 @@ bool BlockLayout::stylesMatch(const RenderTheme& theme, const MarkdownDocument& 
 void BlockLayout::translate(qreal dx, qreal dy) {
   reuse.origin += QPointF(dx, dy);
   rect_.translate(dx, dy);
-  if (outerCssBox_) {
-    outerCssBox_->flowRect.translate(dx, dy);
-    outerCssBox_->borderBox.translate(dx, dy);
-    outerCssBox_->paddingBox.translate(dx, dy);
-    outerCssBox_->contentBox.translate(dx, dy);
-    outerCssBox_->visualOverflow.translate(dx, dy);
-    outerCssBox_->inlineTextOrigin += QPointF(dx, dy);
-  }
-  if (cssBoxGeometry_.valid) {
-    cssBoxGeometry_.flowRect.translate(dx, dy);
-    cssBoxGeometry_.borderBox.translate(dx, dy);
-    cssBoxGeometry_.paddingBox.translate(dx, dy);
-    cssBoxGeometry_.contentBox.translate(dx, dy);
-    cssBoxGeometry_.visualOverflow.translate(dx, dy);
-    cssBoxGeometry_.inlineTextOrigin += QPointF(dx, dy);
-  }
+  const auto moveBox = [dx, dy](LayoutBox& box) {
+    box.flowRect.translate(dx, dy);
+    box.borderBox.translate(dx, dy);
+    box.paddingBox.translate(dx, dy);
+    box.contentBox.translate(dx, dy);
+    box.visualOverflow.translate(dx, dy);
+    box.inlineTextOrigin += QPointF(dx, dy);
+  };
+  if (outerCssBox_)
+    moveBox(*outerCssBox_);
+  if (cssBoxGeometry_.valid)
+    moveBox(cssBoxGeometry_);
   for (auto& child : children_) {
     child->translate(dx, dy);
   }
   for (TableRowLayout& row : tableRows_) {
     row.rect.translate(dx, dy);
-    row.box = LayoutBox::place(row.box.hostKey, row.box.style, row.box.usedBox, row.rect, row.box.font);
+    if (row.groupBox)
+      moveBox(*row.groupBox);
+    moveBox(row.box);
     for (TableCellLayout& cell : row.cells) {
       cell.rect.translate(dx, dy);
-      cell.box = LayoutBox::place(cell.box.hostKey, cell.box.style, cell.box.usedBox, cell.rect, cell.box.font);
+      moveBox(cell.box);
     }
   }
   for (DefinitionSlotLayout& slot : definitionSlots_) {
@@ -1875,6 +1873,9 @@ void BlockLayout::paintTable(QPainter& painter, const RenderTheme& theme, qreal 
     paintLayoutBox(painter, *outerCssBox_, offset);
   paintLayoutBox(painter, cssBoxGeometry_, offset, state.hostStyle, borders);
   for (const TableRowLayout& row : tableRows_) {
+    // Group borders participate in the collapsed grid only.
+    if (row.groupBox)
+      paintLayoutBox(painter, *row.groupBox, offset, nullptr, BoxBorders::Skip);
     paintLayoutBox(painter, row.box, offset, nullptr, borders);
     for (const TableCellLayout& cell : row.cells) {
       paintLayoutBox(painter, cell.box, offset, nullptr, borders);
