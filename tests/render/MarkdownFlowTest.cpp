@@ -120,13 +120,17 @@ void centeredImages() {
     session.setMarkdownText("<div align=\"center\">\n\n![image](" + src +
                                 ")\n\n</div>\n\n"
                                 "<div align=\"center\"><img src=\"" +
-                                src + "\"></div>\n",
+                                src + "\"></div>\n\n"
+                                "![image](" + src + ")\n\n"
+                                "<img src=\"" + src + "\" style=\"width:80px\">\n\n"
+                                "[![image](" + src + ")](https://muffin.test/)\n\n"
+                                "<p><img src=\"" + src + "\"></p>\n",
                             false);
     RenderTheme theme = RenderTheme::github();
     DocumentLayout layout;
     layout.rebuild(session.document(), theme, 1000);
     const auto& nodes = session.document().root().children();
-    for (const auto index : {size_t(1), size_t(3)}) {
+    for (const auto index : {size_t(1), size_t(3), size_t(4), size_t(5), size_t(6), size_t(7)}) {
       const auto* block = layout.block(nodes[index]->id());
       require(block, "image block remains mapped to original AST");
       qreal first = -1, last = -1;
@@ -145,7 +149,8 @@ void centeredImages() {
                   .arg(first)
                   .arg(last));
       require(qAbs((first + last) / 2 - block->rect().center().x()) < 2,
-              "HTML and Markdown center the image box, including replaced-element advance");
+              QString("HTML and Markdown center the image box at block %1, hits %2..%3")
+                  .arg(index).arg(first).arg(last));
       QImage painted(qCeil(block->rect().width()), qCeil(block->height() + 4), QImage::Format_ARGB32_Premultiplied);
       painted.fill(Qt::white);
       QPainter painter(&painted);
@@ -163,6 +168,37 @@ void centeredImages() {
   ImageLoader::instance().store(src, samePixels);
   require(resources.read(key).geometry != previous.geometry,
           "changing image DPR with identical pixels invalidates its logical dimensions");
+}
+
+void imageParagraphAlignment() {
+  const QString src = "https://muffin.test/alignment.png";
+  QImage image(80, 40, QImage::Format_ARGB32_Premultiplied);
+  image.fill(Qt::blue);
+  ImageLoader::instance().store(src, image);
+  const QString md = "![x](" + src + ")";
+  const QString html = "<img src=\"" + src + "\">";
+  const auto firstImageX = [&](const QString& source, const RenderTheme& theme) {
+    DocumentSession session;
+    session.setMarkdownText(source, false);
+    DocumentLayout layout;
+    layout.rebuild(session.document(), theme, 800);
+    const auto* block = layout.block(session.document().root().children().front()->id());
+    require(block, "image paragraph has a layout");
+    for (int x = 0; x < block->rect().width(); ++x) {
+      if (layout.hitTest({block->rect().left() + x, block->rect().center().y()}, theme).imageSrc == src)
+        return x;
+    }
+    return -1;
+  };
+  const auto theme = RenderTheme::defaultTheme();
+  for (const auto& text : {md + " caption", "a " + md, "a " + html, md + md, html + html}) {
+    const int x = firstImageX(text, theme);
+    require(x >= 0 && x < 40, "mixed content and multiple images follow paragraph alignment: " + text);
+  }
+  const auto left = RenderTheme::fromDefinition(CssThemeMapper::fromCss("p{text-align:left}", "left", {}));
+  require(firstImageX(md, left) == 0, "explicit left alignment wins over the image default");
+  require(firstImageX("<p align=\"right\">" + html + "</p>", theme) > 400,
+          "explicit HTML right alignment wins over the image default");
 }
 
 void containerCssAndEdits() {
@@ -234,6 +270,7 @@ int main(int argc, char** argv) {
   runTest("malformedFlow", malformedFlow);
   runTest("editableContainerGeometry", editableContainerGeometry);
   runTest("centeredImages", centeredImages);
+  runTest("imageParagraphAlignment", imageParagraphAlignment);
   runTest("containerCssAndEdits", containerCssAndEdits);
   runTest("svgCapabilities", svgCapabilities);
   runTest(

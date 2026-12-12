@@ -45,6 +45,15 @@ namespace {
 Q_LOGGING_CATEGORY(blockBuildPerf, "muffin.perf", QtWarningMsg)
 Q_LOGGING_CATEGORY(blockBuildDetailPerf, "muffin.perf.detail", QtWarningMsg)
 
+bool isImageParagraph(const MarkdownNode& node) {
+  if (node.type() != BlockType::Paragraph || node.inlines().size() != 1)
+    return false;
+  const auto& content = node.inlines().front();
+  return content.type() == InlineType::Image ||
+         (content.type() == InlineType::Link && content.children().size() == 1 &&
+          content.children().front().type() == InlineType::Image);
+}
+
 qreal containerSourceLineHeight(const MarkdownNode& node, const RenderTheme& theme, const QString& key) {
   const auto font = theme.textFontForElement(key, &node);
   const auto multiplier = theme.lineHeightMultiplierForElement(key, &node);
@@ -577,7 +586,9 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildParagraphLike(const Markdo
   if (const auto* focused = theme.elementStyleForNode(node, elementKey + QStringLiteral(":focus")))
     options.focusTextColor = focused->paint.color;
   options.lineHeightMultiplier = theme.lineHeightMultiplierForElement(elementKey, &node);
-  options.alignment = theme.textAlignmentForElement(elementKey, &node);
+  options.alignment = resolvedStyle && resolvedStyle->text.alignment ? resolvedStyle->text.alignment
+                      : isImageParagraph(node)                      ? Qt::AlignHCenter
+                                                                    : Qt::AlignLeft;
   options.textTransform = static_cast<TextTransform>(theme.textTransformForElement(elementKey, &node));
   options.textShadow = theme.textShadowForElement(elementKey, &node);
   options.textIndent =
@@ -1407,6 +1418,7 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildLiteralBlock(const Markdow
       BuildAccumTimer t(htmlRenderNs_, perfEnabled_);
       sanitizedHtml = HtmlSanitizer().sanitizedPreview(layout->literal());
       html::HtmlColorPalette htmlPalette;
+      htmlPalette.centerStandaloneImages = true;
       htmlPalette.documentParent = theme.cssElementForNode(node)->parent;
       htmlPalette.documentStyleSheet = theme.documentStyleSheet();
       htmlPalette.fontAliases = theme.fontAliases();

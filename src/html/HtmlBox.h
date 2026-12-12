@@ -205,6 +205,7 @@ struct HtmlColorPalette {
   qreal cssZoom = 1.0;
   qreal parentFontPx = 0.0;
   const CssElement* documentParent = nullptr;
+  bool centerStandaloneImages = false;
   std::function<const CssElement*(qsizetype)> documentParentForOffset;
   QColor text;                  // default body text + <kbd>
   QColor background;            // <body> canvas

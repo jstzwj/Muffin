@@ -2566,7 +2566,7 @@ void InlineLayout::paintImagePreview(QPainter& painter, QPointF origin) const {
   if (previewAtoms_.isEmpty() || !textLayout_) {
     return;
   }
-  // Paint preview images below the text layout, left-aligned.
+  // Keep the preview aligned with its paragraph while the image source is revealed.
   constexpr qreal kPreviewSpacing = 6.0;
   const qreal textHeight = size_.height() - previewHeight_;
   qreal y = origin.y() + textHeight + kPreviewSpacing;
@@ -2574,7 +2574,9 @@ void InlineLayout::paintImagePreview(QPainter& painter, QPointF origin) const {
     if (!atom.loaded || atom.image.isNull()) {
       continue;
     }
-    const QRectF targetRect(origin.x(), y, atom.displaySize.width(), atom.displaySize.height());
+    const qreal spare = lineBoxes_.isEmpty() ? 0 : qMax<qreal>(0, lineBoxes_.front().width() - atom.displaySize.width());
+    const qreal offset = alignment_ & Qt::AlignHCenter ? spare / 2 : alignment_ & Qt::AlignRight ? spare : 0;
+    const QRectF targetRect(origin.x() + offset, y, atom.displaySize.width(), atom.displaySize.height());
     if (atom.cssBox)
       paintLayoutBox(painter, *atom.cssBox, targetRect.topLeft());
     paintDocumentImage(painter, atom.cssBox ? atom.cssBox->contentBox.translated(targetRect.topLeft()) : targetRect,

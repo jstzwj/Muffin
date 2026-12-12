@@ -9,6 +9,23 @@
 
 namespace muffin::html {
 
+namespace {
+
+bool containsOnlyImage(const HtmlBox& box) {
+  const HtmlBox* content = nullptr;
+  for (const auto& child : box.children()) {
+    if (child->tag() == HtmlTag::TextRun && child->text().trimmed().isEmpty())
+      continue;
+    if (content)
+      return false;
+    content = child.get();
+  }
+  return content && (content->tag() == HtmlTag::Image ||
+                     (content->tag() == HtmlTag::Anchor && containsOnlyImage(*content)));
+}
+
+} // namespace
+
 HtmlStyleResolver::HtmlStyleResolver() = default;
 HtmlStyleResolver::~HtmlStyleResolver() = default;
 
@@ -113,6 +130,9 @@ void HtmlStyleResolver::resolve(HtmlBox& root, qreal baseFontSize, const HtmlCol
         target.lineHeight = style.text.lineHeight > 0 ? computed.fontSizePx * fontScale * style.text.lineHeight : -1;
         if (style.text.alignment)
           target.textAlign = style.text.alignment;
+        else if (palette.centerStandaloneImages && (&box == &root || box.tag() == HtmlTag::Paragraph) &&
+                 containsOnlyImage(box))
+          target.textAlign = Qt::AlignHCenter;
         target.textIndent = style.text.textIndent;
         if (!target.color.isValid())
           target.color = palette.text;

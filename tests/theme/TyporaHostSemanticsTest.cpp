@@ -143,10 +143,11 @@ void typoraImageSemantics() {
   closeTo(box(textParagraph).margin.top(), 0, "a text paragraph matches neither");
   closeTo(box(textParagraph).margin.bottom(), 0, "a text paragraph has no image");
   const auto style = layout.block(imageParagraph.id())->inlineLayout();
+  const qreal center = style->allocatedLineRect(0).center().x();
   bool painted = false;
   for (qreal y = .5; y < style->height() && !painted; y += 1)
-    painted = !style->imageSrcAtLocalPos(QPointF(.5, y)).isEmpty(); // the pixel image has its natural size
-  check(painted, "the image is found where its wrapper is");
+    painted = !style->imageSrcAtLocalPos(QPointF(center, y)).isEmpty();
+  check(painted, "the single-pixel image is hit at the center of its paragraph");
 }
 } // namespace
 int main(int argc, char** argv) {

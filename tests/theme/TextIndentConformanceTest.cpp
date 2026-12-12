@@ -57,6 +57,8 @@ void browserCases(const QJsonObject& reference, const QString& family) {
     const auto id = entry["id"].toString(), markdown = entry["markdown"].toString();
     const auto expected = entry["expected"].toObject();
     auto css = entry["css"].toString();
+    // Match Chromium's left-aligned baseline so the measured offset isolates text-indent.
+    css.prepend("p{text-align:left}");
     css.replace("MuffinFixtureSans", family);
     auto theme = muffin::RenderTheme::fromDefinition(muffin::CssThemeMapper::fromCss(css, id, {}));
     theme.updateForViewport(width, 1600);
@@ -265,8 +267,9 @@ void reporterRules() {
   } variants[]{{&variantA, 0}, {&variantB, 32}};
   for (const auto& variant : variants) {
     const auto theme = muffin::RenderTheme::fromDefinition(muffin::CssThemeMapper::fromCss(
-        "#write{font-size:16px;margin:0;padding:0;max-width:none}p,blockquote,ul{margin:0}" + *variant.css, "reporter",
-        {}));
+        "#write{font-size:16px;margin:0;padding:0;max-width:none}p,blockquote,ul{margin:0}p{text-align:left}" +
+            *variant.css,
+        "reporter", {}));
     muffin::DocumentSession document;
     document.setMarkdownText(markdown, false);
     muffin::DocumentLayout layout;
