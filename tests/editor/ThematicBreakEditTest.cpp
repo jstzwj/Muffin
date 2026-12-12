@@ -645,11 +645,13 @@ void testAsterisksContinueInline() {
     require(h.controller.inputController().insertText(QString(ch)), "asterisks should be handled from an empty editor");
   }
   require(!findThematicBreak(&h.session.document().root()), "asterisks should stay editable before Enter");
-  require(h.controller.inputController().insertText(QStringLiteral("粗斜体")), "IME text should continue on the same line");
+  require(h.controller.inputController().insertText(QStringLiteral("粗斜体")),
+          "IME text should continue on the same line");
   for (const QChar ch : QStringLiteral("***")) {
     require(h.controller.inputController().insertText(QString(ch)), "closing asterisks should be handled");
   }
-  require(h.session.markdownText().toString() == QStringLiteral("***粗斜体***"), "inline input should preserve the source");
+  require(h.session.markdownText().toString() == QStringLiteral("***粗斜体***"),
+          "inline input should preserve the source");
   const auto* paragraph = findFirstParagraph(&h.session.document().root());
   require(paragraph, "completed input should remain a paragraph");
   const auto& inlines = paragraph->inlines();

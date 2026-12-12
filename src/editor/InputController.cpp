@@ -288,9 +288,8 @@ bool InputController::insertText(QString text, bool deferThematicBreak) {
     return true;
   }
   if (ctx_.selection && ctx_.selection->hasCursor() && !ctx_.selection->selection().isCollapsed()) {
-    const bool replaced =
-        replaceSelection(std::move(text), EditTransaction::Kind::InsertText, QStringLiteral("Replace Selection"),
-                         deferThematicBreak);
+    const bool replaced = replaceSelection(std::move(text), EditTransaction::Kind::InsertText,
+                                           QStringLiteral("Replace Selection"), deferThematicBreak);
     if (replaced) {
       maybeUpdateEmojiPopup();
     }
@@ -490,7 +489,8 @@ bool InputController::hasEditableSelection() const {
   return selectionSourceRange(start, end) || blockSelectionSourceRange(start, end);
 }
 
-bool InputController::replaceSelection(QString text, EditTransaction::Kind kind, QString label, bool deferThematicBreak) {
+bool InputController::replaceSelection(QString text, EditTransaction::Kind kind, QString label,
+                                       bool deferThematicBreak) {
   if (text.isEmpty() && kind == EditTransaction::Kind::DeleteText && tryRemoveExactWholeBlockSelection(kind, label)) {
     return true;
   }

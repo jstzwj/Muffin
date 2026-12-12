@@ -49,9 +49,8 @@ bool isImageParagraph(const MarkdownNode& node) {
   if (node.type() != BlockType::Paragraph || node.inlines().size() != 1)
     return false;
   const auto& content = node.inlines().front();
-  return content.type() == InlineType::Image ||
-         (content.type() == InlineType::Link && content.children().size() == 1 &&
-          content.children().front().type() == InlineType::Image);
+  return content.type() == InlineType::Image || (content.type() == InlineType::Link && content.children().size() == 1 &&
+                                                 content.children().front().type() == InlineType::Image);
 }
 
 qreal containerSourceLineHeight(const MarkdownNode& node, const RenderTheme& theme, const QString& key) {
@@ -604,8 +603,8 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildParagraphLike(const Markdo
     options.focusTextColor = focused->paint.color;
   options.lineHeightMultiplier = theme.lineHeightMultiplierForElement(elementKey, &node);
   options.alignment = resolvedStyle && resolvedStyle->text.alignment ? resolvedStyle->text.alignment
-                      : isImageParagraph(node)                      ? Qt::AlignHCenter
-                                                                    : Qt::AlignLeft;
+                      : isImageParagraph(node)                       ? Qt::AlignHCenter
+                                                                     : Qt::AlignLeft;
   options.textTransform = static_cast<TextTransform>(theme.textTransformForElement(elementKey, &node));
   options.textShadow = theme.textShadowForElement(elementKey, &node);
   options.textIndent =

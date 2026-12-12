@@ -230,14 +230,14 @@ int main(int argc, char** argv) {
   const double ratio = baseline > 0.0 ? dashes[2].syncMs / baseline : 0.0;
   const double walkBaseline = std::max(dashes[0].cursorAfterEditMs, std::max(dashes[1].cursorAfterEditMs, 1.0));
 
-  std::fprintf(stdout, "dash1=%.2f ms  dash2=%.2f ms  dash3=%.2f ms  (ratio=%.1fx baseline)\n",
-               dashes[0].syncMs, dashes[1].syncMs, dashes[2].syncMs, ratio);
+  std::fprintf(stdout, "dash1=%.2f ms  dash2=%.2f ms  dash3=%.2f ms  (ratio=%.1fx baseline)\n", dashes[0].syncMs,
+               dashes[1].syncMs, dashes[2].syncMs, ratio);
   std::fprintf(stdout, "cursorAfterEdit (tree-walk signal): dash1=%.2f dash2=%.2f dash3=%.2f ms\n",
                dashes[0].cursorAfterEditMs, dashes[1].cursorAfterEditMs, dashes[2].cursorAfterEditMs);
   std::fprintf(stdout, "snapshot undo record on dash3: %s  (the snapshot path means the caret was invalid)\n",
                dashes[2].tookSnapshotUndo ? "YES" : "no");
-  std::fprintf(stdout, "commit-rule: sync=%.2f ms  cursorAfterEdit=%.2f ms\n",
-               enterAfterRule.syncMs, enterAfterRule.cursorAfterEditMs);
+  std::fprintf(stdout, "commit-rule: sync=%.2f ms  cursorAfterEdit=%.2f ms\n", enterAfterRule.syncMs,
+               enterAfterRule.cursorAfterEditMs);
   std::fprintf(stdout, "source now contains a thematic break: %s\n", madeThematicBreak ? "YES" : "no");
 
   if (diagnostic) {

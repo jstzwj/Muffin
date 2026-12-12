@@ -172,8 +172,8 @@ PendingBlockMarker detectPendingBlockMarker(QStringView singleLine) {
     return marker;
   }
 
-  static const QRegularExpression thematicBreak(QStringLiteral(
-      "^[ ]{0,3}(?:(?:\\*[ \\t]*){3,}|(?:-[ \\t]*){3,}|(?:_[ \\t]*){3,})\\r?$"));
+  static const QRegularExpression thematicBreak(
+      QStringLiteral("^[ ]{0,3}(?:(?:\\*[ \\t]*){3,}|(?:-[ \\t]*){3,}|(?:_[ \\t]*){3,})\\r?$"));
   if (thematicBreak.matchView(singleLine).hasMatch()) {
     marker.kind = PendingBlockMarkerKind::ThematicBreak;
     marker.targetType = BlockType::ThematicBreak;

@@ -2561,7 +2561,8 @@ void InlineLayout::paintImagePreview(QPainter& painter, QPointF origin) const {
     if (!atom.loaded || atom.image.isNull()) {
       continue;
     }
-    const qreal spare = lineBoxes_.isEmpty() ? 0 : qMax<qreal>(0, lineBoxes_.front().width() - atom.displaySize.width());
+    const qreal spare =
+        lineBoxes_.isEmpty() ? 0 : qMax<qreal>(0, lineBoxes_.front().width() - atom.displaySize.width());
     const qreal offset = alignment_ & Qt::AlignHCenter ? spare / 2 : alignment_ & Qt::AlignRight ? spare : 0;
     const QRectF targetRect(origin.x() + offset, y, atom.displaySize.width(), atom.displaySize.height());
     if (atom.cssBox)

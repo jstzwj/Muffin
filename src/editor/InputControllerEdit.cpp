@@ -74,7 +74,8 @@ bool InputController::blockSelectionSourceRange(qsizetype& start, qsizetype& end
   return start < end;
 }
 
-bool InputController::editParagraph(TextBlockCommandBuilder::Operation operation, QString text, bool deferThematicBreak) {
+bool InputController::editParagraph(TextBlockCommandBuilder::Operation operation, QString text,
+                                    bool deferThematicBreak) {
   PerfTimer perf("input.editParagraph.buildCommand");
   BlockEditContextResolver resolver = contextResolver();
   BlockEditContext context;

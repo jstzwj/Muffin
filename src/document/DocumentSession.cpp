@@ -55,13 +55,12 @@ struct TopLevelSlice {
 };
 
 bool staysOnOneLine(QStringView removed, QStringView inserted) {
-  return !removed.contains(u'\n') && !removed.contains(u'\r') &&
-         !inserted.contains(u'\n') && !inserted.contains(u'\r');
+  return !removed.contains(u'\n') && !removed.contains(u'\r') && !inserted.contains(u'\n') && !inserted.contains(u'\r');
 }
 
 QVector<qsizetype> pendingMarkersAfterEdit(const muffin::PieceTable& text, const QVector<qsizetype>& before,
-                                         qsizetype start, qsizetype removed, QStringView inserted,
-                                         muffin::PendingMarkerEdit options) {
+                                           qsizetype start, qsizetype removed, QStringView inserted,
+                                           muffin::PendingMarkerEdit options) {
   if (options.restoreOffsets)
     return *options.restoreOffsets;
   if (before.isEmpty())
@@ -750,11 +749,12 @@ void muffin::DocumentSession::prepareBatch(std::shared_ptr<BatchTextCommand> com
             if (prepared->local) {
               const QSignalBlocker sessionSignals(this), documentSignals(&document_);
               const auto& delta = prepared->local->delta;
-              const auto* markers = direction < 0 ? &command->beforeMarkers
-                                    : direction > 0 ? &command->afterMarkers : nullptr;
-              localCommitted = tryApplyTopLevelLocalEdit(delta.start, delta.start + delta.removedText.size(),
-                                                         delta.insertedText, wasModified, {}, prepared->local,
-                                                         {.restoreOffsets = markers});
+              const auto* markers = direction < 0   ? &command->beforeMarkers
+                                    : direction > 0 ? &command->afterMarkers
+                                                    : nullptr;
+              localCommitted =
+                  tryApplyTopLevelLocalEdit(delta.start, delta.start + delta.removedText.size(), delta.insertedText,
+                                            wasModified, {}, prepared->local, {.restoreOffsets = markers});
             }
             if (prepared->local && !localCommitted) {
               prepareBatch(command, label, direction, {}, false);

@@ -120,11 +120,19 @@ void centeredImages() {
     session.setMarkdownText("<div align=\"center\">\n\n![image](" + src +
                                 ")\n\n</div>\n\n"
                                 "<div align=\"center\"><img src=\"" +
-                                src + "\"></div>\n\n"
-                                "![image](" + src + ")\n\n"
-                                "<img src=\"" + src + "\" style=\"width:80px\">\n\n"
-                                "[![image](" + src + ")](https://muffin.test/)\n\n"
-                                "<p><img src=\"" + src + "\"></p>\n",
+                                src +
+                                "\"></div>\n\n"
+                                "![image](" +
+                                src +
+                                ")\n\n"
+                                "<img src=\"" +
+                                src +
+                                "\" style=\"width:80px\">\n\n"
+                                "[![image](" +
+                                src +
+                                ")](https://muffin.test/)\n\n"
+                                "<p><img src=\"" +
+                                src + "\"></p>\n",
                             false);
     RenderTheme theme = RenderTheme::github();
     DocumentLayout layout;
@@ -148,9 +156,9 @@ void centeredImages() {
                   .arg(index)
                   .arg(first)
                   .arg(last));
-      require(qAbs((first + last) / 2 - block->rect().center().x()) < 2,
-              QString("HTML and Markdown center the image box at block %1, hits %2..%3")
-                  .arg(index).arg(first).arg(last));
+      require(
+          qAbs((first + last) / 2 - block->rect().center().x()) < 2,
+          QString("HTML and Markdown center the image box at block %1, hits %2..%3").arg(index).arg(first).arg(last));
       QImage painted(qCeil(block->rect().width()), qCeil(block->height() + 4), QImage::Format_ARGB32_Premultiplied);
       painted.fill(Qt::white);
       QPainter painter(&painted);

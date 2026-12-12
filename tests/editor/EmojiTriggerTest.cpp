@@ -61,9 +61,7 @@ struct Harness {
     require(view.hasFocus(), "emoji completion requires a focused editor");
   }
 
-  QListView* popup() const {
-    return view.viewport()->findChild<QListView*>(QStringLiteral("emojiPopup"));
-  }
+  QListView* popup() const { return view.viewport()->findChild<QListView*>(QStringLiteral("emojiPopup")); }
 
   QRect caretInViewport() const {
     const QRectF caret = view.effectiveCursorRect();

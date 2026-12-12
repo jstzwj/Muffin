@@ -508,8 +508,8 @@ void testCjkPunctuationProjection() {
   DocumentSession session;
   const QString phrase = QStringLiteral("格式");
   const QString following = QStringLiteral("紧接中文");
-  for (const QString& marker : {QStringLiteral("*"), QStringLiteral("**"), QStringLiteral("_"),
-                                QStringLiteral("__"), QStringLiteral("***")}) {
+  for (const QString& marker :
+       {QStringLiteral("*"), QStringLiteral("**"), QStringLiteral("_"), QStringLiteral("__"), QStringLiteral("***")}) {
     for (const QString& punctuation : {QStringLiteral("："), QStringLiteral("……"), QStringLiteral("..."),
                                        QStringLiteral("。"), QStringLiteral("，"), QStringLiteral(".")}) {
       const QString formatted = phrase + punctuation;
@@ -521,8 +521,8 @@ void testCjkPunctuationProjection() {
       const InlineProjection collapsed(inlines, source, {});
       require(collapsed.displayText() == formatted + following &&
                   collapsed.spans().front().bold == (marker.size() >= 2) &&
-                  collapsed.spans().front().italic == (marker.size() != 2) &&
-                  !collapsed.spans().back().bold && !collapsed.spans().back().italic,
+                  collapsed.spans().front().italic == (marker.size() != 2) && !collapsed.spans().back().bold &&
+                  !collapsed.spans().back().italic,
               QStringLiteral("style should apply only inside the markers in [%1]").arg(source));
     }
   }
@@ -590,8 +590,9 @@ void testParsedNestedEmphasisProjection() {
   for (const auto& [source, expected] : cases) {
     session.setMarkdownText(source, false);
     InlineProjection projection(blockAt(session, 0)->inlines(), source, {});
-    require(projection.displayText() == expected,
-            QStringLiteral("source [%1] displayed [%2], expected [%3]").arg(source, projection.displayText(), expected));
+    require(
+        projection.displayText() == expected,
+        QStringLiteral("source [%1] displayed [%2], expected [%3]").arg(source, projection.displayText(), expected));
   }
 }
 

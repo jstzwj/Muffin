@@ -646,9 +646,9 @@ bool EditorController::applyTransaction(const EditTransaction& transaction, bool
     nodeHints.push_back(LocalEditNodeHint{nodeId, replaceStart, BlockType::Unknown});
   }
   const auto& markers = undo ? command.beforeMarkers : command.afterMarkers;
-  const TextEditResult applied = session_->applyTextEdit(
-      replaceStart, replaceEnd - replaceStart, replacement, std::move(nodeHints),
-      {.restoreOffsets = markers ? &*markers : nullptr});
+  const TextEditResult applied =
+      session_->applyTextEdit(replaceStart, replaceEnd - replaceStart, replacement, std::move(nodeHints),
+                              {.restoreOffsets = markers ? &*markers : nullptr});
   qCDebug(undoPerf).nospace() << "undo.textDelta replaceStart=" << replaceStart
                               << " replaceLen=" << (replaceEnd - replaceStart)
                               << " replacementLen=" << replacement.size()

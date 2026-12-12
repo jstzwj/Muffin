@@ -125,8 +125,8 @@ EditOutcome applyEdit(EditorContext& ctx, TextEdit edit, const EditOptions& opti
       transaction = EditTransaction(
           options.kind, options.label,
           TextDeltaCommand{TextDelta{edit.sourceStart, outcome.removedText, insertedText}, beforeCursor, outcome.cursor,
-                           QVector<NodeId>{layoutBlockOf(session->document(), outcome.cursor.blockId)},
-                           markersBefore, session->pendingMarkerOffsets()});
+                           QVector<NodeId>{layoutBlockOf(session->document(), outcome.cursor.blockId)}, markersBefore,
+                           session->pendingMarkerOffsets()});
     } else {
       // The text before the edit is the text after it with the replacement undone: only the edit
       // itself changes the text, whichever way the session applied it.

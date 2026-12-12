@@ -931,16 +931,16 @@ QStringList tableCellDisplayTexts(const QString& markdown) {
 }
 
 void testIndentedTableCellProjection() {
-  QStringList texts = tableCellDisplayTexts(QStringLiteral(
-      "  | `命令`              | 说明    |  \n"
-      "  | ----------------- | ------- |\n"
-      "  | `chmod a+r *file*` | 增加读权限 |\n"
-      "   |  | `4` 和 [用户ID](url) |\n"
-      " a\\|b | 无外侧竖线\n"));
+  QStringList texts = tableCellDisplayTexts(QStringLiteral("  | `命令`              | 说明    |  \n"
+                                                           "  | ----------------- | ------- |\n"
+                                                           "  | `chmod a+r *file*` | 增加读权限 |\n"
+                                                           "   |  | `4` 和 [用户ID](url) |\n"
+                                                           " a\\|b | 无外侧竖线\n"));
   for (QString& text : texts) {
     text.remove(kInlineBoxSpacer);
   }
-  require(texts == QStringList{"命令", "说明", "chmod a+r *file*", "增加读权限", "", "4 和 用户ID", "a|b", "无外侧竖线"},
+  require(texts ==
+              QStringList{"命令", "说明", "chmod a+r *file*", "增加读权限", "", "4 和 用户ID", "a|b", "无外侧竖线"},
           QStringLiteral("indented table cell text mismatch: %1").arg(texts.join(" / ")));
 }
 

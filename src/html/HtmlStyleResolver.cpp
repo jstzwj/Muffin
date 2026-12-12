@@ -20,8 +20,8 @@ bool containsOnlyImage(const HtmlBox& box) {
       return false;
     content = child.get();
   }
-  return content && (content->tag() == HtmlTag::Image ||
-                     (content->tag() == HtmlTag::Anchor && containsOnlyImage(*content)));
+  return content &&
+         (content->tag() == HtmlTag::Image || (content->tag() == HtmlTag::Anchor && containsOnlyImage(*content)));
 }
 
 } // namespace
