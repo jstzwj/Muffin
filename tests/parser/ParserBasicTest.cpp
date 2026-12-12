@@ -298,9 +298,9 @@ void testSetextHeadingParseAndSerialize() {
 void testTableCellSourceRanges() {
   CmarkGfmParser parser;
   ParseOptions options;
-  const QString markdown = QStringLiteral("| Name | Value | Note |\n"
-                                          "| --- | --- | --- |\n"
-                                          "| C++20 | a\\|b | [x](u) |\n");
+  const QString markdown = QStringLiteral("  | Name | Value | Note |\n"
+                                          "  | --- | --- | --- |\n"
+                                          " | C++20 | a\\|b | [x](u) |\t\n");
 
   ParseResult parsed = parser.parseDocument(markdown, options);
   require(parsed.root != nullptr, QStringLiteral("Parser returned null root for table source range sample"));
@@ -322,6 +322,9 @@ void testTableCellSourceRanges() {
           QStringLiteral("Escaped pipe cell source range mismatch"));
   require(sourceTextForNode(markdown, childAt(bodyRow, 2)) == QStringLiteral("[x](u)"),
           QStringLiteral("Inline markdown cell source range mismatch"));
+  const SourceRange link = childAt(bodyRow, 2).sourceRange();
+  require(link.columnStart == 19 && link.columnEnd == 24,
+          QStringLiteral("Cell columns should include the row's own indentation"));
 }
 
 void testTaskListAndLooseListRoundTrip() {

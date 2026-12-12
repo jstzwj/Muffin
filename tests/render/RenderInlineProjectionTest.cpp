@@ -9,6 +9,7 @@
 #include "editor/SelectionController.h"
 #include "parser/CmarkGfmParser.h"
 #include "render/DocumentLayout.h"
+#include "render/InlineFormatting.h"
 #include "render/InlineLayout.h"
 #include "render/BlockLayout.h"
 #include "theme/RenderTheme.h"
@@ -929,6 +930,20 @@ QStringList tableCellDisplayTexts(const QString& markdown) {
   return texts;
 }
 
+void testIndentedTableCellProjection() {
+  QStringList texts = tableCellDisplayTexts(QStringLiteral(
+      "  | `命令`              | 说明    |  \n"
+      "  | ----------------- | ------- |\n"
+      "  | `chmod a+r *file*` | 增加读权限 |\n"
+      "   |  | `4` 和 [用户ID](url) |\n"
+      " a\\|b | 无外侧竖线\n"));
+  for (QString& text : texts) {
+    text.remove(kInlineBoxSpacer);
+  }
+  require(texts == QStringList{"命令", "说明", "chmod a+r *file*", "增加读权限", "", "4 和 用户ID", "a|b", "无外侧竖线"},
+          QStringLiteral("indented table cell text mismatch: %1").arg(texts.join(" / ")));
+}
+
 void selectTableCell(SelectionController& selection, const MarkdownNode& table, int row, int column) {
   const MarkdownNode* cell = TableModelOps::cellAt(table, row, column);
   require(cell != nullptr, QStringLiteral("selectTableCell: cell missing"));
@@ -1142,6 +1157,7 @@ int main(int argc, char** argv) {
   std::fflush(stderr);
   QApplication app(argc, argv);
 #define RUN_TEST(test) runTest(#test, test)
+  RUN_TEST(testIndentedTableCellProjection);
   RUN_TEST(testEmptyTableCellRendersEmpty);
   RUN_TEST(testTableCellEscapedPipeRendersDecoded);
   RUN_TEST(testInlineMarkerExpansion);

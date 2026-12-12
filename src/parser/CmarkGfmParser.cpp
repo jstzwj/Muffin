@@ -1572,8 +1572,10 @@ void annotateTableCellSourceRanges(QStringView markdown, const LineStartOffsetCa
     const qsizetype rowStart = lineOffsets.offsetForLineColumn(rowRange.lineStart, 1);
     const qsizetype rowEnd = lineOffsets.lineEndOffset(rowRange.lineStart);
     if (rowStart >= 0 && rowEnd >= rowStart) {
-      const QVector<TableCellFieldRange> fields =
-          tableRowFieldRanges(markdown.mid(rowStart, rowEnd - rowStart), rowStart);
+      // Like cmark-gfm, recognize optional outer pipes after skipping row padding.
+      // Keep cell offsets relative to the original source, including the indentation.
+      const QStringView row = trimmedLine(markdown, rowStart, rowEnd);
+      const QVector<TableCellFieldRange> fields = tableRowFieldRanges(row, row.data() - markdown.data());
       int column = 0;
       for (const auto& child : node.children()) {
         if (child->type() == BlockType::TableCell && column < fields.size()) {
