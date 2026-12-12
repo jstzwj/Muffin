@@ -65,7 +65,14 @@ struct InlineProjectionSpan {
   bool superscript = false; // ^text^: raised baseline propagated onto content spans
   bool folded = false;      // Render-level smart-punct token (e.g. "--"->en-dash): source range is
                             // wider than the single display glyph, so edits/delete act on the whole token.
+  bool imageSourceRevealed = false;
   QString href;             // Non-empty for Image and Link Atom spans
+
+  // An expanded image still owns the entire image for commands and preview.
+  // Its opener and URL have their own spans, so only the label maps to this atom.
+  InlineRange caretSourceRange() const {
+    return imageSourceRevealed ? InlineRange{contentSourceStart, contentSourceEnd} : InlineRange{sourceStart, sourceEnd};
+  }
 };
 
 // What makes an inline's markdown markers (e.g. `**`, `$`, `~~`) appear in the projection.

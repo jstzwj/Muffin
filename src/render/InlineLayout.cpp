@@ -118,19 +118,6 @@ QString layoutTextForDisplayText(QString text) {
   return text;
 }
 
-bool isImageSourceRevealed(const QVector<InlineProjectionSpan>& spans, const InlineProjectionSpan& imageSpan) {
-  for (const InlineProjectionSpan& span : spans) {
-    if (span.type != InlineType::Image ||
-        (span.kind != InlineSpanKind::OpenMarker && span.kind != InlineSpanKind::HiddenSyntax)) {
-      continue;
-    }
-    if (span.sourceStart >= imageSpan.sourceStart && span.sourceEnd <= imageSpan.sourceEnd) {
-      return true;
-    }
-  }
-  return false;
-}
-
 // Linear RGB-A blend of two opaque theme colours, used to animate a `:hover { color }`
 // between the element base colour and the hover target as the HoverAnimator phase ramps.
 QColor lerpColor(const QColor& from, const QColor& to, qreal t) {
@@ -1866,7 +1853,7 @@ void InlineLayout::buildImageAtoms(const QVector<InlineNode>& inlines, const Ren
       continue;
     }
 
-    const bool collapsed = !isImageSourceRevealed(spans, span);
+    const bool collapsed = !span.imageSourceRevealed;
     const QString& srcUrl = span.href;
     const QUrl resolved = resolvedUrlForDocumentResource(srcUrl, documentPath);
     const QString resourceKey = resolved.toString(QUrl::FullyEncoded);

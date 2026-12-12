@@ -1,4 +1,5 @@
 #include "EditorViewTestUtils.h"
+#include "render/ImageLoader.h"
 #include "theme/CssThemeMapper.h"
 #include <QElapsedTimer>
 #include <QFile>
@@ -421,6 +422,80 @@ void testTextHitActivationAddsSourceOffsetForInlineEditing() {
           "text hit inline insert mismatch");
 }
 
+void testEmptyImageAltEditing() {
+  DocumentSession session;
+  EditorView view;
+  EditorController controller;
+  controller.attach(&session, &view);
+  view.resize(900, 500);
+  const QString url = QStringLiteral("https://muffin.test/empty-alt.png");
+  QImage image(100, 50, QImage::Format_ARGB32_Premultiplied);
+  image.fill(Qt::blue);
+  ImageLoader::instance().store(url, image);
+  const QString markdown = "![](" + url + ")";
+  session.setMarkdownText(markdown, false);
+  view.setDocument(session.document());
+  auto* block = blockAt(session, 0);
+  const auto click = [&](QPointF pos) {
+    QMouseEvent press(QEvent::MouseButtonPress, pos, pos, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &press);
+    QMouseEvent release(QEvent::MouseButtonRelease, pos, pos, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &release);
+  };
+  // Click the leading half of the image to reveal its syntax with the caret before '!'.
+  click(view.nodeRect(block->id()).center() - QPointF(20, 0));
+  require(controller.selection().cursorPosition().text.sourceOffset == 0, "click should reveal the image opener");
+  const auto rect = view.nodeRect(block->id());
+  const auto* imageBlock = view.blockAtViewportPos(rect.center());
+  require(imageBlock && imageBlock->inlineLayout(), "image paragraph should have an inline layout");
+  const auto* layout = imageBlock->inlineLayout();
+  require(layout->displayText() == markdown, "active image should reveal editable source");
+  for (qsizetype offset = 0; offset <= 4; ++offset) {
+    const auto pos = layout->cursorRectForSourceOffset(offset).center();
+    require(view.hitTest(rect.topLeft() + pos).sourceOffset == offset, "image syntax carets should round-trip");
+  }
+  click(rect.topLeft() + layout->cursorRectForSourceOffset(2).center());
+  require(controller.selection().cursorPosition().text.sourceOffset == 2, "activation must keep the alt offset");
+  auto& input = controller.inputController();
+  require(input.insertText(QStringLiteral("图")), "insert first alt character");
+  require(session.markdownText().toString() == "![图](" + url + ")", "first edit belongs inside empty alt");
+  require(controller.selection().cursorPosition().text.sourceOffset == 3, "caret should follow the first character");
+  require(input.insertText(QStringLiteral("片")), "continue editing alt text");
+  require(session.markdownText().toString() == "![图片](" + url + ")", "subsequent edit belongs inside alt");
+
+  session.setMarkdownText(markdown, false);
+  setSourceCursor(controller.selection(), blockAt(session, 0), 0, 0);
+  for (qsizetype offset = 1; offset <= 2; ++offset) {
+    require(pressKey(input, &view, Qt::Key_Right), "right arrow should traverse the image opener");
+    require(controller.selection().cursorPosition().text.sourceOffset == offset, "arrow should keep the source offset");
+  }
+  require(input.insertText(QStringLiteral("alt")), "insert alt text after keyboard navigation");
+  require(session.markdownText().toString() == "![alt](" + url + ")", "keyboard edit should keep the original URL");
+  controller.undo();
+  require(session.markdownText().toString() == markdown, "undo should restore the empty image label");
+}
+
+void testRevealedImageSourceMapping() {
+  for (const auto& alt : {QString(), QStringLiteral("图片")}) {
+    const QString source = "prefix ![" + alt + "](x.png) suffix";
+    DocumentSession session;
+    session.setMarkdownText(source, false);
+    InlineProjectionState state;
+    state.cursorSourceOffset = source.indexOf('[') + 1;
+    const InlineProjection projection(blockAt(session, 0)->inlines(), source, state, 0);
+    require(projection.displayText() == source, "image syntax should be revealed inside a sentence");
+    for (auto bias : {InlineProjectionBias::Forward, InlineProjectionBias::Backward}) {
+      for (qsizetype offset = 0; offset <= source.size(); ++offset) {
+        qsizetype display = -1, mapped = -1;
+        require(projection.displayOffsetForSourceOffset(offset, bias, display) && display == offset,
+                "revealed image must map each source boundary to its displayed position");
+        require(projection.sourceOffsetForDisplayOffset(display, bias, mapped) && mapped == offset,
+                "revealed image must map each displayed boundary back to its source");
+      }
+    }
+  }
+}
+
 void testDoubleDollarNavigationEditAndUndo() {
   DocumentSession session;
   EditorView view;
@@ -522,6 +597,8 @@ int main(int argc, char** argv) {
   }
   QApplication app(argc, argv);
 #define RUN_TEST(test) runTest(#test, test)
+  RUN_TEST(testEmptyImageAltEditing);
+  RUN_TEST(testRevealedImageSourceMapping);
   RUN_TEST(testInlineProjectionMarkerSourcePositions);
   RUN_TEST(testInlineProjectionUsesParserSourceRangesForRepeatedUnicodeMarkers);
   RUN_TEST(testInlineProjectionUsesParserSourceRangesForRepeatedNonCanonicalMarkdown);

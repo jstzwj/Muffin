@@ -577,12 +577,13 @@ bool InlineProjection::sourceOffsetForDisplayOffset(qsizetype displayOffset, Inl
       if (displayOffset < span.displayStart || displayOffset > span.displayEnd) {
         continue;
       }
-      if (span.displayEnd <= span.displayStart || span.sourceEnd <= span.sourceStart) {
-        sourceOffset = span.sourceEnd;
+      const auto range = span.caretSourceRange();
+      if (span.displayEnd <= span.displayStart || range.end <= range.start) {
+        sourceOffset = range.end;
       } else if (displayOffset <= span.displayStart) {
-        sourceOffset = span.sourceStart;
+        sourceOffset = range.start;
       } else if (displayOffset >= span.displayEnd) {
-        sourceOffset = span.sourceEnd;
+        sourceOffset = range.end;
       } else {
         sourceOffset =
             qBound<qsizetype>(span.contentSourceStart, span.contentSourceStart + displayOffset - span.displayStart,
@@ -595,8 +596,9 @@ bool InlineProjection::sourceOffsetForDisplayOffset(qsizetype displayOffset, Inl
   }
   for (const InlineProjectionSpan& span : spans_) {
     if (displayOffset <= span.displayEnd) {
-      if (span.displayEnd <= span.displayStart || span.sourceEnd <= span.sourceStart) {
-        sourceOffset = span.sourceStart;
+      const auto range = span.caretSourceRange();
+      if (span.displayEnd <= span.displayStart || range.end <= range.start) {
+        sourceOffset = range.start;
       } else if (displayOffset <= span.displayStart) {
         sourceOffset = span.contentSourceStart;
       } else if (displayOffset >= span.displayEnd) {
@@ -626,10 +628,11 @@ bool InlineProjection::displayOffsetForSourceOffset(qsizetype sourceOffset, Inli
   if (bias == InlineProjectionBias::Forward) {
     for (qsizetype i = spans_.size() - 1; i >= 0; --i) {
       const InlineProjectionSpan& span = spans_.at(i);
-      if (sourceOffset < span.sourceStart || sourceOffset > span.sourceEnd) {
+      const auto range = span.caretSourceRange();
+      if (sourceOffset < range.start || sourceOffset > range.end) {
         continue;
       }
-      if (span.displayEnd <= span.displayStart || span.sourceEnd <= span.sourceStart) {
+      if (span.displayEnd <= span.displayStart || range.end <= range.start) {
         displayOffset = span.displayEnd;
       } else if (sourceOffset <= span.contentSourceStart) {
         displayOffset = span.displayStart;
@@ -645,8 +648,9 @@ bool InlineProjection::displayOffsetForSourceOffset(qsizetype sourceOffset, Inli
     return true;
   }
   for (const InlineProjectionSpan& span : spans_) {
-    if (sourceOffset <= span.sourceEnd) {
-      if (span.displayEnd <= span.displayStart || span.sourceEnd <= span.sourceStart) {
+    const auto range = span.caretSourceRange();
+    if (sourceOffset <= range.end) {
+      if (span.displayEnd <= span.displayStart || range.end <= range.start) {
         displayOffset = span.displayStart;
       } else if (sourceOffset <= span.contentSourceStart) {
         displayOffset = span.displayStart;
@@ -1495,6 +1499,7 @@ void InlineProjection::appendInline(BuildState& state, const InlineNode& node, q
     }
     appendTextSpan(state, node.type(), InlineSpanKind::Atom, sourceStart, sourceEnd, labelStart, labelEnd, alt, true);
     state.spans.last().href = src;
+    state.spans.last().imageSourceRevealed = true;
     if (labelEnd < sourceEnd) {
       appendTextSpan(state, node.type(), InlineSpanKind::HiddenSyntax, labelEnd, sourceEnd,
                      state.sourceText->mid(labelEnd, sourceEnd - labelEnd), false);
