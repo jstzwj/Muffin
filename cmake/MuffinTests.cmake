@@ -585,7 +585,7 @@ list(FILTER _tab_test_app_sources INCLUDE REGEX "^src/app/.*\\.(cpp|h)$")
 muffin_add_test(NAME MuffinDocumentTabsTest SOURCE tests/app/DocumentTabsTest.cpp LINK MuffinUi
   EXTRA_LINK Qt6::Test Qt6::Svg Qt6::PrintSupport Qt6::Concurrent
   EXTRA_SOURCES ${_tab_test_app_sources} tests/app/WindowsUpdateTest.cpp tests/app/SplitViewTest.cpp
-    tests/app/CommandTableTest.cpp src/icons.qrc src/translations.qrc ${MUFFIN_THEMES_QRC} ${MUFFIN_HELP_QRC} ${MUFFIN_EMOJI_QRC}
+    tests/app/CommandTableTest.cpp src/icons.qrc $<TARGET_OBJECTS:MuffinTranslations> ${MUFFIN_THEMES_QRC} ${MUFFIN_HELP_QRC} ${MUFFIN_EMOJI_QRC}
   RESOURCE_LOCK SYNTHETIC_IME)
 if(WIN32)
   target_link_libraries(MuffinDocumentTabsTest PRIVATE bcrypt msi.lib)
@@ -693,7 +693,7 @@ target_include_directories(MuffinCmarkAutolinkProbe PRIVATE
   third_party/cmark-gfm/src third_party/cmark-gfm/extensions ${CMAKE_CURRENT_BINARY_DIR}/third_party/cmark-gfm/src)
 add_executable(MuffinGuiPerformanceProbe EXCLUDE_FROM_ALL
   scripts/gui_performance_probe.cpp ${_tab_test_app_sources}
-  src/icons.qrc src/translations.qrc ${MUFFIN_THEMES_QRC} ${MUFFIN_HELP_QRC} ${MUFFIN_EMOJI_QRC})
+  src/icons.qrc $<TARGET_OBJECTS:MuffinTranslations> ${MUFFIN_THEMES_QRC} ${MUFFIN_HELP_QRC} ${MUFFIN_EMOJI_QRC})
 target_link_libraries(MuffinGuiPerformanceProbe PRIVATE MuffinUi Qt6::Test Qt6::Svg Qt6::PrintSupport Qt6::Concurrent)
 target_compile_definitions(MuffinGuiPerformanceProbe PRIVATE
   MUFFIN_VERSION="${MUFFIN_EFFECTIVE_VERSION}" MUFFIN_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -706,7 +706,7 @@ if(WIN32)
     set_tests_properties(MuffinWindowsTls-${backend} PROPERTIES
       ENVIRONMENT_MODIFICATION "${MUFFIN_TEST_ENVIRONMENT_MODIFICATIONS}")
   endforeach()
-  muffin_add_test(NAME MuffinWindowsIntegrationTest SOURCE tests/app/WindowsIntegrationTest.cpp LINK MuffinCore EXTRA_SOURCES src/app/WindowsIntegration.cpp src/translations.qrc "${MUFFIN_SHELL_TRANSLATIONS_RC}" EXTRA_LINK Qt6::Gui advapi32 shell32)
+  muffin_add_test(NAME MuffinWindowsIntegrationTest SOURCE tests/app/WindowsIntegrationTest.cpp LINK MuffinCore EXTRA_SOURCES src/app/WindowsIntegration.cpp $<TARGET_OBJECTS:MuffinTranslations> "${MUFFIN_SHELL_TRANSLATIONS_RC}" EXTRA_LINK Qt6::Gui advapi32 shell32)
   target_include_directories(MuffinWindowsIntegrationTest PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
   add_dependencies(MuffinWindowsIntegrationTest muffin-shell-translations)
   find_program(MUFFIN_TEST_DOTNET_COMMAND dotnet)
@@ -733,9 +733,9 @@ if(APPLE)
       "ICU_DATA=unset:")
   endforeach()
 endif()
-muffin_add_test(NAME MuffinTranslationResourceTest SOURCE tests/app/TranslationResourceTest.cpp LINK Qt6::Widgets EXTRA_SOURCES src/translations.qrc RESOURCE_LOCK)
+muffin_add_test(NAME MuffinTranslationResourceTest SOURCE tests/app/TranslationResourceTest.cpp LINK Qt6::Widgets EXTRA_SOURCES $<TARGET_OBJECTS:MuffinTranslations> RESOURCE_LOCK)
 target_compile_definitions(MuffinTranslationResourceTest PRIVATE MUFFIN_TRANSLATIONS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/translations")
-muffin_add_test(NAME MuffinLanguageIntegrationTest SOURCE tests/app/LanguageIntegrationTest.cpp LINK MuffinUi EXTRA_SOURCES src/app/LanguageManager.cpp src/app/LanguageManager.h src/app/HelpViewerDialog.cpp src/app/HelpViewerDialog.h src/translations.qrc ${MUFFIN_HELP_QRC} ${MUFFIN_THEMES_QRC} RESOURCE_LOCK)
+muffin_add_test(NAME MuffinLanguageIntegrationTest SOURCE tests/app/LanguageIntegrationTest.cpp LINK MuffinUi EXTRA_SOURCES src/app/LanguageManager.cpp src/app/LanguageManager.h src/app/HelpViewerDialog.cpp src/app/HelpViewerDialog.h $<TARGET_OBJECTS:MuffinTranslations> ${MUFFIN_HELP_QRC} ${MUFFIN_THEMES_QRC} RESOURCE_LOCK)
 
 # Spell check: the test binary embeds the zlib-compressed dictionaries, and
 # that high-entropy blob trips Huorong's HEUR:Ransom STATIC heuristic on local

@@ -841,6 +841,16 @@ void exportPreferencesAndOutputs() {
   require(page->findChild<QCheckBox*>("ExportPdfHeadingBreak")->isChecked() &&
               page->findChild<QCheckBox*>("ExportPdfLevelTwoHeadingBreak")->isChecked(),
           "PDF retains both checked heading break settings after switching formats");
+  const auto checkHeadingLabels = [&](const QString& language, const QString& first, const QString& second) {
+    require(LanguageManager::instance().setLanguage(language), "load PDF settings language");
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::LanguageChange);
+    const auto* h1 = page->findChild<QCheckBox*>("ExportPdfHeadingBreak");
+    const auto* h2 = page->findChild<QCheckBox*>("ExportPdfLevelTwoHeadingBreak");
+    require(h1 && h2 && h1->text() == first && h2->text() == second, "both PDF heading options are localized");
+  };
+  checkHeadingLabels("zh_CN", "每个一级标题另起一页", "每个二级标题另起一页");
+  checkHeadingLabels("zh_TW", "每個一級標題另起一頁", "每個二級標題另起一頁");
+  checkHeadingLabels("en", "Start each level-one heading on a new page", "Start each level-two heading on a new page");
   const auto captures = qEnvironmentVariable("MUFFIN_EXPORT_SCREENSHOT_DIR");
   if (!captures.isEmpty()) {
     QDir().mkpath(captures);

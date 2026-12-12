@@ -137,32 +137,11 @@ set(MUFFIN_TRANSLATION_SOURCES
   translations/muffin_nl.ts
 )
 
-set(MUFFIN_TRANSLATION_BINARY_SOURCES
-  translations/muffin_ja.qm
-  translations/muffin_zh_CN.qm
-  translations/muffin_vi.qm
-  translations/muffin_fr.qm
-  translations/muffin_es.qm
-  translations/muffin_ru.qm
-  translations/muffin_de.qm
-  translations/muffin_pt_BR.qm
-  translations/muffin_ko.qm
-  translations/muffin_it.qm
-  translations/muffin_zh_TW.qm
-  translations/muffin_tr.qm
-  translations/muffin_pl.qm
-  translations/muffin_nl.qm
-)
-
 # Vietnamese supplements are maintained locally; keep them out of lupdate,
 # which extracts only Muffin's own strings.
 set(MUFFIN_LOCAL_TRANSLATION_SOURCES
   ${MUFFIN_TRANSLATION_SOURCES}
   translations/qtbase_vi.ts
-)
-set(MUFFIN_LOCAL_TRANSLATION_BINARY_SOURCES
-  ${MUFFIN_TRANSLATION_BINARY_SOURCES}
-  translations/qtbase_vi.qm
 )
 
 # Qt base translations for standard dialog buttons (Save, Discard, Cancel, etc.)
@@ -249,35 +228,26 @@ if(MUFFIN_LUPDATE_EXECUTABLE)
   )
 endif()
 
-if(MUFFIN_LRELEASE_EXECUTABLE)
-  add_custom_target(release_translations
-    COMMAND
-      "${MUFFIN_LRELEASE_EXECUTABLE}"
-      ${MUFFIN_LOCAL_TRANSLATION_SOURCES}
-    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    COMMENT "Compile Qt Linguist translation files"
-    VERBATIM
-  )
-endif()
-
-foreach(MUFFIN_TRANSLATION_BINARY_SOURCE IN LISTS MUFFIN_LOCAL_TRANSLATION_BINARY_SOURCES)
-  if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${MUFFIN_TRANSLATION_BINARY_SOURCE}")
-    if(MUFFIN_LRELEASE_EXECUTABLE)
-      message(STATUS "Generating missing translation resource ${MUFFIN_TRANSLATION_BINARY_SOURCE}")
-      execute_process(
-        COMMAND
-          "${MUFFIN_LRELEASE_EXECUTABLE}"
-          ${MUFFIN_LOCAL_TRANSLATION_SOURCES}
-        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-        COMMAND_ERROR_IS_FATAL ANY
-      )
-    else()
-      message(FATAL_ERROR
-        "Missing ${MUFFIN_TRANSLATION_BINARY_SOURCE}. "
-        "Install Qt Linguist tools, provide lrelease on PATH, or commit the generated .qm file.")
-    endif()
+# A checkout can already contain catalogs from an older build. Track each TS
+# as an input so a normal build refreshes the affected QM before embedding it.
+set(MUFFIN_LOCAL_TRANSLATION_BINARY_SOURCES)
+foreach(ts IN LISTS MUFFIN_LOCAL_TRANSLATION_SOURCES)
+  cmake_path(REPLACE_EXTENSION ts ".qm" OUTPUT_VARIABLE qm)
+  set(qm "${CMAKE_CURRENT_SOURCE_DIR}/${qm}")
+  if(MUFFIN_LRELEASE_EXECUTABLE)
+    add_custom_command(OUTPUT "${qm}"
+      COMMAND "${MUFFIN_LRELEASE_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/${ts}" -qm "${qm}"
+      DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/${ts}"
+      COMMENT "Compiling ${ts}"
+      VERBATIM)
+  elseif(NOT EXISTS "${qm}")
+    message(FATAL_ERROR "Missing ${qm}. Install Qt Linguist tools or provide lrelease on PATH.")
   endif()
+  list(APPEND MUFFIN_LOCAL_TRANSLATION_BINARY_SOURCES "${qm}")
 endforeach()
+if(MUFFIN_LRELEASE_EXECUTABLE)
+  add_custom_target(release_translations DEPENDS ${MUFFIN_LOCAL_TRANSLATION_BINARY_SOURCES})
+endif()
 
 set(MUFFIN_QT_TRANSLATION_CANDIDATE_DIRS)
 if(MUFFIN_QT_TRANSLATION_SOURCE_DIR)
@@ -1129,8 +1099,16 @@ if(NOT MUFFIN_EMOJI_QRC_EXISTING STREQUAL "${MUFFIN_EMOJI_QRC_CONTENT}")
   file(WRITE "${MUFFIN_EMOJI_QRC}" "${MUFFIN_EMOJI_QRC_CONTENT}")
 endif()
 
+# Compile and register the same resources in the app and the UI tests.
+qt_add_resources(MUFFIN_TRANSLATION_QRC_SOURCES src/translations.qrc)
+add_library(MuffinTranslations OBJECT ${MUFFIN_TRANSLATION_QRC_SOURCES})
+target_link_libraries(MuffinTranslations PRIVATE Qt6::Core)
+if(TARGET release_translations)
+  add_dependencies(MuffinTranslations release_translations)
+endif()
+
 add_executable(Muffin
-  src/translations.qrc
+  $<TARGET_OBJECTS:MuffinTranslations>
   src/icons.qrc
   ${MUFFIN_THEMES_QRC}
   ${MUFFIN_HELP_QRC}
