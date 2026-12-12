@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.19] - 2026-12-12
+
+### Added
+
+- Start each level-two heading on a new PDF page independently of the level-one setting. Both options can be enabled together. ([#52](https://github.com/jstzwj/Muffin/issues/52))
+
+### Changed
+
+- Center images that occupy a paragraph of their own. Inline images still flow with the surrounding text. ([#53](https://github.com/jstzwj/Muffin/issues/53))
+- Wait for Enter before turning a typed `***` or `---` into a horizontal rule. You can keep typing to start bold italic text. ([#49](https://github.com/jstzwj/Muffin/issues/49))
+
+### Fixed
+
+- Render bold italic text without leaving an extra asterisk on either side. ([#48](https://github.com/jstzwj/Muffin/issues/48))
+- Recognize emphasis ending in punctuation before Chinese text and keep trailing Chinese sentences out of bare links. ([#47](https://github.com/jstzwj/Muffin/issues/47))
+- Display images with empty alt text and keep the caret between the brackets when entering a description. ([#46](https://github.com/jstzwj/Muffin/issues/46), [#56, item 4](https://github.com/jstzwj/Muffin/issues/56))
+- Position emoji suggestions at the caret and dismiss them when switching applications. ([#50](https://github.com/jstzwj/Muffin/issues/50))
+- Preserve both columns and their inline formatting in indented Markdown tables. ([#55](https://github.com/jstzwj/Muffin/issues/55))
+- Paint table header and body backgrounds defined by themes, including GitHub and Newsprint. ([#45](https://github.com/jstzwj/Muffin/issues/45))
+- Refresh changed translations during incremental builds so new settings such as the PDF page break option appear in the selected language. ([#52](https://github.com/jstzwj/Muffin/issues/52))
+
 ## [0.7.18] - 2026-12-05
 
 ### Added
@@ -924,7 +945,8 @@ An internal-architecture release. No user-visible behavior changes — every edi
 - **List indentation** - Fixed list item indent/outdent logic
 - **Cross-platform build** - Added `libxcb-util-dev` dependency for Linux CI and offscreen rendering environment for macOS tests
 
-[Unreleased]: https://github.com/jstzwj/Muffin/compare/v0.7.18...HEAD
+[Unreleased]: https://github.com/jstzwj/Muffin/compare/v0.7.19...HEAD
+[0.7.19]: https://github.com/jstzwj/Muffin/compare/v0.7.18...v0.7.19
 [0.7.18]: https://github.com/jstzwj/Muffin/compare/v0.7.17...v0.7.18
 [0.7.17]: https://github.com/jstzwj/Muffin/compare/v0.7.16...v0.7.17
 [0.7.4]: https://github.com/jstzwj/Muffin/releases/tag/v0.7.4
