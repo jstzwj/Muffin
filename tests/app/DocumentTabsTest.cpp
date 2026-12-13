@@ -2788,6 +2788,61 @@ void fileTreeOpeningPreservesScrollPosition() {
   require(bar->value() == browsedPosition, "status updates preserve the user's browsing position");
 }
 
+void sidebarRemembersExplicitPanel() {
+  using Panel = SidebarWidget::Panel;
+  SettingsOverride startup("files/startupBehavior", 1);
+  SettingsOverride session("session/window", QVariantMap{});
+  SettingsOverride visibility("view/sidebarVisible", false);
+  SettingsOverride preference("view/sidebarPanel", "unknown");
+  Fixture original;
+  auto* sidebar = original.window.findChild<SidebarWidget*>();
+  auto* toggle = action(original.window, "Show / Hide Sidebar");
+  require(sidebar->panel() == Panel::Files && !sidebar->isVisible(), "unknown panel falls back to Files");
+  toggle->trigger();
+  sidebar->findChild<QToolButton*>("OutlineTabButton")->click();
+  auto* first = original.open(original.file("a.md", "# First\n"));
+  original.open(original.file("b.md", "# Second\n"));
+  auto* tree = sidebar->findChild<QTreeView*>("OutlineTree");
+  waitUntil([&] { return tree->isVisible() && tree->model()->index(0, 0).data() == "Second"; },
+            "opening another file updates the visible outline");
+  original.tabs->setCurrentWidget(first);
+  waitUntil([&] { return tree->model()->index(0, 0).data() == "First"; }, "tab switch updates the outline");
+  toggle->trigger();
+  require(original.window.close(), "close with the sidebar hidden");
+
+  Fixture restored;
+  restored.window.restoreStartupFile();
+  auto* current = restored.window.findChild<SidebarWidget*>();
+  auto* show = action(restored.window, "Show / Hide Sidebar");
+  require(!current->isVisible() && current->panel() == Panel::Outline,
+          "restoring the workspace keeps the sidebar hidden and remembers Outline");
+  show->trigger();
+  auto* restoredTree = current->findChild<QTreeView*>("OutlineTree");
+  waitUntil([&] { return restoredTree->isVisible() && restoredTree->model()->index(0, 0).data() == "First"; },
+            "showing the restored sidebar displays the active document's headings");
+
+  action(restored.window, QString::fromUtf8("Find in Folder…"))->trigger();
+  require(current->panel() == Panel::Search && SidebarWidget().panel() == Panel::Outline,
+          "folder search is temporary in this window");
+  current->findChild<QToolButton*>("SearchFilesButton")->click();
+  require(current->panel() == Panel::Outline, "closing search returns to the previous tab");
+  action(restored.window, "Show in Sidebar")->trigger();
+  require(current->panel() == Panel::Files && SidebarWidget().panel() == Panel::Outline,
+          "revealing a file does not change the preferred tab");
+  show->trigger();
+  show->trigger();
+  require(current->panel() == Panel::Outline, "reopening after a reveal restores the preferred tab");
+  restored.window.openFolderAtPath(original.directory.path());
+  require(current->panel() == Panel::Files && SidebarWidget().panel() == Panel::Outline,
+          "opening a folder shows Files without changing the preference");
+  current->findChild<QToolButton*>("FilesTabButton")->click();
+  require(SidebarWidget().panel() == Panel::Files, "explicitly selecting the already visible Files tab counts");
+  action(restored.window, "Outline")->trigger();
+  require(SidebarWidget().panel() == Panel::Outline, "the Outline command also saves the preference");
+  action(restored.window, "File Tree")->trigger();
+  require(SidebarWidget().panel() == Panel::Files, "the File Tree command saves the preference");
+}
+
 void workspaceSidebarWidth() {
   Fixture f;
   f.window.openFolderAtPath(f.directory.path());
@@ -5431,6 +5486,7 @@ int main(int argc, char** argv) {
     return 0;
   runTest("directoryTreeFollowsTabsUnlessPinned", directoryTreeFollowsTabsUnlessPinned);
   runTest("followingDirectorySurvivesRestart", followingDirectorySurvivesRestart);
+  runTest("sidebarRemembersExplicitPanel", sidebarRemembersExplicitPanel);
   runTest("fileTreeOpeningPreservesScrollPosition", fileTreeOpeningPreservesScrollPosition);
   if (QCoreApplication::arguments().contains(QStringLiteral("--sidebar-file-open")))
     return 0;

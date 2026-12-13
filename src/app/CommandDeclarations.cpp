@@ -1942,20 +1942,28 @@ const std::vector<muffin::CommandDeclaration>& muffin::commandDeclarations() {
          .checkable = true,
          .handler =
              [](MainWindow& window) {
+               const bool visible = window.commands_.action(QStringLiteral("view.sidebar"))->isChecked();
+               if (visible)
+                 window.sidebar_->setPanel(window.sidebar_->preferredPanel());
                window.updateSidebarMode();
-               QSettings().setValue(QStringLiteral("view/sidebarVisible"),
-                                    window.commands_.action(QStringLiteral("view.sidebar"))->isChecked());
+               QSettings().setValue(QStringLiteral("view/sidebarVisible"), visible);
              }},
         {.id = QStringLiteral("view.outline"),
          .category = CommandCategory::View,
          .text = muffin::MainWindow::tr("Outline"),
          .shortcut = QKeySequence(QStringLiteral("Ctrl+Shift+1")),
-         .handler = [](MainWindow& window) { window.setSidebarPanel(SidebarWidget::Panel::Outline); }},
+         .handler =
+             [](MainWindow& window) {
+               window.setSidebarPanel(SidebarWidget::Panel::Outline, SidebarWidget::PanelChange::UserSelection);
+             }},
         {.id = QStringLiteral("view.file_tree"),
          .category = CommandCategory::View,
          .text = muffin::MainWindow::tr("File Tree"),
          .shortcut = QKeySequence(QStringLiteral("Ctrl+Shift+3")),
-         .handler = [](MainWindow& window) { window.setSidebarPanel(SidebarWidget::Panel::Files); }},
+         .handler =
+             [](MainWindow& window) {
+               window.setSidebarPanel(SidebarWidget::Panel::Files, SidebarWidget::PanelChange::UserSelection);
+             }},
         {.id = QStringLiteral("view.source_mode"),
          .category = CommandCategory::View,
          .text = muffin::MainWindow::tr("Source Code Mode"),

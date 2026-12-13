@@ -328,12 +328,10 @@ void muffin::MainWindow::restoreSessionState(const QVariantMap& snapshot) {
     return;
   {
     const QScopedValueRollback<bool> guard(sessionUpdatesPaused_, true);
-    // Explicitly suppress the automatic parent-folder fallback: an empty saved
-    // workspace means the user closed it, even if some files remain open.
-    sidebar_->setFolderRoot({});
+    // Restore the tree without invoking Open Folder, which reveals the Files
+    // panel. An empty root still suppresses automatic parent-folder fallback.
     const QString folder = snapshot.value(QStringLiteral("folder")).toString();
-    if (QFileInfo(folder).isDir())
-      openFolderAtPath(folder);
+    sidebar_->setFolderRoot(QFileInfo(folder).isDir() ? folder : QString{});
     if (snapshot.contains(QStringLiteral("folderState")))
       sidebar_->restoreFolderState(snapshot.value(QStringLiteral("folderState")).toMap());
     const QStringList files = snapshot.value(QStringLiteral("files")).toStringList();

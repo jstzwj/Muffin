@@ -269,7 +269,8 @@ private:
   void setTypewriterMode(bool enabled);
   void saveAppearanceFocusMode(bool enabled) const;
   void saveAppearanceTypewriterMode(bool enabled) const;
-  void setSidebarPanel(SidebarWidget::Panel panel);
+  void setSidebarPanel(SidebarWidget::Panel panel,
+                       SidebarWidget::PanelChange change = SidebarWidget::PanelChange::Temporary);
   void refreshSidebarDocumentInfo();
   void refreshSidebarOutline();
   void openFolder();

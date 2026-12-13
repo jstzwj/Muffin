@@ -45,6 +45,8 @@
 
 namespace {
 
+constexpr auto kSidebarPanel = "view/sidebarPanel";
+
 void addSidebarGlyph(QIcon& icon, const QByteArray& content, QIcon::Mode mode, QIcon::State state = QIcon::Off) {
   const QByteArray svg =
       "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'>" + content + "</svg>";
@@ -270,16 +272,19 @@ muffin::SidebarWidget::SidebarWidget(QWidget* parent) : QWidget(parent) {
   stack_->addWidget(searchPanel_);
   retranslateUi();
   applyTheme(ThemeDefinition::builtIn(QStringLiteral("github")).value());
-  setPanel(Panel::Files);
+  if (QSettings().value(kSidebarPanel).toString() == QLatin1String("outline"))
+    preferredPanel_ = Panel::Outline;
+  setPanel(preferredPanel_);
   connect(&ShortcutSettings::instance(), &ShortcutSettings::changed, this, &SidebarWidget::updateTabButtons);
 
   connect(filesTabButton_, &QToolButton::clicked, this, [this] {
-    setPanel(Panel::Files);
+    setPanel(Panel::Files, PanelChange::UserSelection);
     activeTreeWidget()->setFocus();
   });
-  connect(outlineTabButton_, &QToolButton::clicked, this, [this] { setPanel(Panel::Outline); });
+  connect(outlineTabButton_, &QToolButton::clicked, this,
+          [this] { setPanel(Panel::Outline, PanelChange::UserSelection); });
   connect(searchFilesButton_, &QToolButton::clicked, this, [this] {
-    setPanel(panel_ == Panel::Search ? Panel::Files : Panel::Search);
+    setPanel(panel_ == Panel::Search ? panelBeforeSearch_ : Panel::Search);
     activeTreeWidget()->setFocus();
   });
 }
@@ -557,8 +562,16 @@ void muffin::SidebarWidget::setupOutlinePanel() {
   stack_->addWidget(outlinePanel_);
 }
 
-void muffin::SidebarWidget::setPanel(Panel panel) {
+void muffin::SidebarWidget::setPanel(Panel panel, PanelChange change) {
   const bool changed = panel_ != panel;
+  // A temporary reveal may already show Files when the user selects it.
+  // Save explicit choices even when there is no panelChanged signal.
+  if (change == PanelChange::UserSelection && panel != Panel::Search) {
+    preferredPanel_ = panel;
+    QSettings().setValue(kSidebarPanel, panel == Panel::Outline ? QStringLiteral("outline") : QStringLiteral("files"));
+  }
+  if (changed && panel == Panel::Search)
+    panelBeforeSearch_ = panel_;
   panel_ = panel;
   stack_->setCurrentWidget(panel == Panel::Files     ? filesPanel_
                            : panel == Panel::Outline ? outlinePanel_
@@ -1232,7 +1245,7 @@ void muffin::SidebarWidget::updateTabButtons() {
                                                          QKeySequence(QStringLiteral("Ctrl+Shift+F")));
   searchFilesButton_->setToolTip(
       panel_ == Panel::Search
-          ? tr("Files")
+          ? (panelBeforeSearch_ == Panel::Outline ? outlineTabButton_->text() : filesTabButton_->text())
           : tr("Search") +
                 (key.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(key.toString(QKeySequence::NativeText))));
 }

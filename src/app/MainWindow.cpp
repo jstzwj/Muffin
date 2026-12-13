@@ -643,11 +643,11 @@ void muffin::MainWindow::animateSidebarWidth(int from, int to) {
   sidebarAnimation_->start();
 }
 
-void muffin::MainWindow::setSidebarPanel(SidebarWidget::Panel panel) {
+void muffin::MainWindow::setSidebarPanel(SidebarWidget::Panel panel, SidebarWidget::PanelChange change) {
   if (!sidebar_) {
     return;
   }
-  sidebar_->setPanel(panel);
+  sidebar_->setPanel(panel, change);
   if (QAction* action = commands_.action(QStringLiteral("view.sidebar"))) {
     const bool opening = !action->isChecked();
     action->setChecked(true);

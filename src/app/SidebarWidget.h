@@ -48,14 +48,16 @@ class MUFFIN_UI_EXPORT SidebarWidget final : public QWidget {
 
 public:
   enum class Panel { Files, Outline, Search };
+  enum class PanelChange { Temporary, UserSelection };
   static constexpr int kMinimumWidth = 220;
   static constexpr int kMaximumWidth = 480;
 
   explicit SidebarWidget(QWidget* parent = nullptr);
   ~SidebarWidget() override;
 
-  void setPanel(Panel panel);
+  void setPanel(Panel panel, PanelChange change = PanelChange::Temporary);
   Panel panel() const;
+  Panel preferredPanel() const { return preferredPanel_; }
   SearchPanelWidget* searchPanel() const { return searchPanel_; }
   // The tree of the active panel (files or outline), or null before setup — the focus target
   // for F6 pane cycling.
@@ -182,6 +184,8 @@ private:
   OutlineModel* outlineModel_ = nullptr;
   QLabel* outlineEmptyLabel_ = nullptr;
   Panel panel_ = Panel::Files;
+  Panel preferredPanel_ = Panel::Files;
+  Panel panelBeforeSearch_ = Panel::Files;
   QString currentFilePath_;
   QString folderRoot_;
   bool outlineFoldable_ = false;
