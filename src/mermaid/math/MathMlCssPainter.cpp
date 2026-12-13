@@ -14,6 +14,16 @@
 
 namespace muffin::math {
 
+QRawFont MathCssGlyphRunOperation::rasterFont() const {
+  const auto& font = OpenTypeMathFont::instance();
+  if (!fallbackFont)
+    return font.rasterFont(fontScale);
+  auto raw = QRawFont::fromFont(*fallbackFont);
+  if (raw.isValid())
+    raw.setPixelSize(font.pixelSize() * fontScale);
+  return raw;
+}
+
 QVector<MathMlPaintPrimitive> collectMathMlPaintPrimitives(const MathCssPaintOperation& operation,
                                                            MathMlPaintLayer layer) {
   QVector<MathMlPaintPrimitive> result;
@@ -306,25 +316,24 @@ void paintMathMlPrimitives(QPainter& painter, const QVector<MathMlPaintPrimitive
   const auto paintGlyphRuns = [&](const QVector<MathCssGlyphRunOperation>& runs,
                                   MathMlGlyphRasterMode rasterMode = MathMlGlyphRasterMode::Native,
                                   bool deterministicCoverage = false) {
-    const OpenTypeMathFont& font = OpenTypeMathFont::instance();
     for (const MathCssGlyphRunOperation& glyph : runs) {
       if (glyph.glyphIndexes.isEmpty() || glyph.clip.isEmpty())
         continue;
       if (rasterMode == MathMlGlyphRasterMode::Strike &&
           std::hypot(painter.combinedTransform().m11(), painter.combinedTransform().m12()) >= 2.0 &&
-          !glyph.rawFont.isValid() &&
+          glyph.fontFamily.isEmpty() &&
           muffin::mermaid::math::MathGlyphRasterizer::paintStrikeRun(
               painter, glyph.glyphIndexes, glyph.positions, glyph.baselineOrigin, glyph.fontScale, glyph.clip, color))
         continue;
       if ((rasterMode == MathMlGlyphRasterMode::Outline || rasterMode == MathMlGlyphRasterMode::Strike) &&
-          !glyph.rawFont.isValid()) {
+          glyph.fontFamily.isEmpty()) {
         if (muffin::mermaid::math::MathGlyphRasterizer::paintOutlineRun(painter, glyph.glyphIndexes, glyph.positions,
                                                                         glyph.baselineOrigin, glyph.fontScale,
                                                                         glyph.clip, color, deterministicCoverage))
           continue;
       }
       QGlyphRun run;
-      run.setRawFont(glyph.rawFont.isValid() ? glyph.rawFont : font.rasterFont(glyph.fontScale));
+      run.setRawFont(glyph.rasterFont());
       run.setGlyphIndexes(glyph.glyphIndexes);
       run.setPositions(glyph.positions);
       painter.save();

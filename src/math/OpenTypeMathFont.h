@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QFont>
 #include <QHash>
 #include <QPainterPath>
 #include <QRawFont>
@@ -94,7 +95,7 @@ struct MathGlyphAssembly {
 };
 
 struct MathShapedTextRun {
-  QRawFont rawFont;
+  std::optional<QFont> fallbackFont;
   QString familyName;
   QString text;
   QVector<quint32> glyphIndexes;

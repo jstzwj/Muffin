@@ -551,8 +551,8 @@ int main(int argc, char** argv) {
         const auto overlay = std::find_if(runs.cbegin(), runs.cend(), [](const math::MathCssGlyphRunOperation* run) {
           return run && run->text == QString(QChar(0xE020));
         });
-        require(operation && overlay != runs.cend() && (*overlay)->rawFont.isValid() &&
-                    (*overlay)->rawFont.familyName() == QLatin1String("KaTeX_Main") &&
+        require(operation && overlay != runs.cend() && (*overlay)->rasterFont().isValid() &&
+                    (*overlay)->rasterFont().familyName() == QLatin1String("KaTeX_Main") &&
                     (*overlay)->glyphIndexes.size() == 1 && (*overlay)->glyphIndexes.front() != 0,
                 id + QStringLiteral(" private overlay glyph operation is missing"));
       }
@@ -1675,7 +1675,9 @@ int main(int argc, char** argv) {
               row->glyphRuns.cbegin(), row->glyphRuns.cend(), [&](const math::MathCssGlyphRunOperation& run) {
                 return run.fontFamily == mermaid::MermaidFontRegistry::bundledFamily(expectedFamily);
               });
-          require(fallbackRun != row->glyphRuns.cend() && fallbackRun->rawFont.isValid() &&
+          require(fallbackRun != row->glyphRuns.cend() && fallbackRun->rasterFont().isValid() &&
+                      fallbackRun->rasterFont().familyName() == fallbackRun->fontFamily &&
+                      fallbackRun->rasterFont().hintingPreference() == QFont::PreferNoHinting &&
                       !fallbackRun->glyphIndexes.contains(0) &&
                       fallbackRun->glyphIndexes.size() == fallbackRun->positions.size(),
                   id + QStringLiteral(" fixed fallback glyph run drifted"));
@@ -1793,8 +1795,9 @@ int main(int argc, char** argv) {
           for (const auto* run : runs) {
             if (!run->fontFamily.isEmpty())
               actual.insert(run->fontFamily);
-            require(!run->rawFont.isValid() ||
-                        (!run->glyphIndexes.contains(0) && run->glyphIndexes.size() == run->positions.size()),
+            require(run->fontFamily.isEmpty() ||
+                        (run->rasterFont().familyName() == run->fontFamily && !run->glyphIndexes.contains(0) &&
+                         run->glyphIndexes.size() == run->positions.size()),
                     id + QStringLiteral(" fallback glyph data drifted"));
           }
           require(std::all_of(expectedFamilies->cbegin(), expectedFamilies->cend(),

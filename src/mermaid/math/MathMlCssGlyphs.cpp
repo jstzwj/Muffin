@@ -215,7 +215,7 @@ std::optional<QVector<MathCssGlyphRunOperation>> buildGlyphRunOperations(const M
         run.fontFamily = shapedRun.familyName;
         run.fontClass = firstSymbol->fontClass;
         run.atomClass = textRun->atomClass;
-        run.rawFont = shapedRun.rawFont;
+        run.fallbackFont = shapedRun.fallbackFont;
         run.glyphIndexes = shapedRun.glyphIndexes;
         run.positions = shapedRun.positions;
         run.advance = shapedRun.advance;
@@ -253,7 +253,7 @@ std::optional<QVector<MathCssGlyphRunOperation>> buildGlyphRunOperations(const M
         const QList<quint32> indexes = rawFont.glyphIndexesForString(symbol->text);
         if (!rawFont.isValid() || indexes.size() != 1 || indexes.front() == 0)
           return std::nullopt;
-        run.rawFont = rawFont;
+        run.fallbackFont = symbol->font;
         run.fontFamily = rawFont.familyName();
         run.glyphIndexes.push_back(indexes.front());
         run.positions.push_back(QPointF());
@@ -287,9 +287,9 @@ std::optional<QVector<MathCssGlyphRunOperation>> buildGlyphRunOperations(const M
       MathCssGlyphRunOperation& previous = merged.back();
       const qreal offset = run.baselineOrigin.x() - previous.baselineOrigin.x();
       const bool contiguous = qFuzzyCompare(previous.fontScale, run.fontScale) &&
-                              previous.fontFamily == run.fontFamily && previous.fontClass == run.fontClass &&
-                              previous.atomClass == run.atomClass && previous.clip == run.clip &&
-                              std::abs(offset - previous.advance) <= 1.0;
+                              previous.fontFamily == run.fontFamily && previous.fallbackFont == run.fallbackFont &&
+                              previous.fontClass == run.fontClass && previous.atomClass == run.atomClass &&
+                              previous.clip == run.clip && std::abs(offset - previous.advance) <= 1.0;
       if (contiguous) {
         previous.text += run.text;
         for (qsizetype index = 0; index < run.glyphIndexes.size(); ++index) {

@@ -2,6 +2,7 @@
 
 #include <QFontDatabase>
 #include <QStringList>
+#include <mutex>
 
 static void initKatexFontsResource() {
   Q_INIT_RESOURCE(katex_fonts);
@@ -9,11 +10,7 @@ static void initKatexFontsResource() {
 
 namespace muffin::math {
 
-void MathFontRegistry::ensureLoaded() {
-  static bool loaded = false;
-  if (loaded) {
-    return;
-  }
+static void registerFonts() {
   initKatexFontsResource();
   const QStringList fonts{
       QStringLiteral(":/katex/fonts/KaTeX_Main-Regular.ttf"),
@@ -38,7 +35,11 @@ void MathFontRegistry::ensureLoaded() {
   for (const QString& font : fonts) {
     QFontDatabase::addApplicationFont(font);
   }
-  loaded = true;
+}
+
+void MathFontRegistry::ensureLoaded() {
+  static std::once_flag once;
+  std::call_once(once, registerFonts);
 }
 
 } // namespace muffin::math

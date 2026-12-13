@@ -1,6 +1,7 @@
 #include "mermaid/flowchart/FlowLabel.h"
 #include "io/ApplicationPaths.h"
 #include "mermaid/MermaidFontRegistry.h"
+#include "render/LayoutResources.h"
 
 #include "mermaid/math/MathMlCssLayout.h"
 #include "mermaid/math/MathMlCssPainter.h"
@@ -8,6 +9,7 @@
 
 #include <QFont>
 #include <QByteArray>
+#include <QCache>
 #include "render/TextLayout.h"
 #include <QGlyphRun>
 #include <QDir>
@@ -58,8 +60,6 @@ std::atomic<quint64> gFlowLabelLayoutCacheHits{0};
 std::atomic<quint64> gFlowLabelLayoutCacheMisses{0};
 
 void mixFlowLabelFingerprint(quint64& value, quint64 part) {
-  // A small, deterministic combiner is enough here: the key is only used to
-  // reject stale metrics after callers mutate the public document fields.
   value ^= part + UINT64_C(0x9e3779b97f4a7c15) + (value << 6) + (value >> 2);
 }
 
@@ -81,7 +81,7 @@ void mixFontVariationAxes(quint64& key, const QFont& font) {
 quint64 flowLabelLayoutFingerprint(const FlowLabelDocument& label, const QString& fontFamily, qreal fontPixelSize,
                                    qreal lineHeight) {
   quint64 key = UINT64_C(0xcbf29ce484222325);
-  mixFlowLabelFingerprint(key, qHash(label.text));
+  mixFlowLabelFingerprint(key, LayoutResources::instance().read(LayoutResources::fontKey()).geometry);
   mixFlowLabelFingerprint(key, qHash(fontFamily));
   mixFlowLabelFingerprint(key, flowLabelQuantized(fontPixelSize));
   mixFlowLabelFingerprint(key, flowLabelQuantized(lineHeight));
@@ -2912,10 +2912,17 @@ FlowLabelDocument wrapFlowLabel(const FlowLabelDocument& label, const QString& f
 
 FlowLabelLayoutMetrics layoutFlowLabel(const FlowLabelDocument& label, const QString& fontFamily, qreal fontPixelSize,
                                        qreal lineHeight) {
-  const quint64 cacheKey = flowLabelLayoutFingerprint(label, fontFamily, fontPixelSize, lineHeight);
-  if (label.cachedLayout && label.cachedLayoutKey == cacheKey) {
+  // A QGlyphRun holds a QRawFont local to its shaping thread. In particular
+  // FreeType releases its faces when an idle pool worker exits. Keep runs and
+  // lazily generated outlines in a bounded cache on each consumer thread.
+  using Key = QPair<QString, quint64>;
+  // Budget by text length, with a minimum charge for short labels. A worker
+  // retains at most 1024 labels or 64K UTF-16 units between diagrams.
+  static thread_local QCache<Key, FlowLabelLayoutMetrics> layouts(64 * 1024);
+  const Key cacheKey{label.text, flowLabelLayoutFingerprint(label, fontFamily, fontPixelSize, lineHeight)};
+  if (const auto* cached = layouts.object(cacheKey)) {
     gFlowLabelLayoutCacheHits.fetch_add(1, std::memory_order_relaxed);
-    return *label.cachedLayout;
+    return *cached;
   }
   gFlowLabelLayoutCacheMisses.fetch_add(1, std::memory_order_relaxed);
   QFont font = flowLabelDocumentFont(label, fontFamily, fontPixelSize);
@@ -3074,8 +3081,7 @@ FlowLabelLayoutMetrics layoutFlowLabel(const FlowLabelDocument& label, const QSt
     }
     result.size.setHeight(fontBoundingMetrics.height() + (result.lines.size() - 1) * visualLineAdvance);
   }
-  label.cachedLayout = std::make_shared<const FlowLabelLayoutMetrics>(result);
-  label.cachedLayoutKey = cacheKey;
+  layouts.insert(cacheKey, new FlowLabelLayoutMetrics(result), std::max<qsizetype>(64, label.text.size()));
   return result;
 }
 

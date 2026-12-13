@@ -18,7 +18,6 @@ class QRectF;
 namespace muffin::mermaid::flowchart {
 
 struct FlowLabelPreparedMath;
-struct FlowLabelLayoutMetrics;
 
 // Horizontal placement of a laid-out label inside its target rect. Flowchart
 // labels are always Center; sequence message/note labels honor the upstream
@@ -96,14 +95,6 @@ struct FlowLabelDocument {
   bool underline = false;
   bool strikeOut = false;
   bool overline = false;
-
-  // Layout metrics are immutable after publication and keyed by a fingerprint
-  // of the document plus the requested font parameters.  The document itself
-  // is copied into immutable Mermaid scenes, so a mutable cache here avoids
-  // reshaping the same label on every paint without exposing QTextLayout across
-  // threads or callers.
-  mutable std::shared_ptr<const FlowLabelLayoutMetrics> cachedLayout;
-  mutable quint64 cachedLayoutKey = 0;
 };
 
 enum class FlowLabelMathStructure { None, Plain, SupSub, Fraction, Radical, Array };
@@ -149,6 +140,8 @@ struct FlowLabelLineMetrics {
   QVector<FlowLabelVisualRun> runs;
 };
 
+// Glyph runs own thread-local font engines. Only FlowLabelDocument travels
+// with the scene. Consume these metrics on the thread that shaped them.
 struct FlowLabelLayoutMetrics {
   QSizeF size{0.0, 0.0};
   QVector<FlowLabelLineMetrics> lines;

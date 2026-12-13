@@ -4,6 +4,7 @@
 #include <QHash>
 #include <QRegularExpression>
 #include <QStringList>
+#include <mutex>
 
 static void initKatexFontsResource() {
   Q_INIT_RESOURCE(katex_fonts);
@@ -17,11 +18,6 @@ using FontMetricMap = QHash<int, CharacterMetrics>;
 QHash<QString, FontMetricMap>& metricMap() {
   static QHash<QString, FontMetricMap> map;
   return map;
-}
-
-bool& metricsLoaded() {
-  static bool loaded = false;
-  return loaded;
 }
 
 QString fontMetricsResource() {
@@ -73,12 +69,7 @@ QString blockForFont(const QString& source, qsizetype nameStart) {
   return {};
 }
 
-} // namespace
-
-void MathFontMetrics::ensureLoaded() {
-  if (metricsLoaded()) {
-    return;
-  }
+void loadFontMetrics() {
   initKatexFontsResource();
 
   const QString source = fontMetricsResource();
@@ -96,7 +87,13 @@ void MathFontMetrics::ensureLoaded() {
       parseFontBlock(fontName, block);
     }
   }
-  metricsLoaded() = true;
+}
+
+} // namespace
+
+void MathFontMetrics::ensureLoaded() {
+  static std::once_flag once;
+  std::call_once(once, loadFontMetrics);
 }
 
 std::optional<CharacterMetrics> MathFontMetrics::characterMetrics(const QString& fontName, const QString& character) {

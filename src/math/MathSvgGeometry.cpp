@@ -4,6 +4,7 @@
 #include <QPainterPath>
 #include <QRegularExpression>
 #include <QtMath>
+#include <mutex>
 
 static void initKatexFontsResource() {
   Q_INIT_RESOURCE(katex_fonts);
@@ -14,11 +15,6 @@ namespace {
 
 QHash<QString, QString>& paths() {
   static QHash<QString, QString> value;
-  return value;
-}
-
-bool& didLoad() {
-  static bool value = false;
   return value;
 }
 
@@ -175,12 +171,8 @@ QPainterPath MathSvgGeometry::parseSvgPath(const QString& source) {
   return parseSvgPathData(source);
 }
 
-void MathSvgGeometry::ensureLoaded() {
-  if (didLoad()) {
-    return;
-  }
+static void loadPaths() {
   initKatexFontsResource();
-  didLoad() = true;
 
   QFile file(QStringLiteral(":/katex/src/svgGeometry.ts"));
   if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
@@ -193,6 +185,11 @@ void MathSvgGeometry::ensureLoaded() {
     const QRegularExpressionMatch match = it.next();
     paths().insert(match.captured(1), match.captured(2));
   }
+}
+
+void MathSvgGeometry::ensureLoaded() {
+  static std::once_flag once;
+  std::call_once(once, loadPaths);
 }
 
 bool MathSvgGeometry::hasPath(const QString& name) {

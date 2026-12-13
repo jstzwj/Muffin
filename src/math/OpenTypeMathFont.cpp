@@ -89,17 +89,25 @@ void parseValueMap(const QByteArray& data, qsizetype subtable, QHash<quint32, qi
 } // namespace
 
 const OpenTypeMathFont& OpenTypeMathFont::instance() {
-  static const OpenTypeMathFont font;
+  // The outline and raster QRawFonts must be created on their consumer thread.
+  static thread_local const OpenTypeMathFont font;
   return font;
 }
 
 OpenTypeMathFont::OpenTypeMathFont() {
-  initKatexFontsResource();
-  QFile file(QStringLiteral(":/katex/fonts/STIXTwoMath-Regular.otf"));
-  if (!file.open(QIODevice::ReadOnly))
+  // Register STIX just once. Registering it per worker would keep invalidating
+  // the application font database and all font-dependent scene keys.
+  static const QByteArray fontData = [] {
+    initKatexFontsResource();
+    QFile file(QStringLiteral(":/katex/fonts/STIXTwoMath-Regular.otf"));
+    if (!file.open(QIODevice::ReadOnly))
+      return QByteArray{};
+    const auto data = file.readAll();
+    QFontDatabase::addApplicationFontFromData(data);
+    return data;
+  }();
+  if (fontData.isEmpty())
     return;
-  const QByteArray fontData = file.readAll();
-  QFontDatabase::addApplicationFontFromData(fontData);
   // Loading at one pixel per design unit avoids platform hinting from rounding
   // outline bounds before they are converted to CSS pixels.
   font_.loadFromData(fontData, kOutlineLoadPixelSize, QFont::PreferNoHinting);
@@ -554,10 +562,8 @@ std::optional<MathShapedTextRun> OpenTypeMathFont::shapeMathMlText(const QString
     return std::nullopt;
 
   const qreal scale = requestedPixelSize / kOutlineLoadPixelSize;
-  const QRawFont rawFont = rasterFont(fontScale);
   MathShapedTextRun result;
-  result.rawFont = rawFont;
-  result.familyName = rawFont.familyName();
+  result.familyName = familyName();
   result.text = text;
   const auto runs = line.glyphRuns(0, -1, QTextLayout::RetrieveGlyphIndexes | QTextLayout::RetrieveGlyphPositions);
   for (const QGlyphRun& run : runs) {
@@ -625,13 +631,17 @@ std::optional<MathShapedText> OpenTypeMathFont::shapeMathMlTextWithFallback(cons
 
     MathShapedTextRun run;
     const QRawFont outlineFont = glyphRun.rawFont();
-    const bool mathFamily = outlineFont.familyName() == familyName();
-    run.rawFont = mathFamily ? rasterFont(fontScale) : outlineFont;
-    if (run.rawFont.pixelSize() != requestedPixelSize)
-      run.rawFont.setPixelSize(requestedPixelSize);
-    if (!run.rawFont.isValid())
+    if (!outlineFont.isValid())
       return std::nullopt;
-    run.familyName = run.rawFont.familyName();
+    run.familyName = outlineFont.familyName();
+    const bool mathFamily = run.familyName == familyName();
+    if (!mathFamily) {
+      // Preserve the shaping request (especially hinting) and pin the face
+      // selected for this run. QGlyphRun's raw font loses the request hints.
+      run.fallbackFont = shapingFont;
+      run.fallbackFont->setFamily(run.familyName);
+      run.fallbackFont->setStyleName(outlineFont.styleName());
+    }
     if (!stringIndexes.isEmpty()) {
       const auto [first, last] = std::minmax_element(stringIndexes.cbegin(), stringIndexes.cend());
       const qsizetype end = std::min<qsizetype>(text.size(), *last + 1);
@@ -641,8 +651,8 @@ std::optional<MathShapedText> OpenTypeMathFont::shapeMathMlTextWithFallback(cons
     }
     run.glyphIndexes.reserve(indexes.size());
     run.positions.reserve(positions.size());
-    const QList<QPointF> advances =
-        mathFamily ? run.rawFont.advancesForGlyphIndexes(indexes) : outlineFont.advancesForGlyphIndexes(indexes);
+    const QList<QPointF> advances = mathFamily ? rasterFont(fontScale).advancesForGlyphIndexes(indexes)
+                                               : outlineFont.advancesForGlyphIndexes(indexes);
     qreal runRight = 0.0;
     for (qsizetype index = 0; index < indexes.size(); ++index) {
       const QPointF position(positions.at(index).x() * scale, (positions.at(index).y() - line.ascent()) * scale);

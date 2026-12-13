@@ -15,6 +15,7 @@
 #include <QSet>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QThreadPool>
 #include <cmath>
 
 using namespace muffin;
@@ -170,6 +171,37 @@ void flowLabels() {
   cachedLabel.text += QStringLiteral(" changed");
   layoutFlowLabel(cachedLabel, family, 18.4, 27.6);
   require(flowLabelLayoutCacheStats().misses == 2, "FlowLabel content mutation invalidates cached metrics");
+}
+
+void paintAfterWorkerExit() {
+  // #54: an idle pool thread frees its FreeType faces while the scene is
+  // still visible. Force that boundary without relying on the 30 s timeout.
+  const QStringList sources{QStringLiteral("sequenceDiagram\nA->>B: Hello"),
+                            QStringLiteral("sequenceDiagram\n你->>Textus: 输入 Markdown\nTextus-->>你: 实时渲染"),
+                            QStringLiteral("sequenceDiagram\nC->>D: $$\\frac{\\text{中文}}{y^2}$$"),
+                            QStringLiteral("sequenceDiagram\nE->>F: $$\\sqrt{x}$$")};
+  MermaidRenderCache cache;
+  QVector<mermaid_editor::MermaidRenderKey> keys;
+  for (const auto& source : sources) {
+    keys.append(MermaidRenderCache::makeKey(source));
+    require(cache.request(keys.back(), source).status == mermaid_editor::MermaidRenderStatus::Loading,
+            "layout should start on the worker");
+  }
+  require(QThreadPool::globalInstance()->waitForDone(15000), "Mermaid workers should exit");
+  QCoreApplication::processEvents();
+  for (qsizetype i = 0; i < sources.size(); ++i) {
+    const auto entry = cache.request(keys.at(i), sources.at(i));
+    const auto* scene = dynamic_cast<const sequence::SequenceScene*>(entry.scene.get());
+    require(entry.status == mermaid_editor::MermaidRenderStatus::Ready && scene, "worker built the sequence diagram");
+    const auto paint = [&] { return sequence::renderSequenceSceneToImage(*scene, 1.0, 0.0); };
+    resetFlowLabelLayoutCacheStats();
+    const auto first = paint();
+    const auto cold = flowLabelLayoutCacheStats();
+    require(!first.isNull() && cold.misses > 0, "first paint shapes text on the GUI thread");
+    require(first == paint(), "worker-built scene repaints identically after worker exit");
+    const auto warm = flowLabelLayoutCacheStats();
+    require(warm.hits > cold.hits && warm.misses == cold.misses, "repaint reuses GUI-thread glyphs");
+  }
 }
 
 QStringList diagramSources() {
@@ -340,6 +372,7 @@ int main(int argc, char** argv) {
   QCoreApplication::setOrganizationName("Muffin");
   QCoreApplication::setApplicationName("MermaidTextBackendTest");
   MermaidFontRegistry::ensureLoaded();
+  runTest("paintAfterWorkerExit", paintAfterWorkerExit);
   runTest("glyphCoordinates", glyphCoordinates);
   runTest("flowLabels", flowLabels);
   runTest("cacheAndDocument", cacheAndDocument);

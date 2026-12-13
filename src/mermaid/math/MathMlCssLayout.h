@@ -61,7 +61,10 @@ struct MathCssGlyphRunOperation {
   QString fontFamily;
   QString fontClass;
   QString atomClass;
-  QRawFont rawFont;
+  // Keep the selected face and shaped positions in the scene. Resolve the
+  // actual font engine on the thread painting it, including for fallback text.
+  std::optional<QFont> fallbackFont;
+  QRawFont rasterFont() const;
   QVector<quint32> glyphIndexes;
   QVector<QPointF> positions;
   QPointF baselineOrigin;
