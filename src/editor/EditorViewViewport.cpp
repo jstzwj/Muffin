@@ -419,7 +419,7 @@ void EditorView::scrollContentsBy(int dx, int dy) {
     if (!inScrollBuild_ && isVisible())
       viewportPrefetchTimer_->start(120);
   }
-  updateCodeLanguageEditor();
+  updateCodeControls();
   updateTableToolbar();
   if (!inScrollBuild_ && !publishingLayout_ && !isLayoutPending())
     emit viewportPositionChanged();
@@ -572,7 +572,7 @@ bool EditorView::restoreViewportAnchor(const ViewportAnchor& anchor) {
     return false;
   // A fractional-only move emits no scrollbar signal. Paint, hit testing,
   // caret and inline controls must still share the same precise origin.
-  updateCodeLanguageEditor();
+  updateCodeControls();
   updateTableToolbar();
   diag::updateViewport(viewport());
   return true;

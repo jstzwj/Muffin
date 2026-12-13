@@ -45,6 +45,10 @@ void CodeLanguageEditor::update(const CursorPosition& cursor, const HitTestResul
   show(*block, *doc, scrollY, viewportHeight);
 }
 
+QRect CodeLanguageEditor::visibleGeometry() const {
+  return editor_ && editor_->isVisible() ? editor_->geometry() : QRect{};
+}
+
 void CodeLanguageEditor::forceHide() {
   nodeId_ = {};
   if (editor_) {

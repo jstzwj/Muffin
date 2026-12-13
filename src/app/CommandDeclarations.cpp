@@ -9,6 +9,7 @@
 #include "document/MarkdownTypes.h"
 #include "document/ImageSyntaxOps.h"
 #include "document/LinkSyntaxOps.h"
+#include "editor/ClipboardController.h"
 #include "editor/EditorView.h"
 #include "export/ExportFormat.h"
 #include "editor/FindBarWidget.h"
@@ -1171,10 +1172,7 @@ const std::vector<muffin::CommandDeclaration>& muffin::commandDeclarations() {
          .text = muffin::MainWindow::tr("Copy Code Block Content"),
          .handler =
              [](MainWindow& window) {
-               const QString content = window.tab_->renderCommands.codeContentAtCursor();
-               if (!content.isEmpty()) {
-                 QApplication::clipboard()->setText(content);
-               }
+               ClipboardController::copyPlainText(window.tab_->renderCommands.codeContentAtCursor());
              },
          .enabled =
              [](const MainWindow& w) {

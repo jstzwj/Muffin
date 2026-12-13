@@ -633,8 +633,11 @@ void InputController::reconcileLiteralEditorForCursor() {
   if (!hasActiveLiteralEditor() || !ctx_.hasSession() || !ctx_.hasCursor()) {
     return;
   }
-  MarkdownNode* node = ctx_.session->document().node(ctx_.selection->cursorPosition().blockId);
-  if (!node || !isLiteralBlockType(node->type())) {
+  const auto selection = ctx_.selection->selection();
+  MarkdownNode* node = ctx_.session->document().node(selection.focus.blockId);
+  // A document selection can end in the same code block the caret came
+  // from. Cut, delete and typing must now replace the whole source range.
+  if (!node || !isLiteralBlockType(node->type()) || selection.coversDocument(ctx_.session->markdownText().size())) {
     exitActiveLiteralEditor();
   }
 }

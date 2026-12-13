@@ -6,6 +6,8 @@
 
 #include "blocks/code/CodeFenceScrollController.h"
 #include "document/MarkdownDocument.h"
+#include "editor/ClipboardController.h"
+#include "editor/CodeCopyButton.h"
 #include "editor/CodeLanguageEditor.h"
 #include "editor/EditorKeyRouting.h"
 #include "editor/EditorViewGeometry.h"
@@ -84,7 +86,6 @@ struct PerfTimer : diag::ScopedPerfProbe {
 EditorView::EditorView(QWidget* parent) : QAbstractScrollArea(parent), layout_(std::make_unique<DocumentLayout>()) {
   setFrameShape(QFrame::NoFrame);
   setFocusPolicy(Qt::StrongFocus);
-  retranslateAccessibility();
   setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
   setAttribute(Qt::WA_InputMethodEnabled, true);
@@ -163,6 +164,13 @@ EditorView::EditorView(QWidget* parent) : QAbstractScrollArea(parent), layout_(s
     updateDragSelection(clamped);
   });
 
+  codeCopyButton_ = new CodeCopyButton(viewport());
+  retranslateAccessibility();
+  connect(codeCopyButton_, &QToolButton::clicked, this, [this] {
+    const auto* code = document_ ? document_->node(codeCopyButton_->blockId()) : nullptr;
+    if (code && code->type() == BlockType::CodeFence && ClipboardController::copyPlainText(code->literal()))
+      codeCopyButton_->showCopied();
+  });
   codeLanguageEditor_ = new CodeLanguageEditor(viewport(), this);
   codeLanguageEditor_->setSuggestions({
       QStringLiteral("bash"),        QStringLiteral("c"),          QStringLiteral("cpp"),
@@ -190,7 +198,7 @@ EditorView::EditorView(QWidget* parent) : QAbstractScrollArea(parent), layout_(s
     if (!blockInteractionActive())
       cancelBlockInteraction();
     clearHtmlHover();
-    updateCodeLanguageEditor();
+    updateCodeControls();
     updateTableToolbar();
   });
   connect(verticalScrollBar(), &QScrollBar::sliderPressed, this, [this] { stopScrollAnimation(); });
@@ -425,7 +433,7 @@ void EditorView::advanceLayoutBuild(quint64 generation, quint64 revision) {
     cursorVisible_ = cursorHit_.isValid();
   }
   setLoading(false);
-  updateCodeLanguageEditor();
+  updateCodeControls();
   updateTableToolbar();
   viewport()->update();
   emit layoutBusyChanged(false);
@@ -436,6 +444,8 @@ void EditorView::advanceLayoutBuild(quint64 generation, quint64 revision) {
 
 void EditorView::setLoading(bool loading) {
   loading = loading || isLayoutPending();
+  if (loading)
+    codeCopyButton_->hide();
   if (loading_ != loading) {
     loading_ = loading;
     if (!loading_) {
@@ -586,7 +596,7 @@ bool EditorView::refreshTopLevelRange(TopLevelRangeChange range, const MarkdownD
   }
 
   updateCursorHitFromPosition(caretRow);
-  updateCodeLanguageEditor();
+  updateCodeControls();
   updateTableToolbar();
   if (!preserveViewport)
     ensureCursorVisible();
@@ -761,8 +771,7 @@ void EditorView::setEditingLocked(bool locked) {
   setAttribute(Qt::WA_InputMethodEnabled, !locked);
   if (locked) {
     resetComposition();
-    // No blinking caret, no inline popups: the page becomes read-only chrome-wise,
-    // while selection (mouse/keyboard) and the context menu stay available.
+    // Hide editing controls while keeping selection and copying available.
     cursorVisible_ = false;
     caretBlinkOn_ = false;
     if (cursorTimer_) {
@@ -771,9 +780,7 @@ void EditorView::setEditingLocked(bool locked) {
     if (tableToolbar_) {
       tableToolbar_->forceHide();
     }
-    if (codeLanguageEditor_) {
-      codeLanguageEditor_->forceHide();
-    }
+    updateCodeControls();
   } else {
     updateCursorHitFromPosition();
     requestInitialCursor();
@@ -813,7 +820,7 @@ void EditorView::clearCursor() {
   cursorTimer_->stop();
   lastPaintedCaretDocumentRect_ = {};
   dragState_ = DragState::Idle;
-  updateCodeLanguageEditor();
+  updateCodeControls();
   updateTableToolbar();
   diag::updateViewport(viewport());
 }
@@ -833,6 +840,9 @@ void EditorView::retranslateAccessibility() {
   // Explicit contexts keep lupdate independent of the namespace wrapper.
   setAccessibleName(QCoreApplication::translate("muffin::EditorView", "Markdown editor"));
   setAccessibleDescription(QCoreApplication::translate("muffin::EditorView", "Rendered Markdown document"));
+  const auto copy = QCoreApplication::translate("muffin::MainWindow", "Copy Code Block Content");
+  codeCopyButton_->setAccessibleName(copy);
+  codeCopyButton_->setToolTip(copy);
 }
 
 void EditorView::changeEvent(QEvent* event) {
@@ -853,9 +863,13 @@ bool EditorView::event(QEvent* event) {
     viewportPrefetchTimer_->stop();
   if (event->type() == QEvent::Hide)
     previewFrame_ = {}; // Inactive tabs retain their reading anchor, not a screen-sized bitmap.
-  if (event->type() == QEvent::Hide || event->type() == QEvent::WindowDeactivate)
+  if (event->type() == QEvent::Hide || event->type() == QEvent::WindowDeactivate) {
     cancelBlockInteraction();
+    cssPaintContext_.pointer.reset();
+    codeCopyButton_->hide();
+  }
   if (event->type() == QEvent::Leave) {
+    codeCopyButton_->hide();
     cssPaintContext_.pointer.reset();
     cssPaintContext_.pressed = false;
     diag::updateViewport(viewport());
@@ -902,6 +916,8 @@ bool EditorView::event(QEvent* event) {
 
 bool EditorView::viewportEvent(QEvent* event) {
   if (event->type() == QEvent::Leave) {
+    if (codeCopyButton_)
+      codeCopyButton_->hide();
     if (!blockInteractionActive())
       cancelBlockInteraction();
     cssPaintContext_.pointer.reset();
@@ -965,7 +981,7 @@ void EditorView::resizeEvent(QResizeEvent* event) {
   // runs in the native resize handler, or in one long pause after mouse release.
   if (layout_ && layout_->hasPendingViewportEstimates())
     viewportEstimateTimer_->start(80);
-  updateCodeLanguageEditor();
+  updateCodeControls();
   updateTableToolbar();
   if (typewriterMode_ && cursorHit_.isValid()) {
     scrollToCursorCentered();
@@ -981,7 +997,7 @@ void EditorView::refreshViewportEstimates() {
   }
   ensureVisibleBuilt();
   updateCursorHitFromPosition();
-  updateCodeLanguageEditor();
+  updateCodeControls();
   updateTableToolbar();
   diag::updateViewport(viewport());
   if (layout_->hasPendingViewportEstimates())
@@ -996,13 +1012,13 @@ void EditorView::wheelEvent(QWheelEvent* event) {
       scrollCodeFenceHorizontally(event, horizontal)) {
     stopScrollAnimation();
     event->accept();
-    updateCodeLanguageEditor();
+    updateCodeControls();
     updateTableToolbar();
     return;
   }
   stopScrollAnimation();
   QAbstractScrollArea::wheelEvent(event);
-  updateCodeLanguageEditor();
+  updateCodeControls();
   updateTableToolbar();
 }
 
@@ -1097,7 +1113,7 @@ void EditorView::mousePressEvent(QMouseEvent* event) {
     }
     setCursorHit(hit);
     emit blockClicked(hit);
-    updateCodeLanguageEditor();
+    updateCodeControls();
     if (hit.isValid() && isDragSelectableZone(hit.zone)) {
       preDragSelection_ = selection_;
       dragState_ = DragState::Pending;
@@ -1114,6 +1130,7 @@ void EditorView::mouseMoveEvent(QMouseEvent* event) {
     return;
   cssPaintContext_.pointer = event->position();
   cssPaintContext_.pressed = event->buttons().testFlag(Qt::LeftButton);
+  updateCodeCopyButton();
   diag::updateViewport(viewport());
   PerfTimer perf("view.mouseMove");
   if (codeFenceScrollDragId_.isValid() && (event->buttons() & Qt::LeftButton)) {
@@ -1160,6 +1177,7 @@ void EditorView::mouseReleaseEvent(QMouseEvent* event) {
     return;
   cssPaintContext_.pointer = event->position();
   cssPaintContext_.pressed = false;
+  updateCodeCopyButton();
   diag::updateViewport(viewport());
   if (event->button() == Qt::LeftButton && codeFenceScrollDragId_.isValid()) {
     codeFenceScrollDragId_ = NodeId();
@@ -1588,7 +1606,7 @@ void EditorView::rebuildLayout(bool preserveViewport) {
     layout_->setMermaidRenderCache(&mermaidCache_);
     updateScrollBars();
   }
-  updateCodeLanguageEditor();
+  updateCodeControls();
   updateTableToolbar();
   if (selection_.focus.isValid() && !preserveViewport) {
     ensureCursorVisible();
@@ -1605,16 +1623,30 @@ bool EditorView::refreshVisibleBlocks(const MarkdownDocument& document) {
   return refreshBlocksInternal(layout_->promotedTopLevelIds(), document, /*forceRebuild=*/true);
 }
 
-void EditorView::updateCodeLanguageEditor() {
-  if (!codeLanguageEditor_) {
+void EditorView::updateCodeControls() {
+  if (!codeLanguageEditor_)
     return;
+  if (editingLocked_ || layoutBuild_)
+    codeLanguageEditor_->forceHide();
+  else
+    codeLanguageEditor_->update(selection_.focus, cursorHit_, layout_.get(), document_.data(), scrollY(),
+                                viewport()->height());
+  updateCodeCopyButton();
+}
+
+void EditorView::updateCodeCopyButton() {
+  const auto& pointer = cssPaintContext_.pointer;
+  if (document_ && !loading_ && pointer && !cssPaintContext_.pressed && !blockInteractionActive()) {
+    const auto* block = blockAtViewportPos(*pointer);
+    if (block && block->type() == BlockType::CodeFence && !block->isMermaidRendered() && !block->literal().isEmpty()) {
+      const QRect bounds = block->rect().translated(0, -scrollY()).toAlignedRect().intersected(viewport()->rect());
+      if (bounds.contains(pointer->toPoint())) {
+        codeCopyButton_->showFor(block->nodeId(), bounds, codeLanguageEditor_->visibleGeometry(), theme_);
+        return;
+      }
+    }
   }
-  if (editingLocked_ || layoutBuild_) {
-    codeLanguageEditor_->forceHide(); // 锁定编辑: no floating code-fence language editor
-    return;
-  }
-  codeLanguageEditor_->update(selection_.focus, cursorHit_, layout_.get(), document_.data(), scrollY(),
-                              viewport()->height());
+  codeCopyButton_->hide();
 }
 
 void EditorView::updateTableToolbar() {
@@ -1632,7 +1664,7 @@ void EditorView::updateCursorHitFromPosition(std::optional<TypewriterCaretRow> c
   inputMethodState_.schedule();
   cursorHit_ = editor_geometry::hitForCursorPosition(*layout_, theme_, selection_.focus);
   cursorVisible_ = cursorHit_.isValid();
-  updateCodeLanguageEditor();
+  updateCodeControls();
   updateTableToolbar();
   // A new paragraph, a line that wrapped or a relayout gives the caret its place only once the
   // layout change calling here has run, and a paragraph that did not exist yet had none. When

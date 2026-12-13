@@ -1341,6 +1341,8 @@ set(MUFFIN_UI_SOURCES
   src/editor/FocusAnimator.h
   src/editor/KeyframeAnimator.cpp
   src/editor/KeyframeAnimator.h
+  src/editor/CodeCopyButton.cpp
+  src/editor/CodeCopyButton.h
   src/editor/CodeLanguageEditor.cpp
   src/editor/CodeLanguageEditor.h
   src/editor/EmojiCompleter.cpp

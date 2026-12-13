@@ -16,8 +16,11 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QKeyEvent>
+#include <QLineEdit>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QScrollBar>
+#include <QToolButton>
 
 #include <iostream>
 #include <variant>
@@ -76,8 +79,7 @@ void testCodeFenceSelectionCopyUsesLiteralOffsets() {
   selection.setSelection(range);
 
   require(clipboard.copy(), "code fence copy should work");
-  require(QApplication::clipboard()->text() == QStringLiteral("```cpp\n%1").arg(code.left(code.size() - 1)),
-          "code fence markdown copy should use literal offsets after fence header");
+  require(QApplication::clipboard()->text() == code.chopped(1), "normal copy omits both fences");
   require(selectedPlainText(session, selection) == code.left(code.size() - 1),
           "code fence plain text copy should use literal offsets");
 }
@@ -219,9 +221,134 @@ void testSelectAllContextSemantics() {
           "ctrl+a keypress should select whole document from paragraph");
 }
 
-// A PARTIAL selection inside a code fence must copy just the highlighted code text — NOT the
-// ```cpp opener. Only a whole-block (or cross-block) selection needs the fence prefix to stay a
-// valid fenced block. (Whole-block is covered by testCodeFenceSelectionCopyUsesLiteralOffsets.)
+void testCodeSelectAllAndCopy() {
+  SettingsOverride preferMarkdown("editor/copyAsMarkdown", true);
+  const QString body = "\tfirst  \n\n  second\n";
+  for (const QString& fence : {QString("```"), QString("~~~~"), QString("````")}) {
+    const QString block = fence + "bash extra\n" + body + "\n" + fence;
+    const QString markdown = fence == "```" ? block : "before\n\n" + block;
+    DocumentSession session;
+    EditorController controller;
+    EditorView view;
+    controller.attach(&session, &view);
+    session.setMarkdownText(markdown, false);
+    view.setDocument(session.document());
+    auto* code = session.document().root().children().back().get();
+    HitTestResult hit;
+    hit.zone = HitTestResult::Zone::Code;
+    hit.blockId = hit.textNodeId = code->id();
+    hit.textOffset = 2;
+    controller.activateHit(hit);
+    const auto all = [&] {
+      sendKey(&view, Qt::Key_A, Qt::ControlModifier);
+      return controller.selection().selection();
+    };
+    auto& clipboard = controller.clipboardController();
+    const auto range = all();
+    require(range.isSingleBlock() && range.startOffset() == 0 && range.endOffset() == body.size() &&
+                !range.coversDocument(markdown.size()),
+            "first Ctrl+A selects just the code body");
+    require(clipboard.copy() && QApplication::clipboard()->text() == body &&
+                !QApplication::clipboard()->mimeData()->hasFormat("text/markdown"),
+            "ordinary copy preserves indentation, blank lines and trailing whitespace without Markdown");
+    require(clipboard.copyAsMarkdown() && QApplication::clipboard()->text() == block,
+            "explicit Markdown copy preserves both original fences and the full info string");
+    controller.selection().setSelection({range.focus, range.anchor});
+    require(clipboard.copy() && QApplication::clipboard()->text() == body, "reverse selection copies code");
+    require(all().coversDocument(markdown.size()) && all().coversDocument(markdown.size()),
+            "a full code selection expands to the document and stays there");
+    require(clipboard.copy() && QApplication::clipboard()->text() == markdown,
+            "document copy preserves Markdown even for a single fenced block");
+    require(clipboard.cut() && session.markdownText().isEmpty(), "document cut must not leave the fence behind");
+  }
+}
+
+void testCodeSelectionBoundaries() {
+  DocumentSession session;
+  EditorController controller;
+  EditorView view;
+  controller.attach(&session, &view);
+  auto& selection = controller.selection();
+  auto& clipboard = controller.clipboardController();
+  const QString markdown = "```cpp\nfirst\n```\n\nmiddle\n\n~~~sh\nlast\n~~~\n\nend";
+  session.setMarkdownText(markdown, false);
+  view.setDocument(session.document());
+  const auto first = blockAt(session, 0)->id();
+  const auto last = blockAt(session, 2)->id();
+  selection.setSelection({inlineCursor(first, 0, -1), inlineCursor(last, 4, -1)});
+  require(clipboard.copyAsMarkdown() && QApplication::clipboard()->text() == markdown.section("\n\n", 0, 2),
+          "a cross-block selection keeps both code blocks intact");
+  require(controller.selectAll() && selection.selection().coversDocument(markdown.size()),
+          "Ctrl+A never shrinks a cross-block selection into its last fence");
+  selection.setSelection({inlineCursor(last, 3, -1), inlineCursor(last, 1, -1)});
+  require(clipboard.copyAsMarkdown() && QApplication::clipboard()->text() == "as", "partial code stays partial");
+  require(controller.selectAll() && clipboard.copy() && QApplication::clipboard()->text() == "last",
+          "partial selection expands to code first");
+
+  const QString empty = "before\n\n```\n```";
+  session.setMarkdownText(empty, false);
+  view.setDocument(session.document());
+  selection.setCursorPosition(inlineCursor(blockAt(session, 1)->id(), 0, -1));
+  require(controller.selectAll() && selection.selection().coversDocument(empty.size()),
+          "an empty code block has no local text to select");
+
+  session.setMarkdownText("    alpha\n        beta", false);
+  view.setDocument(session.document());
+  selection.setCursorPosition(inlineCursor(blockAt(session, 0)->id(), 1, -1));
+  require(controller.selectAll() && clipboard.copy() && QApplication::clipboard()->text() == "alpha\n    beta",
+          "indented code keeps only its own indentation");
+}
+
+void testHoverCopiesPointedCodeWithoutMovingSelection() {
+  DocumentSession session;
+  EditorController controller;
+  EditorView view;
+  controller.attach(&session, &view);
+  view.resize(800, 480);
+  session.setMarkdownText("```cpp\nfirst\n```\n\nmiddle\n\n~~~sh\n\tsecond  \n~~~", false);
+  view.setDocument(session.document());
+  view.show();
+  QApplication::processEvents();
+  const auto first = blockAt(session, 0)->id();
+  const auto second = blockAt(session, 2)->id();
+  HitTestResult hit;
+  hit.zone = HitTestResult::Zone::Code;
+  hit.blockId = hit.textNodeId = first;
+  controller.activateHit(hit);
+  const auto cursor = controller.selection().cursorPosition();
+  auto* button = view.viewport()->findChild<QToolButton*>("codeCopyButton");
+  require(button && button->focusPolicy() == Qt::NoFocus && !button->toolTip().isEmpty(),
+          "copy button has a label and cannot take editor focus");
+  const auto hover = [&](NodeId id) {
+    const auto rect = view.blockLayoutForNode(id)->rect();
+    const auto point = view.mapDocumentToViewport(rect.center());
+    QMouseEvent move(QEvent::MouseMove, point, view.viewport()->mapToGlobal(point.toPoint()), Qt::NoButton,
+                     Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &move);
+    require(view.blockLayoutForNode(id)->rect() == rect, "hover must not reflow the block");
+  };
+  hover(first);
+  auto* language = view.viewport()->findChild<QLineEdit*>("codeLanguageEditor");
+  require(button->isVisible() && language && language->isVisible() &&
+              !button->geometry().intersects(language->geometry()),
+          "copy and language controls fit on a single-line block");
+  hover(second);
+  require(button->isVisible(), "hovering another code block moves the copy button");
+  button->click();
+  require(QApplication::clipboard()->text() == "\tsecond  " && controller.selection().cursorPosition() == cursor,
+          "copy targets the hovered block without changing the caret");
+  hover(blockAt(session, 1)->id());
+  require(!button->isVisible(), "copy button hides over ordinary text");
+  view.setEditingLocked(true);
+  hover(first);
+  require(button->isVisible() && !language->isVisible(), "read-only preview allows copying without editing");
+  button->click();
+  require(QApplication::clipboard()->text() == "first", "read-only copy targets the current block");
+  QEvent leave(QEvent::Leave);
+  QApplication::sendEvent(view.viewport(), &leave);
+  require(!button->isVisible(), "copy button hides on leave");
+}
+
 void testCodeFencePartialSelectionCopyOmitsFencePrefix() {
   DocumentSession session;
   SelectionController selection;
@@ -496,6 +623,9 @@ int main(int argc, char** argv) {
 #define RUN_TEST(test) runTest(#test, test)
   RUN_TEST(testClipboardBlockSelectionFallback);
   RUN_TEST(testCodeFenceSelectionCopyUsesLiteralOffsets);
+  RUN_TEST(testCodeSelectAllAndCopy);
+  RUN_TEST(testCodeSelectionBoundaries);
+  RUN_TEST(testHoverCopiesPointedCodeWithoutMovingSelection);
   RUN_TEST(testCodeFenceSelectionCutDeletesLiteralOffsets);
   RUN_TEST(testCodeFencePartialSelectionCopyOmitsFencePrefix);
   RUN_TEST(testCodeFenceHomeEndNavigatesWithinLine);

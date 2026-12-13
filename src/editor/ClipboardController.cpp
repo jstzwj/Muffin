@@ -97,6 +97,11 @@ bool ClipboardController::copy() {
     return false;
   }
 
+  // A selection inside code is literal text, even when it fills the block.
+  // Publishing Markdown or HTML would let paste targets reinterpret the code.
+  if (SelectionSerializer::selectedCodeBlock(ctx_.session->document(), ctx_.selection->selection()))
+    return copyAsPlainText();
+
   const SelectionExportResult markdown = selectionSerializer_.exportSelection(
       SelectionExportRequest{&ctx_.session->document(), ctx_.selection->selection(), SelectionExportFormat::Markdown});
   const SelectionExportResult plainText = selectionSerializer_.exportSelection(
@@ -199,15 +204,13 @@ bool ClipboardController::copyAsPlainText() {
     return false;
   }
 
-  const SelectionExportResult result = selectionSerializer_.exportSelection(
-      SelectionExportRequest{&ctx_.session->document(), ctx_.selection->selection(), SelectionExportFormat::PlainText});
-  if (result.text.isEmpty()) {
-    return false;
-  }
+  return copyPlainText(selectionSerializer_.exportPlainText(ctx_.session->document(), ctx_.selection->selection()));
+}
 
-  auto* mimeData = new QMimeData();
-  mimeData->setText(result.text);
-  QApplication::clipboard()->setMimeData(mimeData);
+bool ClipboardController::copyPlainText(const QString& text) {
+  if (text.isEmpty())
+    return false;
+  QApplication::clipboard()->setText(text);
   return true;
 }
 

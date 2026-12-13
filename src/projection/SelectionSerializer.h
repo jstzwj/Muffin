@@ -35,6 +35,7 @@ public:
   QString exportPlainText(const MarkdownDocument& document, const SelectionRange& selection) const;
   QString exportHtml(const MarkdownDocument& document, const SelectionRange& selection) const;
 
+  static const MarkdownNode* selectedCodeBlock(const MarkdownDocument& document, const SelectionRange& selection);
   static QString renderMarkdownToHtml(const QString& markdown);
 
 private:

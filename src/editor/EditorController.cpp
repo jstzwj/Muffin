@@ -670,7 +670,11 @@ bool EditorController::selectAll() {
     return false;
   }
 
-  const CursorPosition cursor = selection_.cursorPosition();
+  const SelectionRange current = selection_.selection();
+  if (current.coversDocument(session_->markdownText().size()))
+    return true;
+
+  const CursorPosition cursor = current.focus;
   MarkdownNode* focusNode = cursor.text.nodeId.isValid() ? session_->document().node(cursor.text.nodeId) : nullptr;
   MarkdownNode* blockNode = session_->document().node(cursor.blockId);
   MarkdownNode* target = focusNode ? focusNode : blockNode;
@@ -686,13 +690,16 @@ bool EditorController::selectAll() {
     return true;
   }
 
-  if (blockNode && (blockNode->type() == BlockType::FrontMatter || blockNode->type() == BlockType::CodeFence ||
-                    blockNode->type() == BlockType::MathBlock || blockNode->type() == BlockType::HtmlBlock)) {
-    SelectionRange range;
-    range.anchor = cursorForNodeText(*blockNode, 0);
-    range.focus = cursorForNodeText(*blockNode, selectableTextLength(*blockNode));
-    selection_.setSelection(range);
-    return true;
+  if (blockNode && isLiteralBlockType(blockNode->type())) {
+    const qsizetype length = selectableTextLength(*blockNode);
+    // A full selection in either direction already covers the code. An empty
+    // block has no smaller selection to offer. Never shrink a cross-block range.
+    if (blockNode->type() != BlockType::CodeFence ||
+        (current.isSingleBlock() && !current.anchor.afterBlock && !cursor.afterBlock && length > 0 &&
+         (current.startOffset() > 0 || current.endOffset() < length))) {
+      selection_.setSelection({cursorForNodeText(*blockNode, 0), cursorForNodeText(*blockNode, length)});
+      return true;
+    }
   }
 
   MarkdownNode* first = firstSelectableBlock(session_->document().root());

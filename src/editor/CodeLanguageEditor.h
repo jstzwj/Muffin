@@ -28,6 +28,7 @@ public:
   void update(const CursorPosition& cursor, const HitTestResult& hit, const DocumentLayout* layout,
               const MarkdownDocument* doc, qreal scrollY, int viewportHeight);
   void forceHide();
+  QRect visibleGeometry() const;
 
 signals:
   void languageCommitted(NodeId codeId, QString language);

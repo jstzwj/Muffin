@@ -78,22 +78,39 @@ SelectionExportResult SelectionSerializer::exportSelection(const SelectionExport
   return result;
 }
 
+const MarkdownNode* SelectionSerializer::selectedCodeBlock(const MarkdownDocument& document,
+                                                           const SelectionRange& selection) {
+  if (!selection.isSingleTextNode() || selection.anchor.afterBlock || selection.focus.afterBlock ||
+      selection.coversDocument(document.markdownText().size()))
+    return nullptr;
+  const auto* node = document.node(selection.focus.blockId);
+  if (!node || node->type() != BlockType::CodeFence || selection.startOffset() < 0 ||
+      selection.startOffset() >= selection.endOffset() || selection.endOffset() > node->literal().size())
+    return nullptr;
+  return node;
+}
+
 QString SelectionSerializer::exportMarkdown(const MarkdownDocument& document, const SelectionRange& selection) const {
   if (selection.coversDocument(document.markdownText().size()))
     return document.markdownText().toString();
+  if (const auto* code = selectedCodeBlock(document, selection)) {
+    // Explicit Markdown copy retains the original delimiters and info string.
+    if (selection.startOffset() == 0 && selection.endOffset() == code->literal().size()) {
+      const auto span = blockLineSpan(*code, document.markdownText());
+      if (span.byteStart >= 0)
+        return document.markdownText().mid(span.byteStart, span.byteEnd - span.byteStart);
+    }
+    return code->literal().mid(selection.startOffset(), selection.endOffset() - selection.startOffset());
+  }
   qsizetype literalAnchorOffset = -1;
   qsizetype literalFocusOffset = -1;
-  if (literalCursorSourceOffset(document, selection.anchor, literalAnchorOffset) &&
+  if (selection.isSingleBlock() && literalCursorSourceOffset(document, selection.anchor, literalAnchorOffset) &&
       literalCursorSourceOffset(document, selection.focus, literalFocusOffset) &&
       literalAnchorOffset != literalFocusOffset) {
     const qsizetype sourceStart = qMin(literalAnchorOffset, literalFocusOffset);
     const qsizetype sourceEnd = qMax(literalAnchorOffset, literalFocusOffset);
     const MarkdownNode* node = document.node(selection.anchor.blockId);
-    // Emit the fence prefix (```cpp / $$ etc.) ONLY when the selection spans the ENTIRE literal
-    // content — then the copied markdown needs the opener to stay a valid fenced block. A partial
-    // in-block selection copies just the highlighted code text (no ```cpp), matching what the user
-    // selected. literalCursorSourceOffset clamps offsets to [contentStart, contentEnd], so the
-    // whole-content test is exact-equality. Cross-block selections don't reach this path.
+    // Preserve the opening marker for whole selections of the other literal types.
     QString prefix;
     if (node) {
       qsizetype contentStart = -1;
@@ -193,9 +210,12 @@ QString SelectionSerializer::exportMarkdown(const MarkdownDocument& document, co
 QString SelectionSerializer::exportPlainText(const MarkdownDocument& document, const SelectionRange& selection) const {
   if (selection.coversDocument(document.markdownText().size()))
     return plainTextForMarkdownRange(document.markdownText().toString(), 0, document.markdownText().size());
+  // Code carets index the literal, without structural indentation or quote markers.
+  if (const auto* code = selectedCodeBlock(document, selection))
+    return code->literal().mid(selection.startOffset(), selection.endOffset() - selection.startOffset());
   qsizetype literalAnchorOffset = -1;
   qsizetype literalFocusOffset = -1;
-  if (literalCursorSourceOffset(document, selection.anchor, literalAnchorOffset) &&
+  if (selection.isSingleBlock() && literalCursorSourceOffset(document, selection.anchor, literalAnchorOffset) &&
       literalCursorSourceOffset(document, selection.focus, literalFocusOffset) &&
       literalAnchorOffset != literalFocusOffset) {
     const qsizetype sourceStart = qMin(literalAnchorOffset, literalFocusOffset);
@@ -346,7 +366,7 @@ bool SelectionSerializer::selectionSourceRange(const MarkdownDocument& document,
   qsizetype focusContextStart = -1;
   if (!editableCursorSourceOffset(document, selection.anchor, anchorOffset, anchorContextStart) ||
       !editableCursorSourceOffset(document, selection.focus, focusOffset, focusContextStart)) {
-    return literalCursorSourceOffset(document, selection.anchor, anchorOffset) &&
+    return selection.isSingleBlock() && literalCursorSourceOffset(document, selection.anchor, anchorOffset) &&
                    literalCursorSourceOffset(document, selection.focus, focusOffset) && anchorOffset != focusOffset
                ? (start = qMin(anchorOffset, focusOffset), end = qMax(anchorOffset, focusOffset), true)
                : false;

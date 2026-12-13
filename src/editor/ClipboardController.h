@@ -26,6 +26,7 @@ public:
   bool copyAsMarkdown();
   bool copyAsHtml();
   bool pasteAsPlainText();
+  static bool copyPlainText(const QString& text);
 
 private:
   InputController* inputController_ = nullptr;

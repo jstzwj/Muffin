@@ -37,6 +37,7 @@ struct MemoryAccounting;
 }
 
 class CodeFenceScrollController;
+class CodeCopyButton;
 class CodeLanguageEditor;
 struct TypewriterBand;
 class MarkdownDocument;
@@ -312,7 +313,8 @@ private:
   int registerClick(QPointF viewportPos);
   void selectBlockForTripleClick(const HitTestResult& hit);
   void applyScrollBarStyle();
-  void updateCodeLanguageEditor();
+  void updateCodeControls();
+  void updateCodeCopyButton();
   void updateTableToolbar();
   // Where the layout currently puts the caret, for the typewriter follow.
   struct TypewriterCaretRow {
@@ -430,6 +432,7 @@ private:
   QElapsedTimer clickClock_;
   QPointF lastClickViewportPos_;
   CodeLanguageEditor* codeLanguageEditor_ = nullptr;
+  CodeCopyButton* codeCopyButton_ = nullptr;
   TableToolbar* tableToolbar_ = nullptr;
   bool typewriterMode_ = false;
   bool typewriterCursorMiddle_ = true;
