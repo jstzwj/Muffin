@@ -4,8 +4,8 @@
 #include "document/ImageSyntaxOps.h"
 #include "editor/EmojiDictionary.h"
 #include "editor/SmartPunctuation.h"
-#include "houdini.h"
 #include "html/InlineHtmlRenderer.h"
+#include "parser/InlineTextDecoding.h"
 
 #include <QRegularExpression>
 
@@ -152,31 +152,6 @@ struct DecodeSpan {
   bool isEmoji = false;
 };
 
-QString decodeHtmlEntity(QStringView rawEntity) {
-  if (rawEntity.size() < 3 || rawEntity.front() != QLatin1Char('&') || rawEntity.back() != QLatin1Char(';')) {
-    return {};
-  }
-
-  const QByteArray body = rawEntity.mid(1).toUtf8();
-  cmark_strbuf decoded = CMARK_BUF_INIT(cmark_get_default_mem_allocator());
-  const bufsize_t consumed = houdini_unescape_ent(&decoded, reinterpret_cast<const uint8_t*>(body.constData()),
-                                                  static_cast<bufsize_t>(body.size()));
-  QString result;
-  if (consumed == body.size() && cmark_strbuf_len(&decoded) > 0) {
-    result = QString::fromUtf8(cmark_strbuf_cstr(&decoded), static_cast<qsizetype>(cmark_strbuf_len(&decoded)));
-  }
-  cmark_strbuf_free(&decoded);
-  return result;
-}
-
-// CommonMark §2.4: a backslash escapes any ASCII punctuation character. Anything
-// else (digits, letters, end of input) leaves the backslash literal, which does
-// not change the source/visible length, so it needs no special handling here.
-bool isBackslashEscapablePunct(QChar ch) {
-  const ushort c = ch.unicode();
-  return c >= 0x21 && c <= 0x7e && !((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'));
-}
-
 // Source-ordered, non-overlapping escape, entity, and (when enabled) emoji
 // shortcode runs. An escaped ampersand (`\&`) is consumed as an escape, so it
 // never also opens an entity scan; likewise `\:` consumes the colon so an
@@ -187,20 +162,12 @@ QVector<DecodeSpan> findDecodeSpans(QStringView source, bool renderEmoji) {
   QVector<DecodeSpan> spans;
   qsizetype i = 0;
   while (i < source.size()) {
-    if (source.at(i) == QLatin1Char('\\') && i + 1 < source.size() && isBackslashEscapablePunct(source.at(i + 1))) {
-      spans.push_back({i, i + 2, QString(source.at(i + 1)), false});
-      i += 2;
-      continue;
-    }
-    if (source.at(i) == QLatin1Char('&')) {
-      qsizetype semi = source.indexOf(QLatin1Char(';'), i + 1);
-      if (semi >= 0 && semi - i <= 33) {
-        const QString decoded = decodeHtmlEntity(source.mid(i, semi + 1 - i));
-        if (!decoded.isEmpty()) {
-          spans.push_back({i, semi + 1, decoded, false});
-          i = semi + 1;
-          continue;
-        }
+    if (source.at(i) == QLatin1Char('\\') || source.at(i) == QLatin1Char('&')) {
+      const auto token = decodeInlineToken(source.sliced(i));
+      if (token.sourceLength) {
+        spans.push_back({i, i + token.sourceLength, token.text, false});
+        i += token.sourceLength;
+        continue;
       }
     }
     if (renderEmoji && source.at(i) == QLatin1Char(':')) {

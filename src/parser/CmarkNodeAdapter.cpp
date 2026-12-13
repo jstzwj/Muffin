@@ -10,6 +10,7 @@
 
 #include "document/InlineNode.h"
 #include "document/LineStartOffsetCache.h"
+#include "parser/InlineTextDecoding.h"
 
 extern "C" {
 #include "cmark-gfm-core-extensions.h"
@@ -132,6 +133,63 @@ qsizetype matchingBracketEnd(QStringView source, qsizetype scanFrom) {
 void setPlainInlineRanges(InlineSourceRanges& ranges, qsizetype start, qsizetype end) {
   ranges.source = inlineRange(start, end);
   ranges.content = ranges.source;
+}
+
+// Match only at the current position. Searching ahead for an address can bind
+// to a later occurrence if the first one contains an escape or entity.
+qsizetype decodedPrefixLength(QStringView source, QStringView literal) {
+  qsizetype i = 0;
+  while (!literal.isEmpty()) {
+    if (i == source.size())
+      return -1;
+    if (source.at(i) == QLatin1Char('\\') || source.at(i) == QLatin1Char('&')) {
+      const auto token = decodeInlineToken(source.sliced(i));
+      if (token.sourceLength) {
+        if (!literal.startsWith(token.text))
+          return -1;
+        i += token.sourceLength;
+        literal = literal.sliced(token.text.size());
+        continue;
+      }
+    }
+    if (source.at(i) != literal.front())
+      return -1;
+    ++i;
+    literal = literal.sliced(1);
+  }
+  return i;
+}
+
+// The GFM email postprocessor splits a consolidated Text into Text, Link,
+// Text. Only the first node keeps coordinates, still covering the entire run.
+// Give the suffix the remaining range so another split can reuse it in order.
+void restoreAutolinkSplit(QStringView markdown, InlineNode& prefix, InlineNode& link, InlineNode& suffix) {
+  if (prefix.type() != InlineType::Text || suffix.type() != InlineType::Text || suffix.sourceRange().isValid() ||
+      link.children().size() != 1 || link.children().front().type() != InlineType::Text)
+    return;
+  auto& label = link.children().front();
+  if (!isAutolinkInline(link, label.text()))
+    return;
+  link.setAutolink(true);
+  const auto range = prefix.sourceRange();
+  if (!range.isValid() || range.end > markdown.size())
+    return;
+  const auto source = markdown.sliced(range.start, range.length());
+  const qsizetype before = decodedPrefixLength(source, prefix.textView());
+  const qsizetype length = before < 0 ? -1 : decodedPrefixLength(source.sliced(before), label.textView());
+  if (length <= 0) {
+    // Never let stale coordinates consume the link and all following text.
+    prefix.setSourceRanges({});
+    return;
+  }
+
+  const InlineRange head{range.start, range.start + before};
+  const InlineRange address{head.end, head.end + length};
+  const InlineRange tail{address.end, range.end};
+  prefix.setSourceRanges({head, head, {}, {}});
+  link.setSourceRanges({address, address, {}, {}});
+  label.setSourceRanges(link.sourceRanges());
+  suffix.setSourceRanges({tail, tail, {}, {}});
 }
 
 bool clampInlineRangeEnd(InlineRange& range, qsizetype end) {
@@ -640,6 +698,8 @@ QVector<InlineNode> CmarkNodeAdapter::convertInlineChildren(cmark_node* node) {
     const InlineRange next = children.at(i + 1).sourceRange();
     if (next.isValid()) {
       clampInlineRangesEnd(children[i], next.start);
+    } else if (children.at(i + 1).type() == InlineType::Link && i + 2 < children.size()) {
+      restoreAutolinkSplit(markdown_, children[i], children[i + 1], children[i + 2]);
     }
   }
   for (qsizetype i = 1; i < children.size(); ++i) {

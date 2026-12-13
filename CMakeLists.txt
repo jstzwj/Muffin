@@ -964,6 +964,7 @@ set(MUFFIN_CORE_SOURCES
   src/document/OutlineBuilder.cpp
   src/document/OutlineBuilder.h
   src/parser/MarkdownParser.h
+  src/parser/InlineTextDecoding.h
   src/parser/CmarkNodeAdapter.cpp
   src/parser/CmarkNodeAdapter.h
   src/parser/CmarkParseAllocator.cpp

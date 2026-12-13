@@ -339,6 +339,90 @@ void testInlineProjectionAutolinkUsesFullSourceRangeAndLabel() {
   require(foundAutolinkSpan, "autolink text span should cover the full source URL");
 }
 
+void testBareEmailAutolinkProjection() {
+  // Reproduce the list and the standalone paragraph from #58 in one document.
+  const QStringList lines = {"test@example.com",
+                             "test@example.com----",
+                             "test@example.com----aB",
+                             "test@example.com----aB!123",
+                             "abc----def----ghi",
+                             "test@example.com ---- aB!123 ---- XYZ789",
+                             "`test@example.com----aB!123----XYZ789`",
+                             "前置文字 test@example.com 后置文字"};
+  const QString standalone = "test@example.com----aB!123----XYZ789";
+  QString markdown;
+  for (int i = 0; i < lines.size(); ++i)
+    markdown += QString::number(i + 1) + ". " + lines[i] + '\n';
+  markdown += '\n' + standalone;
+  DocumentSession session;
+  session.setMarkdownText(markdown, false);
+  DocumentLayout layout;
+  const auto theme = RenderTheme::defaultTheme();
+  layout.rebuild(session.document(), theme, 700, {}, {}, DocumentLayout::BuildPolicy::Lazy);
+  layout.buildAll(theme);
+  const auto check = [&](const MarkdownNode* node, const QString& expected) {
+    const auto* block = layout.block(node->id());
+    require(block && block->inlineLayout(), "list item or paragraph should have inline layout");
+    const QString visible = block->inlineLayout()->visibleText();
+    require(visible == expected, QString("expected '%1', rendered '%2'").arg(expected, visible));
+  };
+  for (int i = 0; i < lines.size(); ++i) {
+    const auto& line = lines.at(i);
+    check(listItemAt(session, 0, i), line.startsWith('`') ? line.mid(1, line.size() - 2) : line);
+  }
+  check(session.document().root().children().back().get(), standalone);
+}
+
+void testBareEmailSourceRanges() {
+  DocumentSession session;
+  const QString markdown = QStringLiteral("前文 🎈 &amp; test&#64;example.com 和 test@example.com 后文\\!");
+  const QString visible = QStringLiteral("前文 🎈 & test@example.com 和 test@example.com 后文!");
+  session.setMarkdownText(markdown, false);
+  const auto& inlines = blockAt(session, 0)->inlines();
+  InlineProjection projection(inlines, markdown, {}, 0);
+  require(projection.displayText() == visible, "both addresses and surrounding decoded text should be visible");
+  qsizetype position = 0;
+  int links = 0;
+  for (const auto& node : inlines) {
+    const auto range = node.sourceRange();
+    require(range.isValid() && range.start == position, "each split node starts where the previous node ended");
+    position = range.end;
+    if (node.type() != InlineType::Link)
+      continue;
+    const QString raw = links++ == 0 ? "test&#64;example.com" : "test@example.com";
+    require(node.isAutolink() && markdown.mid(range.start, range.length()) == raw,
+            "an email owns exactly its original source");
+    require(node.children().size() == 1 && node.children().front().sourceRange().start == range.start &&
+                node.children().front().sourceRange().end == range.end,
+            "the label and the link share the same source range");
+    qsizetype display = -1;
+    require(projection.displayOffsetForSourceOffset(range.start, display) &&
+                projection.linkHrefAtDisplayOffset(display) == "mailto:test@example.com" &&
+                projection.linkHrefAtDisplayOffset(display + node.children().front().textView().size()).isEmpty(),
+            "only the address should activate the mailto link");
+  }
+  require(links == 2 && position == markdown.size(), "repeated addresses partition the original source");
+
+  const QString plain = QStringLiteral("前置文字 test@example.com 后置文字");
+  for (bool enabled : {true, false}) {
+    auto options = session.parseOptions();
+    options.enableAutolink = enabled;
+    session.setParseOptions(options);
+    session.setMarkdownText(plain, false);
+    InlineProjectionState editing;
+    editing.cursorSourceOffset = plain.indexOf('@');
+    InlineProjection active(blockAt(session, 0)->inlines(), plain, editing, 0);
+    const QString expectedHref = enabled ? QStringLiteral("mailto:test@example.com") : QString{};
+    require(active.displayText() == plain && active.linkHrefAtDisplayOffset(plain.indexOf('@')) == expectedHref,
+            "the email remains editable with autolinking enabled or disabled");
+    for (qsizetype i = 0; i <= plain.size(); ++i) {
+      qsizetype source = -1;
+      require(active.sourceOffsetForDisplayOffset(i, source) && source == i,
+              "each caret position in and after a bare email maps to the source");
+    }
+  }
+}
+
 void testInlineProjectionEntitiesAndMarkdownLinksUseParserRanges() {
   DocumentSession session;
   const QString markdown = QStringLiteral("&amp; &lt; &gt; &copy;. [Muffin](https://example.com)");
@@ -605,6 +689,8 @@ int main(int argc, char** argv) {
   RUN_TEST(testInlineProjectionFallbackDoesNotSkipAheadToRepeatedMarkdown);
   RUN_TEST(testInlineProjectionExpandsParserContentRangesForDelimitedInlines);
   RUN_TEST(testInlineProjectionAutolinkUsesFullSourceRangeAndLabel);
+  RUN_TEST(testBareEmailAutolinkProjection);
+  RUN_TEST(testBareEmailSourceRanges);
   RUN_TEST(testInlineProjectionEntitiesAndMarkdownLinksUseParserRanges);
   RUN_TEST(testHorizontalNavigationEntersInlineMarkers);
   RUN_TEST(testTextHitActivationAddsSourceOffsetForInlineEditing);
