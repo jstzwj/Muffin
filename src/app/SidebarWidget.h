@@ -111,6 +111,8 @@ signals:
   void inlineCancelRequested(muffin::InlineEditContext ctx);
 
 private:
+  class FileTreeDelegate;
+
   void changeEvent(QEvent* event) override;
   void setupFilesPanel();
   void updateFolderControls();
@@ -153,6 +155,7 @@ private:
   QWidget* outlinePanel_ = nullptr;
   FileTreeModel* fileModel_ = nullptr;
   QTreeView* fileTree_ = nullptr;
+  FileTreeDelegate* fileTreeDelegate_ = nullptr;
   QWidget* filesEmptyState_ = nullptr;
   QPushButton* openFolderButton_ = nullptr;
   QToolButton* newFileButton_ = nullptr;

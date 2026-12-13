@@ -41,6 +41,9 @@ void muffin::FileTreeModel::replaceSource() {
   auto* previous = files_;
   loadedDirectories_.clear();
   files_ = new FileSourceModel(this);
+  // The sidebar supplies themed decorations. Skip per-entry shell icon lookups,
+  // including when a manual refresh replaces the filesystem model.
+  files_->setIconProvider(nullptr);
   files_->setFilter(QDir::AllDirs | QDir::Files | QDir::NoDotAndDotDot);
   connect(files_, &QFileSystemModel::directoryLoaded, this, [this](const QString& path) {
     loadedDirectories_.insert(QPersistentModelIndex(files_->index(path)));

@@ -45,13 +45,10 @@
 
 namespace {
 
-QIcon folderToolbarIcon(const QByteArray& path, const QColor& color) {
-  const QByteArray svg = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'>"
-                         "<g fill='none' stroke='" +
-                         color.name().toUtf8() +
-                         "' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'>" + path + "</g></svg>";
+void addSidebarGlyph(QIcon& icon, const QByteArray& content, QIcon::Mode mode, QIcon::State state = QIcon::Off) {
+  const QByteArray svg =
+      "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'>" + content + "</svg>";
   QSvgRenderer renderer(svg);
-  QIcon icon;
   for (int scale : {1, 2, 3}) {
     QPixmap pixmap(16 * scale, 16 * scale);
     pixmap.setDevicePixelRatio(scale);
@@ -61,8 +58,16 @@ QIcon folderToolbarIcon(const QByteArray& path, const QColor& color) {
     // physical pixels, which scales the icon twice and clips it on Retina.
     renderer.render(&painter, QRectF(0, 0, 16, 16));
     painter.end();
-    icon.addPixmap(pixmap);
+    icon.addPixmap(pixmap, mode, state);
   }
+}
+
+QIcon folderToolbarIcon(const QByteArray& path, const QColor& color) {
+  QIcon icon;
+  addSidebarGlyph(icon,
+                  "<g fill='none' stroke='" + color.name().toUtf8() +
+                      "' stroke-width='1.15' stroke-linecap='round' stroke-linejoin='round'>" + path + "</g>",
+                  QIcon::Normal);
   return icon;
 }
 
@@ -185,6 +190,49 @@ private:
 };
 
 } // namespace
+
+// Keep Qt's row layout, selection and disclosure controls. Only the artwork
+// changes with the theme, and all rows share the same two icons.
+class muffin::SidebarWidget::FileTreeDelegate final : public QStyledItemDelegate {
+public:
+  FileTreeDelegate(QTreeView* tree, const FileTreeModel* model) : QStyledItemDelegate(tree), model_(model) {}
+
+  void setColors(const ThemeColors& colors) {
+    folder_ = {};
+    file_ = {};
+    for (const auto mode : {QIcon::Normal, QIcon::Selected}) {
+      const auto ink = (mode == QIcon::Selected ? colors.chromeSelectionText : colors.chromeMuted).name().toUtf8();
+      addSidebarGlyph(folder_,
+                      "<path fill='" + ink +
+                          "' d='M1 4.25Q1 3 2.25 3H6L8 5H13.75Q15 5 15 6.25V12.75Q15 14 13.75 14H2.25"
+                          "Q1 14 1 12.75Z'/>",
+                      mode);
+      addSidebarGlyph(folder_,
+                      "<path fill='" + ink +
+                          "' d='M1 12V4.25Q1 3 2.25 3H6L8 5H13Q14 5 14 6H3Z"
+                          "M1 13L3.75 7H15.5L13 13Q12.6 14 11.5 14H2Q1 14 1 13Z'/>",
+                      mode, QIcon::On);
+      addSidebarGlyph(file_,
+                      "<path fill='none' stroke='" + ink +
+                          "' stroke-linejoin='round' d='M2.5 1.5H9.5L13.5 5.5V14.5H2.5Z"
+                          "M9.5 1.5V5.5H13.5M5 7.5H11M5 9.5H11M5 11.5H9'/>",
+                      mode);
+    }
+  }
+
+protected:
+  void initStyleOption(QStyleOptionViewItem* option, const QModelIndex& index) const override {
+    QStyledItemDelegate::initStyleOption(option, index);
+    if (index.column() == 0) {
+      option->features |= QStyleOptionViewItem::HasDecoration;
+      option->icon = model_->isDir(index) ? folder_ : file_;
+    }
+  }
+
+private:
+  const FileTreeModel* model_;
+  QIcon folder_, file_;
+};
 
 muffin::SidebarWidget::SidebarWidget(QWidget* parent) : QWidget(parent) {
   setObjectName(QStringLiteral("MuffinSidebar"));
@@ -332,6 +380,9 @@ void muffin::SidebarWidget::setupFilesPanel() {
   fileTree_->setAccessibleName(tr("Files"));
   fileTree_->setObjectName(QStringLiteral("FileTree"));
   fileTree_->setModel(fileModel_);
+  fileTree_->setIconSize(QSize(16, 16));
+  fileTreeDelegate_ = new FileTreeDelegate(fileTree_, fileModel_);
+  fileTree_->setItemDelegate(fileTreeDelegate_);
   fileTree_->setHeaderHidden(true);
   fileTree_->setAnimated(false);
   // Folder rows toggle on a single click. Disable Qt's additional double-click
@@ -1125,6 +1176,7 @@ void muffin::SidebarWidget::setOutlineFoldable(bool foldable) {
 
 void muffin::SidebarWidget::applyTheme(const ThemeDefinition& theme) {
   currentTheme_ = theme;
+  fileTreeDelegate_->setColors(theme.colors);
   applyStyle();
 }
 

@@ -18,9 +18,12 @@
 #include <QMouseEvent>
 #include <QMenu>
 #include <QMimeData>
+#include <QPainter>
+#include <QProxyStyle>
 #include <QPushButton>
 #include <QSettings>
 #include <QScrollBar>
+#include <QStyleOptionViewItem>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QTreeView>
@@ -175,6 +178,63 @@ void testRightClickAndInlineRenameDoNotToggleFolder() {
   QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
   QApplication::sendEvent(editor, &escape);
   require(f.openedFiles == 0, "renaming a folder must not open a document");
+}
+
+void testFileTreeIconsFollowTheme() {
+  FileTreeFixture f([](const QTemporaryDir& dir) {
+    QFile file(dir.filePath("settings.json"));
+    require(file.open(QIODevice::WriteOnly), "create a non-Markdown file");
+  });
+  // Inspect the decoration handed to Qt without assuming native row margins or fonts.
+  struct RowStyle final : QProxyStyle {
+    mutable QIcon icon;
+    void drawControl(ControlElement element, const QStyleOption* option, QPainter*, const QWidget*) const override {
+      if (element == CE_ItemViewItem) {
+        const auto* row = qstyleoption_cast<const QStyleOptionViewItem*>(option);
+        require(row && row->features.testFlag(QStyleOptionViewItem::HasDecoration), "tree row reserves icon space");
+        icon = row->icon;
+      }
+    }
+  } style;
+  QWidget host;
+  host.setStyle(&style);
+  const auto decoration = [&](const QModelIndex& index) {
+    QStyleOptionViewItem option;
+    option.widget = &host;
+    option.decorationSize = f.tree->iconSize();
+    QPixmap target(100, 24);
+    QPainter painter(&target);
+    style.icon = {};
+    f.tree->itemDelegateForIndex(index)->paint(&painter, option, index);
+    require(!style.icon.isNull(), "file tree provides its own icon");
+    return style.icon;
+  };
+  for (const auto& name : {"github", "night"}) {
+    const auto theme = ThemeDefinition::builtIn(name).value();
+    f.sidebar.applyTheme(theme);
+    const auto folder = decoration(f.folder);
+    const auto file = decoration(f.model->index(f.dir.filePath("document.md")));
+    require(file.cacheKey() == decoration(f.model->index(f.dir.filePath("settings.json"))).cacheKey(),
+            "file extensions share one document icon");
+    for (auto mode : {QIcon::Normal, QIcon::Selected}) {
+      const auto ink = mode == QIcon::Selected ? theme.colors.chromeSelectionText : theme.colors.chromeMuted;
+      for (qreal dpr : {1., 2.}) {
+        const auto glyph = [&](const QIcon& icon, QIcon::State state) {
+          const auto image = icon.pixmap(QSize(16, 16), dpr, mode, state).toImage();
+          require(image.size() == QSize(16, 16) * dpr, "tree icon has native resolution");
+          for (int y = 0; y < image.height(); ++y)
+            for (int x = 0; x < image.width(); ++x)
+              if (image.pixel(x, y) == ink.rgb())
+                return image;
+          require(false, "icon uses the current theme's normal or selected ink");
+          return image;
+        };
+        const auto closed = glyph(folder, QIcon::Off);
+        require(closed != glyph(folder, QIcon::On) && closed != glyph(file, QIcon::Off),
+                "closed folders, expanded folders and documents have distinct silhouettes");
+      }
+    }
+  }
 }
 
 void testToolbarIconsRetainTheirShapeAtHighDpi() {
@@ -581,6 +641,7 @@ int main(int argc, char** argv) {
   QCoreApplication::setApplicationName("SidebarInteraction");
   QSettings::setDefaultFormat(QSettings::IniFormat);
   QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, settings.path());
+  runTest("testFileTreeIconsFollowTheme", testFileTreeIconsFollowTheme);
   runTest("testToolbarIconsRetainTheirShapeAtHighDpi", testToolbarIconsRetainTheirShapeAtHighDpi);
   runTest("testFolderPinAndFollowState", testFolderPinAndFollowState);
   runTest("testSortMenuAndPersistence", testSortMenuAndPersistence);
