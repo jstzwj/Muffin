@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QScrollArea>
 #include <QString>
 #include <QVector>
 #include <QWidget>
@@ -14,6 +15,11 @@ class QWidget;
 
 namespace muffin {
 
+class PreferencesScrollArea final : public QScrollArea {
+public:
+  explicit PreferencesScrollArea(QWidget* parent);
+};
+
 class PreferencesPage : public QWidget {
   Q_OBJECT
 
@@ -21,18 +27,14 @@ public:
   explicit PreferencesPage(QWidget* parent = nullptr);
 
   virtual void retranslateUi() = 0;
+  static QVBoxLayout* navigationColumn(QWidget* panel);
 
 protected:
-  static constexpr int kPageLeftMargin = 22;
-  static constexpr int kPageTopMargin = 26;
-  static constexpr int kPageRightMargin = 34;
-  static constexpr int kPageBottomMargin = 26;
-  static constexpr int kContentWidth = 680;
-  static constexpr int kCardSpacing = 0;
   static constexpr int kRowHorizontalMargin = 16;
   static constexpr int kRowVerticalMargin = 12;
   static constexpr int kRowSpacing = 8;
 
+  QVBoxLayout* makeSettingsGroup();
   QLabel* makeSectionLabel(QWidget* parent) const;
   QLabel* makeMutedLabel(QWidget* parent) const;
   QPushButton* makeButton(QWidget* parent) const;

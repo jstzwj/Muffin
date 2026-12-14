@@ -71,12 +71,9 @@ muffin::PrefsExportPage::PrefsExportPage(QWidget* parent) : PreferencesPage(pare
   up_ = button(2, 0, "ExportPresetUp", [this] { movePreset(-1); });
   down_ = button(2, 1, "ExportPresetDown", [this] { movePreset(1); });
   navigation->addLayout(buttons);
-  root->addWidget(left);
-  content_ = new QScrollArea(this);
+  root->addLayout(navigationColumn(left));
+  content_ = new PreferencesScrollArea(this);
   content_->setObjectName("ExportOptions");
-  content_->setFrameShape(QFrame::NoFrame);
-  content_->setWidgetResizable(true);
-  content_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   root->addWidget(content_, 1);
   retranslateUi();
   connect(formatList_, &QListWidget::currentRowChanged, this, [this](int row) {
@@ -122,13 +119,12 @@ void muffin::PrefsExportPage::rebuildPage() {
   delete content_->takeWidget();
   auto* page = new QWidget(content_);
   auto* outer = new QVBoxLayout(page);
-  outer->setContentsMargins(22, 26, 22, 26);
+  outer->setContentsMargins(0, 0, 0, 0);
   auto* title = makeSectionLabel(page);
   title->setText(formatList_->currentItem()->text());
   outer->addWidget(title);
   auto* card = new QWidget(page);
   card->setObjectName("settingsGroup");
-  card->setMaximumWidth(kContentWidth);
   auto* form = new QFormLayout(card);
   form->setContentsMargins(16, 16, 16, 16);
   form->setVerticalSpacing(12);

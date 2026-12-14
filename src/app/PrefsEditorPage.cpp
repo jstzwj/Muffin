@@ -14,17 +14,7 @@
 #include <QVBoxLayout>
 
 muffin::PrefsEditorPage::PrefsEditorPage(QWidget* parent) : PreferencesPage(parent) {
-  auto* layout = new QVBoxLayout(this);
-  layout->setContentsMargins(kPageLeftMargin, kPageTopMargin, kPageRightMargin, kPageBottomMargin);
-  layout->setSpacing(14);
-
-  auto* cardContainer = new QWidget(this);
-  cardContainer->setObjectName(QStringLiteral("settingsGroup"));
-  cardContainer->setMaximumWidth(kContentWidth);
-  auto* cardColumn = new QVBoxLayout(cardContainer);
-  cardColumn->setContentsMargins(0, 0, 0, 0);
-  cardColumn->setSpacing(kCardSpacing);
-  layout->addWidget(cardContainer);
+  auto* cardColumn = makeSettingsGroup();
 
   // --- Card 1: Default Indent ---
   auto* indentCard = makeCard(this);
@@ -169,8 +159,6 @@ muffin::PrefsEditorPage::PrefsEditorPage(QWidget* parent) : PreferencesPage(pare
   twLayout->addWidget(typewriterCursorMiddleCheck_);
   twLayout->addWidget(disableTypewriterFocusButton_, 0, Qt::AlignLeft);
   cardColumn->addWidget(twCard);
-
-  layout->addStretch(1);
 
   retranslateUi();
   loadSettings();

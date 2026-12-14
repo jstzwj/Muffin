@@ -14,17 +14,7 @@
 #include <QVBoxLayout>
 
 muffin::PrefsGeneralPage::PrefsGeneralPage(QWidget* parent) : PreferencesPage(parent) {
-  auto* layout = new QVBoxLayout(this);
-  layout->setContentsMargins(kPageLeftMargin, kPageTopMargin, kPageRightMargin, kPageBottomMargin);
-  layout->setSpacing(14);
-
-  auto* cardContainer = new QWidget(this);
-  cardContainer->setObjectName(QStringLiteral("settingsGroup"));
-  cardContainer->setMaximumWidth(kContentWidth);
-  auto* cardColumn = new QVBoxLayout(cardContainer);
-  cardColumn->setContentsMargins(0, 0, 0, 0);
-  cardColumn->setSpacing(kCardSpacing);
-  layout->addWidget(cardContainer);
+  auto* cardColumn = makeSettingsGroup();
 
   // --- Card 1: Language ---
   auto* languageCard = new QWidget(this);
@@ -58,8 +48,6 @@ muffin::PrefsGeneralPage::PrefsGeneralPage(QWidget* parent) : PreferencesPage(pa
   updateLayout->addWidget(checkUpdateButton_, 0, Qt::AlignLeft);
   updateLayout->addWidget(autoUpdateCheck_);
   cardColumn->addWidget(updateCard);
-
-  layout->addStretch(1);
 
   retranslateUi();
 

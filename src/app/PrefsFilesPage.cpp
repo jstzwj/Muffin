@@ -102,17 +102,7 @@ private:
 } // namespace
 
 muffin::PrefsFilesPage::PrefsFilesPage(QWidget* parent) : PreferencesPage(parent) {
-  auto* layout = new QVBoxLayout(this);
-  layout->setContentsMargins(kPageLeftMargin, kPageTopMargin, kPageRightMargin, kPageBottomMargin);
-  layout->setSpacing(14);
-
-  auto* cardContainer = new QWidget(this);
-  cardContainer->setObjectName(QStringLiteral("settingsGroup"));
-  cardContainer->setMaximumWidth(kContentWidth);
-  auto* cardColumn = new QVBoxLayout(cardContainer);
-  cardColumn->setContentsMargins(0, 0, 0, 0);
-  cardColumn->setSpacing(kCardSpacing);
-  layout->addWidget(cardContainer);
+  auto* cardColumn = makeSettingsGroup();
 
   // --- Card 1: Startup ---
   auto* startupCard = new QWidget(this);
@@ -369,8 +359,6 @@ muffin::PrefsFilesPage::PrefsFilesPage(QWidget* parent) : PreferencesPage(parent
 #else
   dropCard->setProperty("lastSettingsRow", true);
 #endif
-
-  layout->addStretch(1);
 
   retranslateUi();
   loadSettings();

@@ -16,7 +16,7 @@
 
 muffin::PrefsShortcutsPage::PrefsShortcutsPage(QWidget* parent) : PreferencesPage(parent) {
   auto* layout = new QVBoxLayout(this);
-  layout->setContentsMargins(22, 26, 22, 26);
+  layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(12);
   auto* heading = new QVBoxLayout;
   heading->setSpacing(6);

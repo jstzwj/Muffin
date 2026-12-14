@@ -45,12 +45,11 @@ muffin::PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) 
   setThemeDefinition(ThemeDefinition::builtIn(QStringLiteral("github")).value());
 
   auto* rootLayout = new QHBoxLayout(this);
-  rootLayout->setContentsMargins(24, 24, 24, 24);
-  rootLayout->setSpacing(14);
+  rootLayout->setContentsMargins(0, 0, 0, 0);
+  rootLayout->setSpacing(0);
 
   auto* sidebar = new QWidget(this);
   sidebar->setObjectName(QStringLiteral("preferencesSidebar"));
-  sidebar->setFixedWidth(216);
   auto* sidebarLayout = new QVBoxLayout(sidebar);
   sidebarLayout->setContentsMargins(10, 18, 10, 14);
   sidebarLayout->setSpacing(10);
@@ -62,8 +61,9 @@ muffin::PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) 
   categoryList_ = new QListWidget(sidebar);
   categoryList_->setAccessibleName(tr("Categories"));
   categoryList_->setFocusPolicy(Qt::NoFocus);
+  categoryList_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   sidebarLayout->addWidget(categoryList_, 1);
-  rootLayout->addWidget(sidebar);
+  rootLayout->addLayout(PreferencesPage::navigationColumn(sidebar));
 
   contentStack_ = new QStackedWidget(this);
   contentStack_->setStyleSheet(QStringLiteral("QStackedWidget { background:transparent; }"));
@@ -125,13 +125,9 @@ muffin::PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) 
     contentStack_->addWidget(scroll);
   }
 
-  // Page 7: Export
-  {
-    auto* scroll = makeScrollArea();
-    exportPage_ = new PrefsExportPage(scroll);
-    scroll->setWidget(exportPage_);
-    contentStack_->addWidget(scroll);
-  }
+  // Export keeps its format list fixed while the options scroll independently.
+  exportPage_ = new PrefsExportPage(contentStack_);
+  contentStack_->addWidget(exportPage_);
 
   {
     auto* scroll = makeScrollArea();
@@ -247,6 +243,11 @@ void muffin::PreferencesDialog::retranslateUi() {
   categoryList_->blockSignals(true);
   categoryList_->clear();
   categoryList_->addItems(categories);
+  categoryList_->ensurePolished();
+  auto* sidebar = categoryList_->parentWidget();
+  const auto margins = sidebar->layout()->contentsMargins();
+  const int textWidth = qMax(sidebarTitleLabel_->sizeHint().width(), categoryList_->sizeHintForColumn(0));
+  sidebar->setFixedWidth(qBound(156, textWidth + margins.left() + margins.right() + 16, 236));
   categoryList_->setCurrentRow(currentRow);
   categoryList_->blockSignals(false);
   contentStack_->setCurrentIndex(currentRow);
@@ -288,24 +289,17 @@ void muffin::PreferencesDialog::retranslateUi() {
 }
 
 QScrollArea* muffin::PreferencesDialog::makeScrollArea() {
-  auto* scroll = new QScrollArea(contentStack_);
-  scroll->setWidgetResizable(true);
-  scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-  // Scrollbar styling comes from the dialog-level stylesheet (dialogStyleSheet)
-  // so it follows the theme; no per-widget sheet needed here.
-  return scroll;
+  return new PreferencesScrollArea(contentStack_);
 }
 
 QWidget* muffin::PreferencesDialog::makePage(QWidget* parent) {
-  auto* scroll = new QScrollArea(parent);
-  scroll->setWidgetResizable(true);
-  scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  auto* scroll = new PreferencesScrollArea(parent);
 
   auto* page = new QWidget(scroll);
   page->setObjectName(QStringLiteral("preferencesPage"));
   page->setAttribute(Qt::WA_StyledBackground);
   auto* layout = new QVBoxLayout(page);
-  layout->setContentsMargins(22, 26, 34, 26);
+  layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(14);
 
   auto* title = new QLabel(page);

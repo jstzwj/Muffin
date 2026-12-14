@@ -20,17 +20,7 @@
 #include <QVBoxLayout>
 
 muffin::PrefsImagePage::PrefsImagePage(QWidget* parent) : PreferencesPage(parent) {
-  auto* layout = new QVBoxLayout(this);
-  layout->setContentsMargins(kPageLeftMargin, kPageTopMargin, kPageRightMargin, kPageBottomMargin);
-  layout->setSpacing(14);
-
-  auto* cardContainer = new QWidget(this);
-  cardContainer->setObjectName(QStringLiteral("settingsGroup"));
-  cardContainer->setMaximumWidth(kContentWidth);
-  auto* cardColumn = new QVBoxLayout(cardContainer);
-  cardColumn->setContentsMargins(0, 0, 0, 0);
-  cardColumn->setSpacing(kCardSpacing);
-  layout->addWidget(cardContainer);
+  auto* cardColumn = makeSettingsGroup();
 
   // --- Card 1: When Inserting Images ---
   auto* insertCard = new QWidget(this);
@@ -141,8 +131,6 @@ muffin::PrefsImagePage::PrefsImagePage(QWidget* parent) : PreferencesPage(parent
   uploadCardLayout->addLayout(serviceRow);
   uploadCardLayout->addWidget(commandRow_);
   cardColumn->addWidget(uploadCard);
-
-  layout->addStretch(1);
 
   // Conditional enable: leading slash only when relative path is checked
   connect(preferRelativePathCheck_, &QCheckBox::toggled, addLeadingSlashCheck_, &QCheckBox::setEnabled);

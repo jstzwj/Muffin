@@ -10,15 +10,54 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QPushButton>
+#include <QScrollBar>
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QVBoxLayout>
+
+namespace {
+constexpr int kPageMargin = 20;
+}
+
+muffin::PreferencesScrollArea::PreferencesScrollArea(QWidget* parent) : QScrollArea(parent) {
+  setFrameShape(QFrame::NoFrame);
+  setWidgetResizable(true);
+  setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+
+  // Keep the content aligned across pages by fitting the scrollbar inside the outer margin.
+  const auto updateMargins = [this](int minimum, int maximum) {
+    const int barWidth = maximum > minimum ? verticalScrollBar()->sizeHint().width() : 0;
+    setViewportMargins(kPageMargin, kPageMargin, qMax(0, kPageMargin - barWidth), kPageMargin);
+  };
+  connect(verticalScrollBar(), &QScrollBar::rangeChanged, this, updateMargins);
+  updateMargins(0, 0);
+}
+
+QVBoxLayout* muffin::PreferencesPage::navigationColumn(QWidget* panel) {
+  auto* column = new QVBoxLayout;
+  column->setContentsMargins(kPageMargin, kPageMargin, 0, kPageMargin);
+  column->addWidget(panel);
+  return column;
+}
 
 muffin::PreferencesPage::PreferencesPage(QWidget* parent) : QWidget(parent) {
   // Scope the transparent page surface in the dialog stylesheet. An unqualified
   // per-page rule also overrides inputs, item views and child message boxes.
   setObjectName(QStringLiteral("preferencesPage"));
   setAttribute(Qt::WA_StyledBackground);
+}
+
+QVBoxLayout* muffin::PreferencesPage::makeSettingsGroup() {
+  auto* layout = new QVBoxLayout(this);
+  layout->setContentsMargins(0, 0, 0, 0);
+  auto* group = new QWidget(this);
+  group->setObjectName(QStringLiteral("settingsGroup"));
+  auto* column = new QVBoxLayout(group);
+  column->setContentsMargins(0, 0, 0, 0);
+  column->setSpacing(0);
+  layout->addWidget(group);
+  layout->addStretch(1);
+  return column;
 }
 
 QLabel* muffin::PreferencesPage::makeSectionLabel(QWidget* parent) const {

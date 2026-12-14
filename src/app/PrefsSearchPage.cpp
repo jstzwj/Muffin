@@ -13,7 +13,7 @@
 
 muffin::PrefsSearchPage::PrefsSearchPage(QWidget* parent) : PreferencesPage(parent) {
   auto* layout = new QVBoxLayout(this);
-  layout->setContentsMargins(kPageLeftMargin, kPageTopMargin, kPageRightMargin, kPageBottomMargin);
+  layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(16);
   auto* card = makeCard(this);
   auto* column = makeCardLayout(card);

@@ -8,17 +8,7 @@
 #include <QVBoxLayout>
 
 muffin::PrefsMarkdownPage::PrefsMarkdownPage(QWidget* parent) : PreferencesPage(parent) {
-  auto* layout = new QVBoxLayout(this);
-  layout->setContentsMargins(kPageLeftMargin, kPageTopMargin, kPageRightMargin, kPageBottomMargin);
-  layout->setSpacing(14);
-
-  auto* cardContainer = new QWidget(this);
-  cardContainer->setObjectName(QStringLiteral("settingsGroup"));
-  cardContainer->setMaximumWidth(kContentWidth);
-  auto* cardColumn = new QVBoxLayout(cardContainer);
-  cardColumn->setContentsMargins(0, 0, 0, 0);
-  cardColumn->setSpacing(kCardSpacing);
-  layout->addWidget(cardContainer);
+  auto* cardColumn = makeSettingsGroup();
 
   // --- Card 1: Markdown Syntax Preferences ---
   auto* syntaxCard = makeCard(this);
@@ -205,8 +195,6 @@ muffin::PrefsMarkdownPage::PrefsMarkdownPage(QWidget* parent) : PreferencesPage(
   codeLayout->addLayout(langRow);
   codeLayout->addLayout(autoLangRow);
   cardColumn->addWidget(codeCard);
-
-  layout->addStretch(1);
 
   retranslateUi();
   loadSettings();

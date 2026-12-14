@@ -171,7 +171,7 @@ QString sidebarStyleSheet(const ThemeDefinition& d, bool outlineFoldable) {
           "#FolderToolbar QToolButton:checked:hover { background: %8; }"
           "#FolderToolbar QToolButton:pressed, #FolderToolbar QToolButton:checked:pressed { background: %11; }"
           "#FolderToolbar QToolButton::menu-indicator { image: none; width: 0; }"
-          "#FileTree, #OutlineTree { background: %1; color: %5; border: 0; padding: 4px 0; outline: 0; }"
+          "#FileTree, #OutlineTree { background: %1; color: %5; border: 0; padding: 4px 0 4px 10px; outline: 0; }"
           "#FileTree::item, #OutlineTree::item { min-height: 22px; padding: 1px 4px; border: 0; }"
           "#FileTree::item:hover, #OutlineTree::item:hover { background: %4; color: %5; }"
           "#FileTree::item:selected, #OutlineTree::item:selected { background: %6; color: %7; }")
@@ -247,7 +247,7 @@ QString dialogStyleSheet(const ThemeDefinition& d) {
              "QPlainTextEdit { background:%3; color:%2; border:1px solid %4;"
              " border-radius:6px; padding:6px; selection-background-color:%8; selection-color:%10; }"
              "QPlainTextEdit:focus { border-color:%7; }"
-             "QWidget#preferencesSidebar { background:%3; border:1px solid %4; border-radius:8px; }"
+             "QWidget#preferencesSidebar, QWidget#exportPanel { background:%3; border:1px solid %4; border-radius:8px; }"
 
              // Settings groups and rows
              "QWidget#settingsGroup { background:%3; border:1px solid %4; border-radius:8px; }"
@@ -379,7 +379,6 @@ QString dialogStyleSheet(const ThemeDefinition& d) {
              "QLabel#preferencesSectionLabel { font-size:13px; font-weight:600; color:%2; }"
              "QLabel#preferencesMutedLabel { font-size:12px; color:%5; }"
              // Export page: its own format-list panel + header.
-             "QWidget#exportPanel { background:%3; border-right:1px solid %4; }"
              "QLabel#exportPanelHeader { font-size:12px; font-weight:600; color:%5; }")
              .arg(hexRgb(c.canvas), hexRgb(c.chromeText), hexRgb(c.surface), hexRgb(c.border), hexRgb(c.chromeMuted),
                   hexRgb(c.hover), hexRgb(c.accent), hexRgb(c.chromeSelection), hexRgb(c.chromeDisabled),
