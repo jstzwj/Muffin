@@ -1797,7 +1797,7 @@ void testDragAutoScrollsPastViewportEdge() {
   QApplication::sendEvent(view.viewport(), &move);
 
   const int scrollBefore = view.verticalScrollBar()->value();
-  const qsizetype blocksBefore = session.document().root().children().size();
+  const CursorPosition focusBefore = view.cursorPosition();
   QElapsedTimer deadline;
   deadline.start();
   while (deadline.elapsed() < 2500) {
@@ -1811,13 +1811,39 @@ void testDragAutoScrollsPastViewportEdge() {
 
   // The selection must have extended down with the scroll: it now spans multiple blocks.
   const SelectionRange selection = controller.selection().selection();
-  require(!selection.anchor.blockId.isValid() || !selection.isCollapsed(),
-          "the selection should have extended during auto-scroll");
-  require(selection.focus.blockId != first->id(), "the selection focus must have moved beyond the first block");
-  Q_UNUSED(blocksBefore);
+  require(selection.anchor.blockId == first->id() && selection.focus.blockId != focusBefore.blockId,
+          "only the moving endpoint should follow the scroll");
 
   QMouseEvent release(QEvent::MouseButtonRelease, below, below, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
   QApplication::sendEvent(view.viewport(), &release);
+  require(view.cursorPosition() == selection.focus, "release past the edge must not select hidden text");
+}
+
+void testDragAcrossWrappedDocumentBoundaries() {
+  DocumentSession session;
+  EditorView view;
+  EditorController controller;
+  controller.attach(&session, &view);
+  view.resize(520, 320);
+  view.show();
+  view.setTypewriterMode(true);
+  const auto text = QStringLiteral("wrapped paragraph ").repeated(160);
+  session.setMarkdownText(text, false);
+  view.setDocument(session.document());
+  auto* bar = view.verticalScrollBar();
+  for (bool first : {true, false}) {
+    bar->setValue(first ? bar->minimum() : bar->maximum());
+    const QPointF inside(180, view.viewport()->height() * (first ? 0.8 : 0.2));
+    const QPointF outside(180, first ? -30 : view.viewport()->height() + 30);
+    QMouseEvent press(QEvent::MouseButtonPress, inside, inside, Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &press);
+    QMouseEvent move(QEvent::MouseMove, outside, outside, Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &move);
+    QMouseEvent release(QEvent::MouseButtonRelease, outside, outside, Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &release);
+    require(controller.selection().selection().focus.text.sourceOffset == (first ? 0 : text.size()),
+            "dragging past a wrapped paragraph reaches the document boundary");
+  }
 }
 
 // Right-clicking INSIDE an existing selection must preserve it (so the context menu's Copy acts
@@ -2000,6 +2026,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testDragThresholdAndWordDragExtend);
   RUN_TEST(testTripleClickSelectsBlock);
   RUN_TEST(testDragAutoScrollsPastViewportEdge);
+  RUN_TEST(testDragAcrossWrappedDocumentBoundaries);
   RUN_TEST(testRightClickInsideSelectionKeepsSelection);
   RUN_TEST(testRightClickInsideSelectionKeepsSelectionNestedAndMultiBlock);
 #undef RUN_TEST

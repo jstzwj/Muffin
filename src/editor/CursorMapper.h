@@ -24,6 +24,11 @@ namespace muffin {
 // the rendered block, so the caret names both, the same way hit testing does.
 CursorPosition cursorForBlock(NodeId blockId, qsizetype offset, const DocumentSession* session);
 
+// Select All and mouse drags past the document use the same text and source
+// endpoints, including when the first or last block is a list or quote.
+qsizetype selectableTextLength(const MarkdownNode& node);
+CursorPosition documentSelectionBoundary(const MarkdownDocument& document, bool first);
+
 // The first header cell of the table parsed at the insertion's exact source start.
 CursorPosition cursorForInsertedTable(const DocumentSession& session, qsizetype tableSourceStart);
 

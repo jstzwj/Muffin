@@ -1,11 +1,64 @@
 #include "editor/CursorMapper.h"
 
 #include "blocks/table/TableModelOps.h"
+#include "document/BlockPredicates.h"
 #include "document/MarkdownNode.h"
+#include "document/SourceRangeUtil.h"
+#include "projection/InlineProjection.h"
 
 #include <QVector>
 
 namespace muffin {
+
+qsizetype selectableTextLength(const MarkdownNode& node) {
+  switch (node.type()) {
+  case BlockType::Paragraph:
+  case BlockType::Heading:
+  case BlockType::TableCell:
+    return InlineProjection::plainTextForInlines(node.inlines()).size();
+  case BlockType::ListItem:
+    return primaryParagraph(node) ? selectableTextLength(*primaryParagraph(node)) : 0;
+  case BlockType::FrontMatter:
+  case BlockType::CodeFence:
+  case BlockType::MathBlock:
+  case BlockType::HtmlBlock:
+    return node.literal().size();
+  case BlockType::LinkDefinition:
+  case BlockType::FootnoteDefinition:
+    return definitionSelectableLength(node);
+  case BlockType::Table:
+    return 1;
+  default:
+    return 0;
+  }
+}
+
+namespace {
+const MarkdownNode* documentSelectionEdge(const MarkdownNode& node, bool first) {
+  if (node.type() == BlockType::Document || node.type() == BlockType::List || node.type() == BlockType::BlockQuote ||
+      (!first && node.type() == BlockType::ListItem)) {
+    const auto& children = node.children();
+    for (size_t i = 0; i < children.size(); ++i) {
+      auto* child = children[first ? i : children.size() - i - 1].get();
+      if (child->type() == BlockType::Unknown)
+        continue;
+      // The primary list paragraph is painted and edited by its ListItem.
+      if (node.type() == BlockType::ListItem && child == primaryParagraph(node))
+        return &node;
+      return documentSelectionEdge(*child, first);
+    }
+  }
+  return node.type() == BlockType::Document ? nullptr : &node;
+}
+} // namespace
+
+CursorPosition documentSelectionBoundary(const MarkdownDocument& document, bool first) {
+  const auto* node = documentSelectionEdge(document.root(), first);
+  if (!node)
+    return {};
+  return {node->id(),
+          {node->id(), first ? 0 : selectableTextLength(*node), first ? 0 : document.markdownText().size()}};
+}
 
 CursorPosition cursorForBlock(NodeId blockId, qsizetype offset, const DocumentSession* session) {
   CursorPosition cursor;

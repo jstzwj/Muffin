@@ -10,6 +10,7 @@
 #include "document/MarkdownNode.h"
 #include "document/SourceRangeUtil.h"
 #include "editor/BlockEditContext.h"
+#include "editor/CursorMapper.h"
 
 #include <QAccessible>
 #include <QAccessibleEvent>
@@ -76,29 +77,6 @@ MarkdownNode* primaryParagraphOrSelf(MarkdownNode& node) {
   return &node;
 }
 
-qsizetype selectableTextLength(const MarkdownNode& node) {
-  switch (node.type()) {
-  case BlockType::Paragraph:
-  case BlockType::Heading:
-  case BlockType::TableCell:
-    return InlineProjection::plainTextForInlines(node.inlines()).size();
-  case BlockType::ListItem:
-    return primaryParagraph(node) ? selectableTextLength(*primaryParagraph(node)) : 0;
-  case BlockType::FrontMatter:
-  case BlockType::CodeFence:
-  case BlockType::MathBlock:
-  case BlockType::HtmlBlock:
-    return node.literal().size();
-  case BlockType::LinkDefinition:
-  case BlockType::FootnoteDefinition:
-    return definitionSelectableLength(node);
-  case BlockType::Table:
-    return 1;
-  default:
-    return 0;
-  }
-}
-
 CursorPosition cursorForNodeText(const MarkdownNode& node, qsizetype offset, NodeId blockId = {}) {
   CursorPosition cursor;
   cursor.blockId = blockId.isValid() ? blockId : node.id();
@@ -129,23 +107,6 @@ MarkdownNode* lastSelectableBlock(MarkdownNode& root) {
     }
   }
   return nullptr;
-}
-
-MarkdownNode* documentSelectionEdge(MarkdownNode& node, bool first) {
-  if (node.type() == BlockType::List || node.type() == BlockType::BlockQuote ||
-      (!first && node.type() == BlockType::ListItem)) {
-    const auto& children = node.children();
-    for (size_t i = 0; i < children.size(); ++i) {
-      auto* child = children[first ? i : children.size() - i - 1].get();
-      if (child->type() == BlockType::Unknown)
-        continue;
-      // The primary list paragraph is painted and edited by its ListItem.
-      if (node.type() == BlockType::ListItem && child == primaryParagraphOrSelf(node))
-        return &node;
-      return documentSelectionEdge(*child, first);
-    }
-  }
-  return &node;
 }
 
 bool fillSourceOffsetForTextHit(const DocumentSession& session, HitTestResult& hit) {
@@ -702,19 +663,11 @@ bool EditorController::selectAll() {
     }
   }
 
-  MarkdownNode* first = firstSelectableBlock(session_->document().root());
-  MarkdownNode* last = lastSelectableBlock(session_->document().root());
-  if (!first || !last) {
+  const auto& document = session_->document();
+  const SelectionRange range{documentSelectionBoundary(document, true), documentSelectionBoundary(document, false)};
+  if (!range.anchor.isValid() || !range.focus.isValid()) {
     return false;
   }
-
-  SelectionRange range;
-  first = documentSelectionEdge(*first, true);
-  last = documentSelectionEdge(*last, false);
-  range.anchor = cursorForNodeText(*first, 0);
-  range.focus = cursorForNodeText(*last, selectableTextLength(*last));
-  range.anchor.text.sourceOffset = 0;
-  range.focus.text.sourceOffset = session_->markdownText().size();
   selection_.setSelection(range);
   return true;
 }

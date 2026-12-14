@@ -9,6 +9,7 @@
 #include "editor/ClipboardController.h"
 #include "editor/CodeCopyButton.h"
 #include "editor/CodeLanguageEditor.h"
+#include "editor/CursorMapper.h"
 #include "editor/EditorKeyRouting.h"
 #include "editor/EditorViewGeometry.h"
 #include "editor/HtmlBlockHoverController.h"
@@ -136,33 +137,6 @@ EditorView::EditorView(QWidget* parent) : QAbstractScrollArea(parent), layout_(s
       diag::updateViewport(viewport(), dirty);
     }
   });
-  // Selection drag auto-scroll: while the mouse is held beyond the viewport's edge, scroll by a
-  // speed proportional to the overshoot and extend the selection at the clamped edge coordinate.
-  dragScrollTimer_ = new QTimer(this);
-  dragScrollTimer_->setInterval(50);
-  QObject::connect(dragScrollTimer_, &QTimer::timeout, this, [this] {
-    if (dragState_ != DragState::Dragging) {
-      dragScrollTimer_->stop();
-      return;
-    }
-    constexpr qreal kEdgeMargin = 16.0;
-    const qreal height = static_cast<qreal>(viewport()->height());
-    const qreal overshoot = lastDragViewportPos_.y() < height / 2.0
-                                ? qMax(0.0, kEdgeMargin - lastDragViewportPos_.y())
-                                : qMax(0.0, lastDragViewportPos_.y() - (height - kEdgeMargin));
-    if (overshoot <= 0.0) {
-      dragScrollTimer_->stop();
-      return;
-    }
-    const qreal direction = lastDragViewportPos_.y() < height / 2.0 ? -1.0 : 1.0;
-    const qreal step = qBound<qreal>(6.0, overshoot * 0.25, 28.0);
-    verticalScrollBar()->setValue(static_cast<int>(qRound(verticalScrollBar()->value() + direction * step)));
-    // Hit-test at the clamped edge: hitTest interprets viewport coordinates, so the selection
-    // extends to whatever now sits at the edge.
-    const QPointF clamped(qBound<qreal>(0.0, lastDragViewportPos_.x(), static_cast<qreal>(viewport()->width())),
-                          qBound<qreal>(0.0, lastDragViewportPos_.y(), height));
-    updateDragSelection(clamped);
-  });
 
   codeCopyButton_ = new CodeCopyButton(viewport());
   retranslateAccessibility();
@@ -265,6 +239,7 @@ void EditorView::refreshPendingResources() {
 
 void EditorView::setDocument(const MarkdownDocument& document, QString documentPath, bool cooperative) {
   cancelBlockInteraction();
+  resetSelectionDrag();
   cooperative = cooperative || livePreview_;
   if (document_ != &document || documentPath_ != documentPath) {
     footnoteOrigin_ = {};
@@ -680,13 +655,13 @@ void EditorView::adoptSelection(SelectionRange selection, bool hitIsFresh) {
 
 void EditorView::setCursorHit(HitTestResult hit) {
   PerfTimer perf("view.setCursorHit");
-  dragState_ = DragState::Idle;
+  resetSelectionDrag();
   cursorHit_ = hit;
   adoptSelection({hit.cursorPosition(), hit.cursorPosition()}, true);
 }
 
 void EditorView::setCursorPosition(CursorPosition position) {
-  dragState_ = DragState::Idle;
+  resetSelectionDrag();
   if (layoutBuild_) {
     // Only the selection is stored here: the document is being re-laid out, and setDocument
     // starts from the selection once the layout exists.
@@ -702,7 +677,7 @@ void EditorView::setSelectionRange(SelectionRange selection) {
   if (dragState_ != DragState::Idle && sameSelectionRange(selection_, selection)) {
     return;
   }
-  dragState_ = DragState::Idle;
+  resetSelectionDrag();
   applySelectionRange(selection);
 }
 
@@ -820,7 +795,7 @@ void EditorView::clearCursor() {
   cursorVisible_ = false;
   cursorTimer_->stop();
   lastPaintedCaretDocumentRect_ = {};
-  dragState_ = DragState::Idle;
+  resetSelectionDrag();
   updateCodeControls();
   updateTableToolbar();
   diag::updateViewport(viewport());
@@ -865,6 +840,7 @@ bool EditorView::event(QEvent* event) {
   if (event->type() == QEvent::Hide)
     previewFrame_ = {}; // Inactive tabs retain their reading anchor, not a screen-sized bitmap.
   if (event->type() == QEvent::Hide || event->type() == QEvent::WindowDeactivate) {
+    finishSelectionDrag();
     cancelBlockInteraction();
     cssPaintContext_.pointer.reset();
     codeCopyButton_->hide();
@@ -1113,7 +1089,7 @@ void EditorView::mousePressEvent(QMouseEvent* event) {
     if (clickCount == 3 && hit.isValid() && isSelectableZone(hit.zone)) {
       // Triple click: select the whole block's text (a table cell's content for cell hits).
       selectBlockForTripleClick(hit);
-      dragState_ = DragState::Idle;
+      resetSelectionDrag();
       event->accept();
       return;
     }
@@ -1144,7 +1120,9 @@ void EditorView::mouseMoveEvent(QMouseEvent* event) {
     event->accept();
     return;
   }
-  if (dragState_ != DragState::Idle && (event->buttons() & Qt::LeftButton)) {
+  if (dragState_ != DragState::Idle && !(event->buttons() & Qt::LeftButton))
+    finishSelectionDrag();
+  if (dragState_ != DragState::Idle) {
     if (dragState_ == DragState::Pending) {
       // Small drag threshold: a sloppy click that jitters a pixel or two stays a click (no
       // accidental one-character selection).
@@ -1152,25 +1130,13 @@ void EditorView::mouseMoveEvent(QMouseEvent* event) {
         event->accept();
         return;
       }
+      stopScrollAnimation();
       dragState_ = DragState::Dragging;
     }
-    if (dragState_ == DragState::Dragging) {
-      lastDragViewportPos_ = event->position();
-      // Auto-scroll when the drag leaves the viewport's vertical edges: a 50ms timer keeps
-      // scrolling (and extending the selection at the clamped edge coordinate) until the mouse
-      // comes back inside or the button is released.
-      constexpr qreal kEdgeMargin = 16.0;
-      const bool beyondEdge = event->position().y() < kEdgeMargin ||
-                              event->position().y() > static_cast<qreal>(viewport()->height()) - kEdgeMargin;
-      if (beyondEdge && !dragScrollTimer_->isActive()) {
-        dragScrollTimer_->start();
-      } else if (!beyondEdge && dragScrollTimer_->isActive()) {
-        dragScrollTimer_->stop();
-      }
-      updateDragSelection(event->position());
-      event->accept();
-      return;
-    }
+    selectionScroll_.track(event->position());
+    updateDragSelection(event->position());
+    event->accept();
+    return;
   }
   updateHtmlHover(event->position());
   updateMouseCursor(event->position());
@@ -1191,15 +1157,9 @@ void EditorView::mouseReleaseEvent(QMouseEvent* event) {
     return;
   }
   if (event->button() == Qt::LeftButton && dragState_ != DragState::Idle) {
-    dragScrollTimer_->stop();
-    const bool wasDragging = (dragState_ == DragState::Dragging);
-    if (wasDragging) {
+    if (dragState_ == DragState::Dragging)
       updateDragSelection(event->position());
-    }
-    dragState_ = DragState::Idle;
-    if (wasDragging) {
-      refreshInlineProjectionForSelectionChange(preDragSelection_);
-    }
+    finishSelectionDrag();
     event->accept();
     return;
   }
@@ -1342,6 +1302,7 @@ void EditorView::focusInEvent(QFocusEvent* event) {
 }
 
 void EditorView::focusOutEvent(QFocusEvent* event) {
+  finishSelectionDrag();
   QAbstractScrollArea::focusOutEvent(event);
   if (!preedit_.isEmpty()) {
     // Reset the composition on focus loss instead of waiting for the platform's reset event —
@@ -1889,16 +1850,44 @@ void EditorView::updateMermaidAnimationDriver(bool hasVisibleAnimation) {
   }
 }
 
+void EditorView::resetSelectionDrag() {
+  selectionScroll_.stop();
+  dragState_ = DragState::Idle;
+}
+
+void EditorView::finishSelectionDrag() {
+  // Rebuilding inline markers resolves the final caret and can itself request
+  // scrolling. Keep the mouse in control until that rebuild is complete.
+  if (dragState_ == DragState::Dragging)
+    refreshInlineProjectionForSelectionChange(preDragSelection_);
+  resetSelectionDrag();
+}
+
 void EditorView::updateDragSelection(QPointF viewportPos) {
   PerfTimer perf("view.dragSel");
   if (!dragAnchorHit_.isValid()) {
     return;
   }
 
-  const HitTestResult focusHit = hitTest(viewportPos);
-  if (!focusHit.isValid() || !isDragSelectableZone(focusHit.zone)) {
+  const auto point = selectionScroll_.clamped(viewportPos);
+  HitTestResult focusHit = hitTest(point);
+  if (!document_ || !layout_ || isLayoutPending() || !layout_->slotCount())
+    return;
+
+  // A click in page padding snaps to the nearest block. For a drag that
+  // would jump back into the middle of a wrapped first or last paragraph.
+  const qreal y = scrollY() + qBound(-1.0, viewportPos.y(), qreal(viewport()->height()));
+  const auto last = layout_->slotCount() - 1;
+  const bool before = y < layout_->slotTop(0);
+  if (before || y >= layout_->slotTop(last) + layout_->slotHeight(last)) {
+    if (selection_.focus.text.sourceOffset == (before ? 0 : document_->markdownText().size()))
+      return;
+    focusHit = hitForCursorPosition(documentSelectionBoundary(*document_, before));
+  } else if (!isDragSelectableZone(focusHit.zone)) {
     return;
   }
+  if (!focusHit.isValid())
+    return;
 
   SelectionRange range;
   range.anchor = dragAnchorHit_.cursorPosition();
@@ -1918,7 +1907,7 @@ void EditorView::updateDragSelection(QPointF viewportPos) {
     range.anchor = focusBeforeWordStart ? dragWordEnd_ : dragWordStart_;
     range.focus = focusPos;
   }
-  if (range.isCollapsed()) {
+  if (range.isCollapsed() || sameSelectionRange(range, selection_)) {
     return;
   }
   applySelectionRange(range);

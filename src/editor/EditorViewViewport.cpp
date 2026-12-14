@@ -226,6 +226,10 @@ TypewriterBand EditorView::typewriterBand() const {
 }
 
 std::optional<int> EditorView::typewriterScrollTarget(const QRectF& cursor) const {
+  // During a mouse selection the cached caret still describes the press. The
+  // pointer owns the viewport until the release has resolved the new caret.
+  if (dragState_ == DragState::Dragging)
+    return std::nullopt;
   QScrollBar* scrollBar = verticalScrollBar();
   // The target is negative while the caret rests less than half a viewport below the document
   // start. That is a scroll position like any other, not a request to leave the view alone.
@@ -236,7 +240,7 @@ void EditorView::ensureCursorVisible() {
   // The preview's reading position is independent of document commands and
   // history selection restoration. Explicit navigation uses scrollToNode /
   // scrollToCursorCentered; following the source is owned by DocumentTab.
-  if (livePreview_ || togglingTaskCheckbox_) {
+  if (livePreview_ || togglingTaskCheckbox_ || dragState_ == DragState::Dragging) {
     return;
   }
   const QRectF cursor = effectiveCursorRect();

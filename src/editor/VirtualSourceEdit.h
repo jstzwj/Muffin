@@ -1,6 +1,7 @@
 #pragma once
 
 #include "editor/InputMethodState.h"
+#include "editor/SelectionAutoScroll.h"
 
 #include "document/PieceTable.h"
 #include "editor/SourceLineHeightIndex.h"
@@ -217,6 +218,9 @@ private:
   void updateHistorySelection();
   void replayHistory(bool undo);
   bool pointInSelection(const QPoint& point) const;
+  void updateDragSelection(QPointF point);
+  void resetSelectionDrag();
+  void invalidateTextDrags();
   void startSelectionDrag();
   bool selectionDragIsCurrent() const;
   bool canDrop(const QMimeData* mime, const QObject* dragSource) const;
@@ -248,6 +252,7 @@ private:
   bool typewriterMode_ = false;
   bool typewriterCursorMiddle_ = true;
   bool draggingSelection_ = false;
+  SelectionAutoScroll selectionScroll_{this, [this](QPointF point) { updateDragSelection(point); }};
   bool selectionDragPending_ = false;
   QPoint selectionPressPoint_;
   bool selectionDragActive_ = false;

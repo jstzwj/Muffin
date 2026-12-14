@@ -220,6 +220,79 @@ void testSelectionDragRejectsStaleSource() {
   require(edit.text() == "Externally replaced source" && !edit.canUndo(), "stale drag leaves replacement intact");
 }
 
+void testHoldingSourceSelectionAtViewportEdges() {
+  VirtualSourceEdit edit;
+  edit.setSourceFont(fixtureSourceFont);
+  edit.resize(500, 260);
+  edit.setStandaloneText(QStringLiteral("Row with some text\n").repeated(200));
+  edit.show();
+  QApplication::processEvents();
+  auto* viewport = edit.viewport();
+  auto* bar = edit.verticalScrollBar();
+  const auto move = [&](QPoint point) {
+    QMouseEvent event(QEvent::MouseMove, point, viewport->mapToGlobal(point), Qt::NoButton, Qt::LeftButton,
+                      Qt::NoModifier);
+    QApplication::sendEvent(viewport, &event);
+  };
+  for (int direction : {-1, 1}) {
+    edit.setReadOnly(direction < 0);
+    edit.setTypewriterMode(direction > 0, true);
+    edit.setCursorPosition(0);
+    bar->setValue(bar->maximum() / 2);
+    const QPoint center = viewport->rect().center();
+    QTest::mousePress(viewport, Qt::LeftButton, Qt::NoModifier, center);
+    const auto anchor = edit.anchorPosition();
+    const QPoint edge(center.x(), direction < 0 ? -40 : viewport->height() + 40);
+    move(edge);
+    const auto first = edit.cursorPosition();
+    const int start = bar->value();
+    require(
+        QTest::qWaitFor(
+            [&] { return direction * (bar->value() - start) > 80 && direction * (edit.cursorPosition() - first) > 0; },
+            2000),
+        "a stationary pointer extends source selection across the viewport edge");
+    require(edit.anchorPosition() == anchor, "edge scrolling keeps the original source anchor");
+    move(center + QPoint(0, 20));
+    const int inside = bar->value();
+    QTest::qWait(130);
+    require(bar->value() == inside, "moving back inside stops source scrolling");
+    move(edge);
+    const auto end = edit.cursorPosition();
+    QTest::mouseRelease(viewport, Qt::LeftButton, Qt::NoModifier, edge);
+    QTest::qWait(130);
+    require(bar->value() == inside && edit.cursorPosition() == end, "release preserves the visible selection");
+  }
+
+  const auto wrapped = QStringLiteral("wrapped text ").repeated(100);
+  edit.setStandaloneText(wrapped);
+  QApplication::processEvents();
+  for (bool first : {true, false}) {
+    edit.setCursorPosition(0);
+    bar->setValue(first ? bar->minimum() : bar->maximum());
+    const QPoint start(150, viewport->height() * (first ? 3 : 1) / 4);
+    const QPoint edge(150, first ? -50 : viewport->height() + 50);
+    QTest::mousePress(viewport, Qt::LeftButton, Qt::NoModifier, start);
+    move(edge);
+    QTest::mouseRelease(viewport, Qt::LeftButton, Qt::NoModifier, edge);
+    require(edit.cursorPosition() == (first ? 0 : wrapped.size()),
+            "source selection reaches both ends of a wrapped line");
+  }
+
+  edit.setTypewriterMode(false, true);
+  edit.setWordWrapEnabled(false);
+  edit.setCursorPosition(0);
+  QApplication::processEvents();
+  QTest::mousePress(viewport, Qt::LeftButton, Qt::NoModifier, QPoint(120, 8));
+  move(QPoint(viewport->width() + 60, 8));
+  auto* horizontal = edit.horizontalScrollBar();
+  require(QTest::qWaitFor([&] { return horizontal->value() > 50; }, 1500), "unwrapped selection scrolls horizontally");
+  QEvent deactivate(QEvent::WindowDeactivate);
+  QApplication::sendEvent(&edit, &deactivate);
+  const int stopped = horizontal->value();
+  QTest::qWait(130);
+  require(horizontal->value() == stopped, "deactivation stops the selection even without a release event");
+}
+
 void testExternalSourceDropAndEdgeScroll() {
   VirtualSourceEdit edit;
   edit.setSourceFont(fixtureSourceFont);
@@ -1026,6 +1099,7 @@ int main(int argc, char** argv) {
     runTest("testSelectionDragWrappedTextAndMimeProxy", testSelectionDragWrappedTextAndMimeProxy);
     runTest("testSelectionDragNoOpsCancellationAndReadOnly", testSelectionDragNoOpsCancellationAndReadOnly);
     runTest("testSelectionDragRejectsStaleSource", testSelectionDragRejectsStaleSource);
+    runTest("testHoldingSourceSelectionAtViewportEdges", testHoldingSourceSelectionAtViewportEdges);
     runTest("testExternalSourceDropAndEdgeScroll", testExternalSourceDropAndEdgeScroll);
     return 0;
   }

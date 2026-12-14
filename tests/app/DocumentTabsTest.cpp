@@ -56,6 +56,7 @@
 #include <QMessageBox>
 #include <QMenu>
 #include <QMenuBar>
+#include <QMouseEvent>
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
@@ -3036,6 +3037,55 @@ void batchPresentationSurvivesModeSwitchAndDeferredLiteralRestore() {
           "restoration retains the literal edit mode until hit testing becomes available");
 }
 
+// The main window connects selection changes to typewriter follow. A standalone EditorView
+// does not have that connection, so it cannot reproduce the two competing scroll requests.
+void typewriterDoesNotFightMouseSelection() {
+  SettingsOverride typewriter("appearance/typewriterMode", true);
+  SettingsOverride centered("editor/typewriterCursorMiddle", true);
+  Fixture f;
+  auto* tab = f.open(f.file("drag.md", QStringLiteral("Paragraph for a mouse selection.\n\n").repeated(120)));
+  auto* view = tab->renderView;
+  auto* viewport = view->viewport();
+  auto* bar = view->verticalScrollBar();
+  waitUntil([&] { return !view->isLayoutPending() && bar->minimum() < 0; }, "typewriter view ready");
+  const auto middle = tab->session.document().root().children().at(60)->id();
+  const auto mouse = [&](QEvent::Type type, QPointF point) {
+    QMouseEvent event(type, point, viewport->mapToGlobal(point),
+                      type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                      type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(viewport, &event);
+  };
+  for (int direction : {-1, 1}) {
+    view->setTypewriterCursorMiddle(direction < 0);
+    bar->setValue(qRound(view->nodeRect(middle).center().y() - viewport->height() / 2.0));
+    const QPointF press = view->mapDocumentToViewport(view->nodeRect(middle).center());
+    mouse(QEvent::MouseButtonPress, press);
+    const auto anchor = view->cursorPosition();
+    const int start = bar->value();
+    const QPointF outside(press.x(), direction < 0 ? -80 : viewport->height() + 80);
+    mouse(QEvent::MouseMove, outside);
+    const auto first = view->cursorPosition();
+    require(QTest::qWaitFor(
+                [&] {
+                  return direction * (bar->value() - start) > viewport->height() / 3 &&
+                         view->cursorPosition().blockId != first.blockId;
+                },
+                3000),
+            "holding at an edge extends the selection past the typewriter band");
+    const auto end = view->cursorPosition();
+    const int landing = bar->value();
+    mouse(QEvent::MouseButtonRelease, outside);
+    QTest::qWait(350); // longer than the maximum typewriter animation
+    const auto selection = tab->editorController.selection().selection();
+    require(selection.anchor == anchor && selection.focus == end && !selection.isCollapsed(),
+            "release retains the original anchor and the last visible endpoint");
+    require(qAbs(bar->value() - landing) <= 1, "release does not recenter or keep scrolling");
+    QTest::keyClick(view, Qt::Key_Right);
+    require(QTest::qWaitFor([&] { return qAbs(bar->value() - landing) > 10; }, 1000),
+            "keyboard movement follows the caret again after a drag");
+  }
+}
+
 void documentFindRevealsMatchesInsideTallBlocks() {
   SettingsOverride typewriterSetting("appearance/typewriterMode", false);
   Fixture f;
@@ -5563,6 +5613,7 @@ int main(int argc, char** argv) {
   runTest("batchPresentationSurvivesModeSwitchAndDeferredLiteralRestore",
           batchPresentationSurvivesModeSwitchAndDeferredLiteralRestore);
   runTest("workspaceSidebarWidth", workspaceSidebarWidth);
+  runTest("typewriterDoesNotFightMouseSelection", typewriterDoesNotFightMouseSelection);
   runTest("documentFindRevealsMatchesInsideTallBlocks", documentFindRevealsMatchesInsideTallBlocks);
   runTest("workspaceRenderedNavigation", workspaceRenderedNavigation);
   if (QCoreApplication::arguments().contains(QStringLiteral("--workspace-search")))

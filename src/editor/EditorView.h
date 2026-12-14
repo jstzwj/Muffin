@@ -1,6 +1,7 @@
 #pragma once
 
 #include "editor/InputMethodState.h"
+#include "editor/SelectionAutoScroll.h"
 
 #include "document/TopLevelRangeChange.h"
 #include "document/BlockStructure.h"
@@ -380,6 +381,8 @@ private:
   // Stores a selection and does what follows a caret or selection change.
   void adoptSelection(SelectionRange selection, bool hitIsFresh = false);
   void updateDragSelection(QPointF viewportPos);
+  void finishSelectionDrag();
+  void resetSelectionDrag();
   void updateMouseCursor(QPointF viewportPos);
   void ensureScrollAnimation();
   void stopScrollAnimation();
@@ -422,6 +425,7 @@ private:
   // bool pair. `dragState_ != Idle` covers the old `(pending || dragging)` "armed" check.
   enum class DragState { Idle, Pending, Dragging };
   DragState dragState_ = DragState::Idle;
+  SelectionAutoScroll selectionScroll_{this, [this](QPointF point) { updateDragSelection(point); }};
   SelectionRange preDragSelection_;
   QPointF dragStartViewportPos_;
   HitTestResult dragAnchorHit_;
@@ -477,13 +481,11 @@ private:
   qreal viewportScrollRemainder_ = 0.0;
   // A checkbox click edits in place, even when the text caret is offscreen.
   bool togglingTaskCheckbox_ = false;
-  bool loading_ = false;              // set by setLoading; paintEvent shows a loading hint while true
-  QTimer* loadingTimer_ = nullptr;    // idle-gated: runs only while loading_, advancing loadingPhase_
-  QTimer* cursorTimer_ = nullptr;     // caret blink; runs only while focused with a caret, no preedit
-  QTimer* dragScrollTimer_ = nullptr; // selection drag auto-scroll; active while dragging past the edge
-  QPointF lastDragViewportPos_;       // last drag mouse position (viewport coords)
-  bool caretBlinkOn_ = true;          // blink phase; stays true unfocused/offscreen (steady caret)
-  qreal loadingPhase_ = 0.0;          // 0..1 head position of the bright wave around the dot ring
+  bool loading_ = false;           // set by setLoading; paintEvent shows a loading hint while true
+  QTimer* loadingTimer_ = nullptr; // idle-gated: runs only while loading_, advancing loadingPhase_
+  QTimer* cursorTimer_ = nullptr;  // caret blink; runs only while focused with a caret, no preedit
+  bool caretBlinkOn_ = true;       // blink phase; stays true unfocused/offscreen (steady caret)
+  qreal loadingPhase_ = 0.0;       // 0..1 head position of the bright wave around the dot ring
 };
 
 } // namespace muffin

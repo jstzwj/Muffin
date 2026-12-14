@@ -340,8 +340,7 @@ void VirtualSourceEdit::bindSession(DocumentSession* session) {
   QObject::disconnect(textConnection_);
   historyController_.reset();
   session_ = session;
-  ++textGeneration_;
-  clearDropPosition();
+  invalidateTextDrags();
   if (session_) {
     textConnection_ = connect(session_, &DocumentSession::documentTextChanged, this, [this] { syncFromSession(); });
     historyController_ = std::make_unique<EditorController>();
@@ -356,8 +355,7 @@ void VirtualSourceEdit::bindSession(DocumentSession* session) {
     editingConnection_ =
         connect(session_, &DocumentSession::editingAvailabilityChanged, this, [this] { updateReadOnlyState(); });
     replacementConnection_ = connect(session_, &DocumentSession::documentAboutToBeReplaced, this, [this] {
-      ++textGeneration_;
-      clearDropPosition();
+      invalidateTextDrags();
       undoStack_.clear();
       redoStack_.clear();
       cursor_ = anchor_ = 0;
@@ -378,8 +376,7 @@ void VirtualSourceEdit::syncFromSession(bool preserveCursor) {
   // the caret, undo record and incremental line-height update.
   if (applyingEdit_)
     return;
-  ++textGeneration_;
-  clearDropPosition();
+  invalidateTextDrags();
   if (!preserveCursor)
     cursor_ = anchor_ = 0;
   cursor_ = boundedOffset(cursor_);
@@ -392,8 +389,7 @@ void VirtualSourceEdit::notifyDocumentChanged() {
   // Our own delta is reconciled by applyEdit after the session has emitted its signals.
   if (applyingEdit_)
     return;
-  ++textGeneration_;
-  clearDropPosition();
+  invalidateTextDrags();
   undoStack_.clear();
   redoStack_.clear();
   cursor_ = boundedOffset(cursor_);
@@ -402,8 +398,7 @@ void VirtualSourceEdit::notifyDocumentChanged() {
 }
 
 void VirtualSourceEdit::setStandaloneText(QString text) {
-  ++textGeneration_;
-  clearDropPosition();
+  invalidateTextDrags();
   QObject::disconnect(replacementConnection_);
   QObject::disconnect(editingConnection_);
   QObject::disconnect(textConnection_);
@@ -462,11 +457,13 @@ qsizetype VirtualSourceEdit::nextWordOffset(qsizetype offset) const {
 }
 
 void VirtualSourceEdit::setCursorPosition(qsizetype position, bool keepAnchor) {
+  resetSelectionDrag();
   moveCursorTo(position, keepAnchor);
   ensureCursorVisible();
 }
 
 void VirtualSourceEdit::setSelection(qsizetype start, qsizetype end) {
+  resetSelectionDrag();
   anchor_ = boundedOffset(start);
   cursor_ = boundedOffset(end);
   preferredColumn_ = -1;
@@ -572,8 +569,7 @@ bool VirtualSourceEdit::applyEdit(qsizetype start, qsizetype end, const QString&
     standaloneSource().replace(start, end, inserted);
   }
   applyingEdit_ = false;
-  ++textGeneration_;
-  clearDropPosition();
+  invalidateTextDrags();
 
   anchor_ = record.afterAnchor;
   cursor_ = record.afterCursor;
@@ -721,8 +717,7 @@ bool VirtualSourceEdit::applyEditRecord(const EditRecord& record, bool reverse) 
     standalone_ = reverse ? record.batch->before : record.batch->after;
     anchor_ = reverse ? record.beforeAnchor : record.afterAnchor;
     cursor_ = reverse ? record.beforeCursor : record.afterCursor;
-    ++textGeneration_;
-    clearDropPosition();
+    invalidateTextDrags();
     resetGeometryIndex(true);
     ensureCursorVisible();
     emitCursorPosition();
@@ -1127,7 +1122,7 @@ QPoint VirtualSourceEdit::contentPoint(const QPoint& viewportPoint) const {
 }
 
 qsizetype VirtualSourceEdit::offsetForPoint(const QPoint& viewportPoint) const {
-  const qint64 absoluteY = viewportPoint.y() + verticalScrollBar()->value();
+  const qint64 absoluteY = qint64(viewportPoint.y()) + verticalScrollBar()->value();
   const int line = static_cast<int>(heights_.lineAtY(absoluteY));
   const qint64 lineY = heights_.yForLine(line);
   const std::shared_ptr<LineLayout> layout = buildLineLayout(line);
@@ -1397,6 +1392,8 @@ void VirtualSourceEdit::resizeEvent(QResizeEvent* event) {
 }
 
 bool VirtualSourceEdit::event(QEvent* event) {
+  if (event->type() == QEvent::Hide || event->type() == QEvent::WindowDeactivate)
+    resetSelectionDrag();
   if (event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride) {
     auto* key = static_cast<QKeyEvent*>(event);
     if (key->key() == Qt::Key_Tab && key->modifiers() == Qt::NoModifier) {
@@ -1529,6 +1526,7 @@ void VirtualSourceEdit::keyPressEvent(QKeyEvent* event) {
 void VirtualSourceEdit::mousePressEvent(QMouseEvent* event) {
   if (event->button() != Qt::LeftButton)
     return;
+  resetSelectionDrag();
   setFocus(Qt::MouseFocusReason);
   QApplication::inputMethod()->commit();
   selectionPressPoint_ = event->position().toPoint();
@@ -1540,10 +1538,44 @@ void VirtualSourceEdit::mousePressEvent(QMouseEvent* event) {
   event->accept();
 }
 
+void VirtualSourceEdit::invalidateTextDrags() {
+  ++textGeneration_;
+  resetSelectionDrag();
+  clearDropPosition();
+}
+
+void VirtualSourceEdit::resetSelectionDrag() {
+  selectionScroll_.stop();
+  draggingSelection_ = false;
+  selectionDragPending_ = false;
+}
+
+void VirtualSourceEdit::updateDragSelection(QPointF point) {
+  // Test one pixel past the viewport so a drag can reach both document
+  // boundaries even without typewriter overscroll. Hit-test inside the view.
+  const qint64 y = qint64(verticalScrollBar()->value()) + qBound(-1, point.toPoint().y(), viewport()->height());
+  qsizetype offset;
+  if (y < 0)
+    offset = 0;
+  else if (y >= heights_.totalHeight())
+    offset = source().size();
+  else {
+    auto visible = selectionScroll_.clamped(point).toPoint();
+    visible.setX(qMax(visible.x(), kGutterWidth + kTextInset));
+    offset = offsetForPoint(visible);
+  }
+  if (offset != cursor_)
+    moveCursorTo(offset, true);
+}
+
 void VirtualSourceEdit::mouseMoveEvent(QMouseEvent* event) {
   const auto point = event->position().toPoint();
   viewport()->setCursor(point.x() < kGutterWidth || pointInSelection(point) ? Qt::ArrowCursor : Qt::IBeamCursor);
-  if (selectionDragPending_ && event->buttons().testFlag(Qt::LeftButton)) {
+  if (!event->buttons().testFlag(Qt::LeftButton)) {
+    resetSelectionDrag();
+    return;
+  }
+  if (selectionDragPending_) {
     if ((point - selectionPressPoint_).manhattanLength() >= QApplication::startDragDistance())
       startSelectionDrag();
     event->accept();
@@ -1551,21 +1583,23 @@ void VirtualSourceEdit::mouseMoveEvent(QMouseEvent* event) {
   }
   if (!draggingSelection_)
     return;
-  moveCursorTo(offsetForPoint(event->position().toPoint()), true);
-  ensureCursorVisible();
+  selectionScroll_.track(event->position(), wordWrap_ ? -1 : kGutterWidth + kTextInset);
+  updateDragSelection(event->position());
+  event->accept();
 }
 
 void VirtualSourceEdit::mouseReleaseEvent(QMouseEvent* event) {
   if (event->button() == Qt::LeftButton) {
     if (selectionDragPending_)
       moveCursorTo(offsetForPoint(event->position().toPoint()), false);
-    selectionDragPending_ = false;
-    draggingSelection_ = false;
+    else if (draggingSelection_ && (hasSelection() || event->position().toPoint() != selectionPressPoint_))
+      updateDragSelection(event->position());
+    resetSelectionDrag();
   }
 }
 
 void VirtualSourceEdit::mouseDoubleClickEvent(QMouseEvent* event) {
-  selectionDragPending_ = false;
+  resetSelectionDrag();
   moveCursorTo(offsetForPoint(event->position().toPoint()), false);
   selectWord();
 }
@@ -1576,6 +1610,7 @@ void VirtualSourceEdit::focusInEvent(QFocusEvent* event) {
 }
 
 void VirtualSourceEdit::focusOutEvent(QFocusEvent* event) {
+  resetSelectionDrag();
   cursorTimer_->stop();
   cursorVisible_ = false;
   if (!preedit_.isEmpty()) {
@@ -1757,8 +1792,7 @@ bool VirtualSourceEdit::selectionDragIsCurrent() const {
 }
 
 void VirtualSourceEdit::startSelectionDrag() {
-  selectionDragPending_ = false;
-  draggingSelection_ = false;
+  resetSelectionDrag();
   if (!hasSelection())
     return;
   auto* drag = new QDrag(this);

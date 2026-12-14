@@ -1093,7 +1093,7 @@ MarkdownNode* InputController::neighborBlockInDocumentDirection(const MarkdownNo
 // The text the caret moves through in a block. It is a navigation notion, not a selection one:
 // a list item is one run of text with its nested lines joined, and a table is a single stop whose
 // caret is then resolved to a cell. Selecting by contrast works per cell and per paragraph, which
-// is what EditorController's selectableTextLength describes.
+// is what selectableTextLength describes.
 qsizetype InputController::navigationTextLength(const MarkdownNode& node) const {
   switch (node.type()) {
   case BlockType::Paragraph:
