@@ -146,27 +146,6 @@ std::function<bool(QStringView)> spellMisspelledPredicate() {
   return [](QStringView word) { return !SpellChecker::instance().isCorrect(word); };
 }
 
-qreal layoutTextHeight(const QString& text, const QFont& font, qreal lineHeight, qreal width) {
-  TextLayout layout(text.isEmpty() ? QStringLiteral(" ") : text, font);
-  QTextOption option;
-  option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-  layout.setTextOption(option);
-  layout.beginLayout();
-
-  qreal height = 0;
-  while (true) {
-    TextLine line = layout.createLine();
-    if (!line.isValid()) {
-      break;
-    }
-    line.setLineWidth(qMax<qreal>(1.0, width));
-    line.setPosition(QPointF(0, height));
-    height += qMax<qreal>(lineHeight, line.height());
-  }
-  layout.endLayout();
-  return qMax(height, lineHeight);
-}
-
 qsizetype pendingPrefixLengthFor(const MarkdownNode& node, const QString& source) {
   if (node.type() != BlockType::Paragraph) {
     return 0;
@@ -1670,9 +1649,10 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildDefinition(const MarkdownN
   const TextFontMetrics metrics(font);
   const qreal lineHeight = std::ceil(metrics.height() * kLineHeightFactor);
   QVector<BlockLayout::DefinitionTokenLayout> definitionTokens;
-  auto syntax = [&](const QString& text) {
+  using TokenKind = BlockLayout::DefinitionTokenLayout::Kind;
+  auto syntax = [&](const QString& text, TokenKind kind = BlockLayout::DefinitionTokenLayout::Kind::Syntax) {
     BlockLayout::DefinitionTokenLayout token;
-    token.kind = BlockLayout::DefinitionTokenLayout::Kind::Syntax;
+    token.kind = kind;
     token.text = text;
     definitionTokens.push_back(token);
   };
@@ -1716,60 +1696,29 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildDefinition(const MarkdownN
     }
   };
 
-  syntax(QStringLiteral("["));
-  if (definition.kind == DefinitionBlock::Kind::Footnote) {
-    syntax(QStringLiteral("^"));
+  const bool numbered = definition.footnoteNumber > 0;
+  if (numbered && !definitionFocused) {
+    syntax(QStringLiteral("[%1]").arg(definition.footnoteNumber), TokenKind::FootnoteNumber);
+  } else {
+    syntax(QStringLiteral("["));
+    if (definition.kind == DefinitionBlock::Kind::Footnote)
+      syntax(QStringLiteral("^"));
+    slot(BlockLayout::DefinitionSlotLayout::Field::Label, definition.labelRange, definition.label,
+         QStringLiteral("name"));
+    syntax(QStringLiteral("]:"));
   }
-  slot(BlockLayout::DefinitionSlotLayout::Field::Label, definition.labelRange, definition.label,
-       QStringLiteral("name"));
-  syntax(QStringLiteral("]:"));
 
   if (definition.kind == DefinitionBlock::Kind::Footnote) {
     syntax(QStringLiteral(" "));
-    slot(BlockLayout::DefinitionSlotLayout::Field::Note, definition.noteRange, definition.note,
-         QStringLiteral("input description here"));
-
-    // Extract continuation lines for multi-line footnotes
-    if (definition.sourceRange.isValid() && definition.noteRange.isValid() &&
-        definition.sourceRange.end > definition.noteRange.end && !md().isEmpty()) {
-      // Find end of the first line in the source range
-      const qsizetype srcStart = definition.sourceRange.start;
-      const qsizetype firstLineEnd = md().indexOf(QLatin1Char('\n'), definition.noteRange.end);
-      if (firstLineEnd >= 0 && firstLineEnd < definition.sourceRange.end) {
-        QString continuation;
-        qsizetype pos = firstLineEnd + 1;
-        while (pos < definition.sourceRange.end) {
-          // Strip leading indentation (up to 4 spaces or 1 tab)
-          int indent = 0;
-          while (pos < definition.sourceRange.end && indent < 4 && md().at(pos) == QLatin1Char(' ')) {
-            ++pos;
-            ++indent;
-          }
-          if (pos < definition.sourceRange.end && indent < 4 && md().at(pos) == QLatin1Char('\t')) {
-            ++pos;
-          }
-          // Read to end of line
-          const qsizetype contentStart = pos;
-          while (pos < definition.sourceRange.end && md().at(pos) != QLatin1Char('\n') &&
-                 md().at(pos) != QLatin1Char('\r')) {
-            ++pos;
-          }
-          if (!continuation.isEmpty()) {
-            continuation += QLatin1Char('\n');
-          }
-          continuation += md().mid(contentStart, pos - contentStart);
-          if (pos < definition.sourceRange.end && md().at(pos) == QLatin1Char('\r')) {
-            ++pos;
-          }
-          if (pos < definition.sourceRange.end && md().at(pos) == QLatin1Char('\n')) {
-            ++pos;
-          }
-        }
-        if (!continuation.isEmpty()) {
-          layout->setLiteral(continuation);
-        }
-      }
+    // One shaped field keeps continuation lines, caret offsets and the
+    // trailing return link in the same coordinate system.
+    auto range = definition.noteRange;
+    QString text = definition.note;
+    if (range.isValid() && definition.sourceRange.end > range.end && definition.sourceRange.end <= md().size()) {
+      range.end = definition.sourceRange.end;
+      text = md().mid(range.start, range.length());
     }
+    slot(BlockLayout::DefinitionSlotLayout::Field::Note, range, text, QStringLiteral("input description here"));
   } else {
     syntax(QStringLiteral("  "));
     slot(BlockLayout::DefinitionSlotLayout::Field::Destination, definition.destinationRange, definition.destination,
@@ -1784,12 +1733,14 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildDefinition(const MarkdownN
     }
   }
 
-  qreal totalHeight = layout->layoutDefinitionTokens(std::move(definitionTokens), {x, y}, font, width, lineHeight);
-  if (!layout->literal().isEmpty() && definition.kind == DefinitionBlock::Kind::Footnote) {
-    const qreal noteX = layout->definitionSlots().last().rect.left();
-    const qreal continuationWidth = qMax<qreal>(1.0, x + width - noteX);
-    totalHeight += layoutTextHeight(layout->literal(), font, lineHeight, continuationWidth);
+  if (numbered) {
+    syntax(QStringLiteral("\u2002"));
+    // Reserve one em for a vector arrow. The Unicode arrow can render as a
+    // coloured emoji on Windows regardless of the theme's link colour.
+    syntax(QStringLiteral("\u2003"), TokenKind::Backlink);
   }
+  const qreal totalHeight =
+      layout->layoutDefinitionTokens(std::move(definitionTokens), {x, y}, font, width, lineHeight);
   layout->setRect(QRectF(x, y, width, totalHeight));
   return layout;
 }

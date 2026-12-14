@@ -463,8 +463,9 @@ static int S_render_node(cmark_renderer *renderer, cmark_node *node,
     if (entering) {
       LIT("[^");
 
-      char *footnote_label = renderer->mem->calloc(node->parent_footnote_def->as.literal.len + 1, sizeof(char));
-      memmove(footnote_label, node->parent_footnote_def->as.literal.data, node->parent_footnote_def->as.literal.len);
+      cmark_chunk label = node->parent_footnote_def ? node->parent_footnote_def->as.literal : node->as.literal;
+      char *footnote_label = renderer->mem->calloc(label.len + 1, sizeof(char));
+      memmove(footnote_label, label.data, label.len);
 
       OUT(footnote_label, false, LITERAL);
       renderer->mem->free(footnote_label);

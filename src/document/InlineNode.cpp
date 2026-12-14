@@ -436,9 +436,11 @@ InlineNode InlineNode::inlineMath(QString tex, QString marker) {
 
 InlineNode InlineNode::footnoteReference(QString label, QString ordinal) {
   InlineNode node(InlineType::FootnoteReference);
-  node.setText(std::move(ordinal));             // displayed as a superscript link
-  node.setMarker(label);                        // bare label, for markdown reconstruction ([^label])
-  node.setHref(QStringLiteral("#fn:") + label); // in-document navigation target
+  // Pending references show their label without advertising a dead link.
+  if (!ordinal.isEmpty())
+    node.setHref(QStringLiteral("#fn:") + label);
+  node.setText(ordinal.isEmpty() ? label : std::move(ordinal));
+  node.setMarker(std::move(label));
   return node;
 }
 

@@ -267,6 +267,7 @@ void EditorView::setDocument(const MarkdownDocument& document, QString documentP
   cancelBlockInteraction();
   cooperative = cooperative || livePreview_;
   if (document_ != &document || documentPath_ != documentPath) {
+    footnoteOrigin_ = {};
     layoutReadingPosition_.reset();
     previewFrame_ = {};
     previewFramePosition_ = {};
@@ -1051,7 +1052,12 @@ void EditorView::mousePressEvent(QMouseEvent* event) {
       event->accept();
       return;
     }
-    if (event->modifiers().testFlag(Qt::ControlModifier) && hit.isValid() && !hit.linkHref.isEmpty()) {
+    const auto* definition =
+        hit.linkHref.startsWith(QLatin1String("#fnref:")) && document_ ? document_->node(hit.blockId) : nullptr;
+    const bool backlink = definition && definition->type() == BlockType::FootnoteDefinition;
+    if ((backlink || event->modifiers().testFlag(Qt::ControlModifier)) && hit.isValid() && !hit.linkHref.isEmpty()) {
+      if (hit.linkHref.startsWith(QLatin1String("#fn:")))
+        footnoteOrigin_ = hit.cursorPosition();
       emit linkActivated(hit.linkHref);
       event->accept();
       return;
@@ -2053,12 +2059,15 @@ void EditorView::dropEvent(QDropEvent* event) {
   emit importableFileDropped(filePath);
 }
 
-NodeId EditorView::specialAnchorTarget(const QString& href) const {
+CursorPosition EditorView::specialAnchorTarget(const QString& href) const {
+  CursorPosition target;
   if (href.startsWith(QLatin1String("#toc:")))
-    return NodeId::fromString(href.mid(5));
-  if (href.startsWith(QLatin1String("#fn:")))
-    return layout_ ? layout_->footnoteDefinitionIdForLabel(href.mid(4)) : NodeId();
-  return {};
+    target.blockId = NodeId::fromString(href.mid(5));
+  if (layout_ && href.startsWith(QLatin1String("#fn:")))
+    target.blockId = layout_->footnoteDefinitionIdForLabel(href.mid(4));
+  if (layout_ && href.startsWith(QLatin1String("#fnref:")))
+    return layout_->footnoteReferenceForLabel(href.mid(7), footnoteOrigin_);
+  return target;
 }
 
 } // namespace muffin

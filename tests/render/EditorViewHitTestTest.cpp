@@ -563,6 +563,53 @@ void testDefinitionSyntaxHitChoosesNearestEditableSlot() {
           "definition syntax hit should resolve to editable source range");
 }
 
+void testFootnoteWhileTyping() {
+  DocumentSession session;
+  EditorController controller;
+  EditorView view;
+  controller.attach(&session, &view);
+  view.resize(700, 420);
+  view.show();
+  const QString prefix = QStringLiteral("先写一句正常的话吧");
+  const QString ref = prefix + "[^1]";
+  session.setMarkdownText(prefix + "[^]\n\nother", false);
+  view.setDocument(session.document());
+  controller.setCursorForSourceOffset(prefix.size() + 2);
+  auto& input = controller.inputController();
+  require(input.insertText("1"), "type label before auto-paired closing bracket");
+  const auto display = [&] {
+    QApplication::processEvents();
+    const auto* block = requireViewBlock(view, blockAt(session, 0)->id(), "footnote paragraph");
+    require(block->inlineLayout(), "footnote paragraph has inline layout");
+    return block->inlineLayout()->displayText();
+  };
+  require(session.markdownText().toString() == ref + "\n\nother" && display() == ref,
+          "typing inside an unresolved footnote shows exactly one editable paragraph");
+  controller.undo();
+  require(display() == prefix + "[^]", "undo restores the empty marker");
+  controller.redo();
+  controller.setCursorForSourceOffset(session.markdownText().size());
+  require(display() == prefix + "1", "leaving a pending footnote renders its label");
+  const QString note = QStringLiteral("[^1]:这里是脚注1的脚注。");
+  require(input.insertText("\n\n" + note), "add a footnote without a space after the colon");
+  controller.setCursorForSourceOffset(0);
+  require(display() == prefix + "1", "new definition updates the existing reference");
+  auto* def = blockAt(session, 2);
+  const auto* block = requireViewBlock(view, def->id(), "resolved definition");
+  const auto tokens = block->definitionTokens();
+  require(tokens.front().text == "[1]" && tokens.back().kind == BlockLayout::DefinitionTokenLayout::Kind::Backlink,
+          "an inactive definition shows its ordinal and return arrow");
+  const auto hit = view.hitTest(view.mapDocumentToViewport(tokens.front().rect.center()));
+  require(hit.sourceOffset == def->definition().labelRange.start, "clicking the displayed number edits its label");
+  controller.activateHit(hit);
+  require(input.insertText("2"), "edit the revealed definition label");
+  require(session.markdownText().toString().endsWith(QStringLiteral("[^21]:这里是脚注1的脚注。")),
+          "rendered number has no effect on label source coordinates");
+  require(blockAt(session, 0)->inlines().back().href().isEmpty(), "renaming detaches the old reference");
+  controller.undo();
+  require(blockAt(session, 0)->inlines().back().href() == "#fn:1", "undo relinks the original footnote");
+}
+
 void testFootnoteDefinitionUsesTokenPath() {
   DocumentSession session;
   EditorView view;
@@ -1464,6 +1511,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testNoTitleDefinitionRightEdgeHasNoInvisibleQuote);
   RUN_TEST(testDefinitionTokenModelDrivesSyntaxAndSlots);
   RUN_TEST(testDefinitionSyntaxHitChoosesNearestEditableSlot);
+  RUN_TEST(testFootnoteWhileTyping);
   RUN_TEST(testFootnoteDefinitionUsesTokenPath);
   RUN_TEST(testFocusedEmptyFootnoteDefinitionSlotSuppressesPlaceholder);
   RUN_TEST(testClickBelowLastBlockHitsBlockAfterWithDistinctCursorRect);

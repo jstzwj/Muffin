@@ -1275,6 +1275,47 @@ NodeId DocumentLayout::footnoteDefinitionIdForLabel(const QString& label) const 
   return {};
 }
 
+CursorPosition DocumentLayout::footnoteReferenceForLabel(const QString& label, const CursorPosition& origin) const {
+  if (!document_ || label.isEmpty())
+    return {};
+  const QString href = QStringLiteral("#fn:") + label;
+  // Resolve against the current tree, including unbuilt blocks. The saved
+  // click is only a preference, never a stale offset to jump to after an edit.
+  CursorPosition first;
+  const auto visit = [&](const auto& self, const MarkdownNode& node) -> bool {
+    if (node.type() == BlockType::FootnoteDefinition)
+      return false;
+    const auto visitInlines = [&](const auto& recurse, const QVector<InlineNode>& inlines) -> bool {
+      for (const auto& item : inlines) {
+        if (item.type() == InlineType::FootnoteReference && item.href() == href && item.sourceRange().isValid()) {
+          const auto start = item.sourceStart() + node.inlineAbsoluteDelta();
+          const auto end = item.sourceEnd() + node.inlineAbsoluteDelta();
+          const bool clicked =
+              origin.text.nodeId == node.id() && origin.text.sourceOffset >= start && origin.text.sourceOffset <= end;
+          if (!first.blockId.isValid() || clicked) {
+            first.blockId = node.topLevelBlock()->id();
+            first.text.nodeId = node.id();
+            first.text.sourceOffset = end;
+          }
+          if (clicked || !origin.blockId.isValid())
+            return true;
+        }
+        if (!item.children().isEmpty() && recurse(recurse, item.children()))
+          return true;
+      }
+      return false;
+    };
+    if (visitInlines(visitInlines, node.inlines()))
+      return true;
+    for (const auto& child : node.children())
+      if (self(self, *child))
+        return true;
+    return false;
+  };
+  visit(visit, document_->root());
+  return first;
+}
+
 qsizetype DocumentLayout::slotIndexAtY(qreal y) const {
   if (slots_.empty()) {
     return -1;

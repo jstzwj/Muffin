@@ -1484,8 +1484,10 @@ void InlineProjection::appendInline(BuildState& state, const InlineNode& node, q
     }
     appendTextSpan(state, node.type(), InlineSpanKind::Text, sourceStart, sourceEnd, node.text(), true);
     state.spans.last().superscript = true;
-    state.spans.last().link = true;
-    state.linkRanges.push_back({displayStart, state.displayOffset, node.href()});
+    if (!node.href().isEmpty()) {
+      state.spans.last().link = true;
+      state.linkRanges.push_back({displayStart, state.displayOffset, node.href()});
+    }
     break;
   }
   default:

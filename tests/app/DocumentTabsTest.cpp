@@ -1205,6 +1205,43 @@ void noteLinkRewriting() {
           "link updates preserve UTF-16 BOM and CRLF");
 }
 
+void footnoteNavigation() {
+  Fixture f;
+  const QString first = QStringLiteral("第一次[^注]");
+  const QString second = QStringLiteral("第二次[^注]");
+  const QString source = first + "\n\n" + second + "\n\n" + QStringLiteral("段落\n\n").repeated(50) +
+                         QStringLiteral("[^注]:这里是脚注的内容。");
+  auto* tab = f.open(f.file("footnote.md", source));
+  auto* view = tab->renderView;
+  auto& editor = tab->editorController;
+  editor.setCursorForSourceOffset(0);
+  QApplication::processEvents();
+  const auto& blocks = tab->session.document().root().children();
+  const auto* ref = view->blockLayoutForNode(blocks[1]->id());
+  require(ref && ref->inlineLayout(), "second footnote reference is visible");
+  const auto rects = ref->inlineLayout()->selectionRectsForSourceOffsets(second.indexOf('['), second.size());
+  require(!rects.isEmpty(), "footnote ordinal has a hit region");
+  const auto rect = rects.first().translated(ref->inlineTextOrigin());
+  const auto point = view->mapDocumentToViewport({rect.right() - rect.width() * .25, rect.center().y()});
+  require(view->hitTest(point).linkHref == QStringLiteral("#fn:注"), "right half of superscript is clickable");
+  const auto note = blocks.back()->id();
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::ControlModifier, point.toPoint());
+  waitUntil([&] { return editor.selection().cursorPosition().blockId == note; }, "Ctrl-click reaches footnote");
+  const auto* def = view->blockLayoutForNode(note);
+  require(def && def->definition().note == QStringLiteral("这里是脚注的内容。"), "note needs no space after colon");
+  QPointF back;
+  for (const auto& token : def->definitionTokens())
+    if (token.kind == BlockLayout::DefinitionTokenLayout::Kind::Backlink)
+      back = view->mapDocumentToViewport(token.rect.center());
+  require(!back.isNull() && view->hitTest(back).linkHref == QStringLiteral("#fnref:注"), "note has a return link");
+  QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier, back.toPoint());
+  waitUntil([&] { return editor.selection().cursorPosition().blockId == blocks[1]->id(); },
+            "return link reaches the reference that was clicked");
+  require(editor.selection().cursorPosition().text.sourceOffset == first.size() + 2 + second.size(),
+          "backlink positions the caret at the actual reference");
+  require(tab->session.markdownText().toString() == source, "footnote navigation never rewrites the file");
+}
+
 void noteLinkNavigation() {
   Fixture f;
   const auto aPath =
@@ -5501,6 +5538,7 @@ int main(int argc, char** argv) {
   if (QCoreApplication::arguments().contains(QStringLiteral("--export-options")))
     return 0;
   runTest("noteLinkRewriting", noteLinkRewriting);
+  runTest("footnoteNavigation", footnoteNavigation);
   runTest("noteLinkNavigation", noteLinkNavigation);
   runTest("noteLinkRenamePreview", noteLinkRenamePreview);
   runTest("noteLinkMoveAndConflicts", noteLinkMoveAndConflicts);

@@ -586,6 +586,10 @@ struct Serializer {
   }
 
   void emitFootnoteRef(const InlineNode& node) {
+    if (node.href().isEmpty()) {
+      out += QStringLiteral("[^") + escapeText(node.marker()) + QLatin1Char(']');
+      return;
+    }
     // href is "#fn:<label>" (internal anchor, always safe); text is the ordinal.
     out += QStringLiteral("<sup class=\"footnote-ref\"><a href=\"") + escapeHref(node.href()) + QStringLiteral("\">") +
            escapeText(node.text()) + QStringLiteral("</a></sup>");

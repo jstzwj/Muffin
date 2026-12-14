@@ -786,6 +786,18 @@ QString InlineLayout::linkHrefAtLocalPos(QPointF localPos) const {
     if (layoutOffset >= atom.rangeStart && layoutOffset < atom.rangeEnd && !atom.href.isEmpty())
       return atom.href;
   const qsizetype projOffset = projectionDisplayOffsetForLayoutOffset(layoutOffset, InlineProjectionBias::Backward);
+  // A footnote is often just one digit. A click on its right half snaps
+  // to the following caret, which belongs to the next span.
+  if (projOffset > 0) {
+    const auto previous = projection_.linkHrefAtDisplayOffset(projOffset - 1);
+    if (previous.startsWith(QLatin1String("#fn:"))) {
+      const auto range = layoutDisplayRangeForProjectionRange(projOffset - 1, projOffset);
+      if (range.valid)
+        for (const auto& rect : selectionRectsForDisplayOffsets(range.start, range.end))
+          if (rect.contains(localPos))
+            return previous;
+    }
+  }
   return projection_.linkHrefAtDisplayOffset(projOffset);
 }
 

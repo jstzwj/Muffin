@@ -394,10 +394,12 @@ InlineNode CmarkNodeAdapter::convertInline(cmark_node* node) {
       // cmark resolves footnotes at parse time (process_footnotes): the reference's
       // literal becomes the resolved ordinal ("1"), and parent_footnote_def points at
       // the definition (whose literal is still the bare label).
-      const QString ordinal = fromUtf8(cmark_node_get_literal(node));
+      const QString literal = fromUtf8(cmark_node_get_literal(node));
       cmark_node* def = cmark_node_parent_footnote_def(node);
-      const QString label = def ? fromUtf8(cmark_node_get_literal(def)) : ordinal;
-      return InlineNode::footnoteReference(label, ordinal);
+      if (!def)
+        return InlineNode::footnoteReference(literal, {});
+      footnoteNumbers_.insert(cmark_node_get_start_line(def), literal.toInt());
+      return InlineNode::footnoteReference(fromUtf8(cmark_node_get_literal(def)), literal);
     }
     case InlineType::Image: {
       const auto children = convertInlineChildren(node);
@@ -615,9 +617,12 @@ void CmarkNodeAdapter::annotateInlineSource(cmark_node* cmarkNode, InlineNode& i
     break;
   }
   case InlineType::FootnoteReference: {
-    // cmark's range covers the whole `[^label]` token; the projection renders the
-    // resolved ordinal but reveals this raw source when the caret is inside.
+    // Keep the spelling at the reference even if cmark matched a differently
+    // cased definition. Only the navigation target uses the definition label.
     setPlainInlineRanges(ranges, start, end);
+    const auto source = markdown_.mid(start, end - start);
+    if (source.size() > 3 && source.startsWith(u"[^") && source.endsWith(u']'))
+      inlineNode.setMarker(source.mid(2, source.size() - 3).toString());
     break;
   }
   case InlineType::Emphasis:

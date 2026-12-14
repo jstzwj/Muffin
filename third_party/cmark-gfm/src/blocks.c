@@ -521,7 +521,7 @@ static void process_footnotes(cmark_parser *parser) {
         cmark_strbuf_puts(&buf, n);
 
         cur->as.literal = cmark_chunk_buf_detach(&buf);
-      } else {
+      } else if (!(parser->options & CMARK_OPT_MUFFIN_PRESERVE_FOOTNOTES)) {
         cmark_node *text = (cmark_node *)parser->mem->calloc(1, sizeof(*text));
         cmark_strbuf_init(parser->mem, &text->content, 0);
         text->type = (uint16_t) CMARK_NODE_TEXT;
@@ -540,10 +540,23 @@ static void process_footnotes(cmark_parser *parser) {
 
   cmark_iter_free(iter);
 
+  /* A local edit can contain the definition but none of its references.
+   * Keep top-level definitions, including their parsed body, in source order.
+   * Release the map's ownership before it reclaims unused definitions. */
+  if (parser->options & CMARK_OPT_MUFFIN_PRESERVE_FOOTNOTES) {
+    for (cmark_map_entry *entry = map->refs; entry; entry = entry->next) {
+      cmark_footnote *note = (cmark_footnote *)entry;
+      if (note->node->parent == parser->root)
+        note->node = NULL;
+    }
+  }
+
   if (map->sorted) {
     qsort(map->sorted, map->size, sizeof(cmark_map_entry *), sort_footnote_by_ix);
     for (unsigned int i = 0; i < map->size; ++i) {
       cmark_footnote *footnote = (cmark_footnote *)map->sorted[i];
+      if (!footnote->node)
+        continue;
       if (!footnote->ix) {
         cmark_node_unlink(footnote->node);
         continue;

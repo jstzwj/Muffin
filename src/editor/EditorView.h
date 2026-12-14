@@ -113,7 +113,7 @@ public:
     return themeViewport_ ? themeViewport_->contentsRect().size() : viewport()->size();
   }
   void scrollToNode(NodeId id);
-  NodeId specialAnchorTarget(const QString& href) const;
+  CursorPosition specialAnchorTarget(const QString& href) const;
   ViewportPosition viewportPosition() const;
   // Resolve textPosition through the owner's source/cursor mapper after parsing.
   void restoreViewportPosition(const ViewportPosition& position, CursorPosition textPosition = {});
@@ -398,6 +398,7 @@ private:
   std::optional<TypewriterCaretRow> typewriterCaretRow() const;
 
   QPointer<const MarkdownDocument> document_;
+  CursorPosition footnoteOrigin_;
   QPointer<QWidget> themeViewport_;
   QString documentPath_;
   RenderTheme theme_ = RenderTheme::defaultTheme();

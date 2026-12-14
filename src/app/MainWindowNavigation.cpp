@@ -89,12 +89,14 @@ void muffin::MainWindow::applyLinkNavigation(DocumentTab* document) {
     document->pendingViewState = request.restore->view;
     restoreTabViewState(document);
   } else if (request.hasFragment) {
-    NodeId target = document->renderView->specialAnchorTarget('#' + request.fragment);
+    const auto anchor = document->renderView->specialAnchorTarget('#' + request.fragment);
+    NodeId target = anchor.blockId;
     if (!request.fragment.isEmpty() && !document->session.document().node(target))
       target = NoteLinks::headingTarget(document->session.document().outline(), request.fragment);
     const auto* node = document->session.document().node(target);
     if (node || request.fragment.isEmpty()) {
-      const qsizetype offset = node && !node->inlines().isEmpty() && node->inlines().first().contentRange().isValid()
+      const qsizetype offset = anchor.text.sourceOffset >= 0 ? anchor.text.sourceOffset
+                               : node && !node->inlines().isEmpty() && node->inlines().first().contentRange().isValid()
                                    ? node->inlines().first().contentRange().start + node->inlineAbsoluteDelta()
                                : node ? node->sourceRange().byteStart
                                       : 0;

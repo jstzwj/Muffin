@@ -631,6 +631,71 @@ void testEmojiRevealsLiteralWhenActive() {
               .arg(smile, inactiveLayout.displayText()));
 }
 
+void testPendingFootnoteKeepsSourceRange() {
+  const QString prefix = QStringLiteral("先写一句正常的话吧");
+  for (const QString& text : {prefix + "[^1]", prefix + "[^1]后文", QString("[^1]"), QString("[^1][^2]")}) {
+    DocumentSession session;
+    session.setMarkdownText(text, false);
+    const auto& items = session.document().root().children().front()->inlines();
+    const auto start = text.indexOf("[^1]");
+    InlineProjection inactive(items, text);
+    require(inactive.displayText() == QString(text).replace("[^1]", "1").replace("[^2]", "2"),
+            "an unresolved footnote appears once, even at paragraph end");
+    require(inactive.linkHrefAtDisplayOffset(start).isEmpty(), "a pending footnote has no dead link");
+    bool found = false;
+    for (const auto& span : inactive.spans())
+      if (span.sourceStart == start && span.sourceEnd == start + 4 && span.superscript)
+        found = true;
+    require(found, "unresolved footnote retains its complete source span");
+    InlineProjectionState state;
+    state.cursorSourceOffset = start + 3;
+    const InlineProjection active(items, text, state);
+    require(active.displayText() == QString(text).replace("[^2]", "2"), "editing reveals just the current label");
+  }
+  const QString literal = QStringLiteral("\\[^1] and `[^2]`");
+  DocumentSession session;
+  session.setMarkdownText(literal, false);
+  InlineProjection escaped(session.document().root().children().front()->inlines(), literal);
+  require(escaped.displayText() == "[^1] and [^2]", "escaped brackets and inline code stay literal");
+}
+
+void testFootnoteEditingUsesDocumentOrder() {
+  DocumentSession session;
+  const QString body = QStringLiteral("先写一句正常的话吧[^]");
+  session.setMarkdownText(body, false);
+  const auto insert = [&](qsizetype pos, const QString& text) { return session.applyTextEdit(pos, 0, text); };
+  const auto append = [&](const QString& text) { return insert(session.markdownText().size(), text); };
+  const auto& blocks = session.document();
+  const auto checkFirst = [&](const QString& label, const QString& href) {
+    const auto& items = blocks.root().children().front()->inlines();
+    const auto& item = items.back();
+    require(item.type() == InlineType::FootnoteReference && item.text() == label && item.href() == href,
+            QString("first reference displays %1 and targets %2, got %3 and %4")
+                .arg(label, href, item.text(), item.href()));
+  };
+  insert(body.size() - 1, "1");
+  checkFirst("1", {});
+  append(QStringLiteral("\n\n中间一段\n\n[^1]:这里是脚注1的脚注。"));
+  checkFirst("1", "#fn:1");
+  require(insert(0, "abc") == TextEditResult::AppliedLocally, "editing surrounding text stays local");
+  checkFirst("1", "#fn:1");
+  require(append("more") == TextEditResult::AppliedLocally, "editing a note body stays local");
+  require(blocks.root().children().back()->definition().footnoteNumber == 1, "local note edit retains its number");
+  insert(0, "[^Other] ");
+  append("\n\n[^other]: note");
+  checkFirst("2", "#fn:1");
+  require(blocks.root().children().front()->inlines().front().marker() == "Other",
+          "case-insensitive matching preserves the author's reference spelling");
+  const auto source = session.markdownText().toString();
+  const auto pos = source.lastIndexOf("[^1]:") + 2;
+  session.applyTextEdit(pos, 1, "x");
+  checkFirst("1", {});
+  session.applyTextEdit(pos, 1, "1");
+  checkFirst("2", "#fn:1");
+  session.applyTextEdit(0, QString("[^Other] ").size(), {});
+  checkFirst("1", "#fn:1");
+}
+
 void testFootnoteReferenceRendersAsSuperscriptLink() {
   // `[^1]` renders as the resolved ordinal ("1") carrying a `#fn:1` link range;
   // the literal `[^1]` is hidden while the caret is outside. (The superscript + link
@@ -1174,6 +1239,8 @@ int main(int argc, char** argv) {
   RUN_TEST(testEmojiOffsetMapping);
   RUN_TEST(testEmojiAndEscapeMix);
   RUN_TEST(testEmojiRevealsLiteralWhenActive);
+  RUN_TEST(testPendingFootnoteKeepsSourceRange);
+  RUN_TEST(testFootnoteEditingUsesDocumentOrder);
   RUN_TEST(testFootnoteReferenceRendersAsSuperscriptLink);
   RUN_TEST(testFootnoteReferenceRevealsLiteralWhenActive);
   RUN_TEST(testFootnoteReferenceResolvesToDefinition);

@@ -1890,42 +1890,38 @@ void BlockLayout::paintTable(QPainter& painter, const RenderTheme& theme, qreal 
 
 void BlockLayout::paintDefinition(QPainter& painter, const RenderTheme& theme, QRectF viewRect) const {
   painter.save();
-  const QFont font = theme.paragraphFont();
   painter.setPen(theme.mutedTextColor());
   QTextCharFormat fieldInk;
   fieldInk.setForeground(theme.textColor());
+  QTextCharFormat linkInk;
+  linkInk.setForeground(theme.linkColor());
   QList<TextLayout::FormatRange> formats;
   for (const auto& token : definitionTokens_) {
     if (token.editable && !token.text.isEmpty())
       formats.append({int(token.displayStart), int(token.text.size()), fieldInk});
+    if (token.kind == DefinitionTokenLayout::Kind::FootnoteNumber)
+      formats.append({int(token.displayStart), int(token.text.size()), linkInk});
   }
   definitionText_->draw(painter, viewRect.topLeft(), formats);
 
-  // Paint continuation lines below the token model for multi-line footnotes
-  if (!literal_.isEmpty() && type_ == BlockType::FootnoteDefinition) {
-    const qreal lineHeightF = std::ceil(TextFontMetrics(font).height() * kLineHeightFactor);
-    const qreal noteX = definitionSlots_.last().rect.left();
-    const qreal continuationWidth = qMax<qreal>(1.0, viewRect.right() - noteX);
-    const qreal continuationTop = viewRect.top() + definitionText_->height();
-    QTextOption option;
-    option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-    TextLayout layout(literal_, font);
-    layout.setTextOption(option);
-    layout.beginLayout();
-    qreal lineY = continuationTop;
-    while (true) {
-      TextLine textLine = layout.createLine();
-      if (!textLine.isValid()) {
-        break;
-      }
-      textLine.setLineWidth(continuationWidth);
-      textLine.setPosition(QPointF(noteX, lineY));
-      lineY += qMax<qreal>(lineHeightF, textLine.height());
-    }
-    layout.endLayout();
-    layout.draw(&painter, QPointF(0, 0));
+  if (!definitionTokens_.isEmpty() && definitionTokens_.last().kind == DefinitionTokenLayout::Kind::Backlink) {
+    const auto box = definitionTokens_.last().rect.translated(viewRect.topLeft() - rect_.topLeft());
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.translate(box.center());
+    const qreal unit = qMin(box.width(), box.height()) / 16;
+    painter.scale(unit, unit);
+    painter.setPen(QPen(theme.linkColor(), 1.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter.setBrush(Qt::NoBrush);
+    QPainterPath arrow;
+    arrow.moveTo(5, -5);
+    arrow.lineTo(5, -1);
+    arrow.quadTo(5, 2, 2, 2);
+    arrow.lineTo(-6, 2);
+    arrow.moveTo(-2, -2);
+    arrow.lineTo(-6, 2);
+    arrow.lineTo(-2, 6);
+    painter.drawPath(arrow);
   }
-
   painter.restore();
 }
 
@@ -1975,6 +1971,22 @@ HitTestResult BlockLayout::hitDefinition(QPointF documentPos, const RenderTheme&
   if (!definitionText_)
     return result;
 
+  for (const auto& token : definitionTokens_) {
+    if (!token.rect.contains(documentPos))
+      continue;
+    if (token.kind == DefinitionTokenLayout::Kind::Backlink) {
+      result.linkHref = QStringLiteral("#fnref:") + definition_.label;
+      result.sourceOffset = definition_.sourceRange.end;
+    } else if (token.kind == DefinitionTokenLayout::Kind::FootnoteNumber) {
+      result.definitionField = HitTestResult::DefinitionField::Label;
+      result.sourceOffset = definition_.labelRange.start;
+    } else {
+      continue;
+    }
+    result.textOffset = result.sourceOffset - definition_.markerRange.start;
+    result.cursorRect = token.rect;
+    return result;
+  }
   const auto display = definitionText_->offsetAtPoint(documentPos - rect_.topLeft());
   if (display == 0) {
     result.sourceOffset = definition_.sourceRange.start;

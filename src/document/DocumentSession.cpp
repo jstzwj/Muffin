@@ -54,6 +54,58 @@ struct TopLevelSlice {
                                   // a leading VEP in the replacements is a separator artifact
 };
 
+// cmark numbers references in document order, but an edit is parsed in isolation.
+// Compare just the affected subtrees. A changed reference/definition sequence
+// can affect remote blocks, so only the full parser may commit that edit.
+template <typename Block, typename Inline> struct SliceFootnotes {
+  QVector<Block*> definitions;
+  QVector<Inline*> references;
+
+  void collect(Block& node) {
+    if (node.type() == muffin::BlockType::FootnoteDefinition)
+      definitions.append(&node);
+    const auto visit = [&](const auto& self, auto& inlines) -> void {
+      for (auto& item : inlines) {
+        if (item.type() == muffin::InlineType::FootnoteReference)
+          references.append(&item);
+        if (!item.children().isEmpty())
+          self(self, item.children());
+      }
+    };
+    visit(visit, node.inlines());
+    for (const auto& child : node.children())
+      collect(*child);
+  }
+};
+
+bool reuseFootnoteBindings(const muffin::MarkdownDocument& document, const TopLevelSlice& slice,
+                           muffin::MarkdownNode& parsed) {
+  SliceFootnotes<const muffin::MarkdownNode, const muffin::InlineNode> before;
+  for (qsizetype i = slice.first; i < slice.first + slice.count; ++i)
+    before.collect(*document.root().children()[i]);
+  SliceFootnotes<muffin::MarkdownNode, muffin::InlineNode> after;
+  after.collect(parsed);
+  if (before.references.size() != after.references.size() || before.definitions.size() != after.definitions.size())
+    return false;
+  for (qsizetype i = 0; i < before.references.size(); ++i) {
+    const auto* old = before.references.at(i);
+    auto* current = after.references.at(i);
+    if (old->marker() != current->marker())
+      return false;
+    current->setText(old->text());
+    current->setHref(old->href());
+  }
+  for (qsizetype i = 0; i < before.definitions.size(); ++i) {
+    const auto old = before.definitions.at(i)->definition();
+    auto current = after.definitions.at(i)->definition();
+    if (old.label != current.label)
+      return false;
+    current.footnoteNumber = old.footnoteNumber;
+    after.definitions.at(i)->setDefinition(std::move(current));
+  }
+  return true;
+}
+
 bool staysOnOneLine(QStringView removed, QStringView inserted) {
   return !removed.contains(u'\n') && !removed.contains(u'\r') && !inserted.contains(u'\n') && !inserted.contains(u'\r');
 }
@@ -1494,6 +1546,8 @@ bool muffin::DocumentSession::tryApplyTopLevelLocalEdit(qsizetype sourceStart, q
     }
     demotePendingMarkersAtOffsets(sliceMarkdown, *parsedSlice.root, offsets, slice.sourceStart, nextSliceEnd);
   }
+  if (!reuseFootnoteBindings(document_, slice, *parsedSlice.root))
+    return false;
   const QVector<qsizetype> slicePendingMarkerOffsets =
       collectPendingMarkerOffsets(QStringView(sliceMarkdown), *parsedSlice.root);
   const auto sharedSliceText = std::make_shared<const QString>(sliceMarkdown);

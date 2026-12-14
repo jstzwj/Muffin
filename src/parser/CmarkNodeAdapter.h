@@ -2,6 +2,7 @@
 
 #include "document/MarkdownNode.h"
 
+#include <QHash>
 #include <QString>
 
 extern "C" {
@@ -20,6 +21,7 @@ public:
 
   std::unique_ptr<MarkdownNode> convertBlock(cmark_node* node);
   InlineNode convertInline(cmark_node* node);
+  const QHash<int, int>& footnoteNumbers() const { return footnoteNumbers_; }
 
   // Aggregate convertBlock breakdown (QString copies vs inline-source annotation), reported via
   // muffin.perf. No-op unless enabled.
@@ -42,6 +44,7 @@ private:
   QStringView markdown_;
   std::shared_ptr<const QString> sharedSource_;
   qsizetype sourceBase_ = 0;
+  QHash<int, int> footnoteNumbers_; // Definition source line -> resolved ordinal.
   struct ByteCheckpoint {
     qsizetype column, offset;
   };

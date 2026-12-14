@@ -439,6 +439,12 @@ static int S_render_node(cmark_html_renderer *renderer, cmark_node *node,
 
   case CMARK_NODE_FOOTNOTE_REFERENCE:
     if (entering) {
+      if (!node->parent_footnote_def) {
+        cmark_strbuf_puts(html, "[^");
+        escape_html(html, node->as.literal.data, node->as.literal.len);
+        cmark_strbuf_putc(html, ']');
+        break;
+      }
       cmark_strbuf_puts(html, "<sup class=\"footnote-ref\"><a href=\"#fn-");
       houdini_escape_href(html, node->parent_footnote_def->as.literal.data, node->parent_footnote_def->as.literal.len);
       cmark_strbuf_puts(html, "\" id=\"fnref-");

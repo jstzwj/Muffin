@@ -284,6 +284,9 @@ void testHtmlBlockScriptSanitized() {
 
 // --- footnotes ---
 void testFootnoteReference() {
+  const QString pending = serialize(QStringLiteral("未完成[^1]"));
+  require(pending.contains(QStringLiteral("未完成[^1]")) && !pending.contains("#fn:"),
+          "unresolved footnotes export as original text without dead links");
   const QString out = serialize(QStringLiteral("text[^1]\n\n[^1]: note"));
   require(out.contains(QStringLiteral("<sup class=\"footnote-ref\"><a href=\"#fn:1\">1</a></sup>")),
           QStringLiteral("footnote ref as superscript link"));

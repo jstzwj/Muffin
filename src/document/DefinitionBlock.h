@@ -46,6 +46,7 @@ struct DefinitionBlock {
   TitleDelimiter titleDelimiter = TitleDelimiter::None;
   bool titleQuoted = false;
   bool virtualTemplate = false;
+  int footnoteNumber = 0; // Document-wide ordinal, zero for an unreferenced definition.
 
   bool isValid() const { return kind != Kind::None && markerRange.isValid(); }
 

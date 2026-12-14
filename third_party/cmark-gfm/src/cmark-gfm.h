@@ -771,6 +771,11 @@ char *cmark_render_latex_with_mem(cmark_node *root, int options, int width, cmar
 /** Recognize East Asian punctuation boundaries in emphasis and bare URLs. */
 #define CMARK_OPT_MUFFIN_CJK_PUNCTUATION (1 << 18)
 
+/** Keep top-level definitions and unresolved references in the editor AST.
+ * Unresolved references carry the original label and a NULL definition.
+ */
+#define CMARK_OPT_MUFFIN_PRESERVE_FOOTNOTES (1 << 19)
+
 /**
  * ## Version information
  */

@@ -84,7 +84,7 @@ public:
   };
 
   struct DefinitionTokenLayout : DefinitionSlotLayout {
-    enum class Kind { Syntax, Slot };
+    enum class Kind { Syntax, Slot, FootnoteNumber, Backlink };
 
     Kind kind = Kind::Syntax;
     qsizetype displayStart = 0;

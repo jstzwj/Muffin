@@ -19,14 +19,16 @@ QString tableSectionTag(const MarkdownNode& row) {
   return row.tableRowIsHeader() ? QStringLiteral("thead") : QStringLiteral("tbody");
 }
 
-QString cssTagForInline(InlineType type) {
-  switch (type) {
+QString cssTagForInline(const InlineNode& node) {
+  switch (node.type()) {
   case InlineType::Image:
     return QStringLiteral("img");
   case InlineType::Code:
     return QStringLiteral("code");
   case InlineType::Link:
     return QStringLiteral("a");
+  case InlineType::FootnoteReference:
+    return node.href().isEmpty() ? QStringLiteral("sup") : QStringLiteral("a");
   case InlineType::Strong:
     return QStringLiteral("strong");
   case InlineType::Emphasis:
@@ -57,7 +59,7 @@ bool inlineTreeHasTag(const QVector<InlineNode>& roots, const QString& tag, bool
   while (!pending.empty()) {
     const InlineNode* node = pending.back();
     pending.pop_back();
-    const auto semanticTag = cssTagForInline(node->type());
+    const auto semanticTag = cssTagForInline(*node);
     if (semanticTag == tag || (tag == "span" && !markdownInlineKind(semanticTag).isEmpty())) {
       return true;
     }
@@ -172,7 +174,7 @@ QByteArray cssSemanticSignature(const MarkdownNode& root) {
       number(quint64(node.type()));
       if (node.type() == InlineType::HtmlInline)
         string(node.text());
-      if (node.type() == InlineType::Link)
+      if (node.type() == InlineType::Link || node.type() == InlineType::FootnoteReference)
         string(node.href());
       self(self, node.children());
     }
@@ -504,7 +506,7 @@ const CssElement* NodeCssElementBuilder::buildInline(const MarkdownNode& owner, 
               {icon, path, node.sourceStart(), markdownAlertIconSvg(owner.parent()->alertKind())});
           element = title;
         } else {
-          const QString tag = cssTagForInline(node.type());
+          const QString tag = cssTagForInline(node);
           if (!tag.isEmpty()) {
             const CssElement* inlineParent = htmlParents.back();
             QString kind = markdownInlineKind(tag);
@@ -518,7 +520,7 @@ const CssElement* NodeCssElementBuilder::buildInline(const MarkdownNode& owner, 
               inlineParent = wrapper;
             }
             auto* child = childElement(inlineParent, tag);
-            if (node.type() == InlineType::Link)
+            if (tag == QLatin1String("a"))
               child->attributes.insert(QStringLiteral("href"), node.href());
             if (node.type() == InlineType::TaskMarker) {
               child->attributes.insert(QStringLiteral("type"), QStringLiteral("checkbox"));
@@ -665,7 +667,7 @@ bool NodeCssElementBuilder::mayHaveInlineSubjects(const CssElement& element,
     for (const auto& node : nodes) {
       if (node.type() == InlineType::HtmlInline || node.type() == InlineType::Image)
         return true;
-      const auto tag = cssTagForInline(node.type());
+      const auto tag = cssTagForInline(node);
       if (!tag.isEmpty()) {
         CssElement leaf;
         leaf.tag = tag;

@@ -193,7 +193,9 @@ void annotateSourceOffsets(const LineStartOffsetCache& lineOffsets, QStringView 
     // not its own byteEnd, and the rule is a leaf with no descendants. Other block types keep their
     // reported lineEnd unchanged (conservative — their byte ranges feed deletion/slice/serialization).
     int endLine = range.lineEnd;
-    if (node.type() == BlockType::ThematicBreak) {
+    // A retained footnote can end with a separator too. It owns its
+    // continuation lines but never the empty paragraph after them.
+    if (node.type() == BlockType::ThematicBreak || node.type() == BlockType::FootnoteDefinition) {
       endLine = lastNonBlankLine(lineOffsets, markdown, range, lineOffsets.lineCount());
     }
     const qsizetype start = lineOffsets.offsetForLineColumn(range.lineStart, qMax(1, range.columnStart));
@@ -933,7 +935,7 @@ void splitDelimInlines(MarkdownNode& root, QStringView markdown, const Delimited
 }
 
 void annotateDefinitionBlocks(MarkdownNode& root, const QVector<DefinitionParseResult>& definitions,
-                              const LineStartOffsetCache& lineOffsets) {
+                              const LineStartOffsetCache& lineOffsets, const QHash<int, int>& footnoteNumbers) {
   if (definitions.isEmpty()) {
     return;
   }
@@ -982,6 +984,7 @@ void annotateDefinitionBlocks(MarkdownNode& root, const QVector<DefinitionParseR
     }
     DefinitionBlock annotated = definition;
     if (node->type() == BlockType::FootnoteDefinition) {
+      annotated.footnoteNumber = footnoteNumbers.value(range.lineStart);
       const qsizetype sourceStart =
           definition.sourceRange.isValid() ? definition.sourceRange.start : definition.markerRange.start;
       const qsizetype sourceEnd =
@@ -1707,7 +1710,9 @@ ParseResult CmarkGfmParser::parseDocumentImpl(QStringView markdown, const ParseO
   std::unique_ptr<cmark_node, decltype(&cmark_node_free)> document(nullptr, cmark_node_free);
   {
     ParsePerfTimer t("parse.cmark", metrics);
-    int flags = CMARK_OPT_FOOTNOTES;
+    // The default unresolved-reference fallback merges a positionless text
+    // node into its neighbours, losing both the label and the paragraph end.
+    int flags = CMARK_OPT_FOOTNOTES | CMARK_OPT_MUFFIN_PRESERVE_FOOTNOTES;
     if (options.enableCjkPunctuation)
       flags |= CMARK_OPT_MUFFIN_CJK_PUNCTUATION;
     parser.reset(cmark_parser_new_with_mem(flags, allocator.memory()));
@@ -1800,7 +1805,7 @@ ParseResult CmarkGfmParser::parseDocumentImpl(QStringView markdown, const ParseO
   }
   {
     ParsePerfTimer t("parse.annotateDefinitionBlocks", metrics);
-    annotateDefinitionBlocks(*result.root, definitions, lineOffsets);
+    annotateDefinitionBlocks(*result.root, definitions, lineOffsets, adapter.footnoteNumbers());
   }
   {
     ParsePerfTimer t("parse.insertTrailingVEPAfterDefinition", metrics);
