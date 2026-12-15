@@ -86,9 +86,9 @@ void writeBlock(QDataStream& out, const MarkdownNode& node) {
     writeBlock(out, *child);
 }
 
-// Fixed-seed corpus fingerprint, audited for retained $/$$ metadata and exact
-// dollar-run matching. It checks syntax, every inline coordinate and serialization
-// independently of the token representation, across all sixteen option settings.
+// Fixed-seed corpus fingerprint, audited for retained $/$$ metadata, exact
+// dollar runs and continuation-line positions. It checks syntax, every inline
+// coordinate and serialization across all sixteen option settings.
 QString delimiterCorpusFingerprint() {
   // Optional binary audit for reviewing intentional parser changes against an
   // older MuffinCore, without replacing the fixed corpus with self-comparison.
@@ -323,7 +323,7 @@ void testDelimiterCandidatesStayLocalAndOpaqueContentStaysLiteral() {
 
 void testDelimiterCorpusSyntaxAndCoordinates() {
   require(delimiterCorpusFingerprint() ==
-              QStringLiteral("f4dab0234037d3db8f23ca5651a1e605daf84476b69db2ced27454bae43bee8b"),
+              QStringLiteral("3569dcdf30a229b86e90f95a86dd28793b808afe6ec27c75b72b8fa2f03bea83"),
           "delimiter syntax, source coordinates and serialization must match the audited corpus");
 }
 

@@ -86,8 +86,8 @@ void testIndentedParagraphPreviewAndEditing() {
       const auto* block = view.blockLayoutForNode(node->id());
       require(block && block->inlineLayout(), "split preview builds the indented paragraph");
       const auto* layout = block->inlineLayout();
-      require(QString(layout->displayText()).remove('\r') == visible,
-              "read-only preview has no extra markers or repeated punctuation");
+      require(layout->displayText() == visible, "read-only preview has no extra markers or repeated punctuation");
+      require(layout->plainText() == visible, "selectable text includes the common paragraph indentation");
       const qsizetype localSource = content.indexOf(QStringLiteral("重复"));
       const qsizetype textOffset = layout->visibleText().indexOf(QStringLiteral("重复"));
       const auto caret = layout->cursorRectForSourceOffset(localSource + 1);

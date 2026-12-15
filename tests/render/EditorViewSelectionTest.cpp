@@ -18,6 +18,30 @@
 
 using namespace muffin;
 
+void testIndentedContinuationsSelectThroughLastLine() {
+  const QString markdown =
+      QStringLiteral("error\n    at path:55:2)\n    at path:385:24)\n    at path:460:34\nPS>\n\nnext");
+  DocumentSession session;
+  EditorView view;
+  EditorController controller;
+  controller.attach(&session, &view);
+  view.resize(420, 500);
+  session.setMarkdownText(markdown, false);
+  view.setDocument(session.document());
+  auto* first = blockAt(session, 0);
+  setSourceCursor(controller.selection(), first, 0, 0);
+  require(controller.selectAll(), "select all should span both paragraphs");
+  const auto selection = controller.selection().selection();
+  require(SelectionSerializer().exportMarkdown(session.document(), selection) == markdown,
+          "copy should preserve all original indents");
+  const auto* block = view.blockAtViewportPos(view.nodeRect(first->id()).center());
+  require(block && block->inlineLayout(), "log paragraph should have an inline layout");
+  const auto* layout = block->inlineLayout();
+  const auto rects = layout->selectionRects(0, editor_geometry::selectableLength(block));
+  const auto last = layout->cursorRectForSourceOffset(markdown.indexOf(QStringLiteral("PS>")) + 2);
+  require(!rects.isEmpty() && rects.last().contains(last.center()), "selection should reach the last prompt character");
+}
+
 void testEditorViewHitTestActivatesInlineSourceEditing() {
   DocumentSession session;
   EditorView view;
@@ -1997,6 +2021,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testEmptyDocumentHidesPlaceholderDuringImePreedit);
   RUN_TEST(testEmptyDocumentCaretSurvivesLayoutAndLockChanges);
   RUN_TEST(testEditorViewHitTestActivatesInlineSourceEditing);
+  RUN_TEST(testIndentedContinuationsSelectThroughLastLine);
   RUN_TEST(testEditorViewInlineProjectionStateChanges);
   RUN_TEST(testEditorViewInlineMarkerSourceSelection);
   RUN_TEST(testEditorViewInlineClickDoesNotSelectAfterMarkerExpansion);

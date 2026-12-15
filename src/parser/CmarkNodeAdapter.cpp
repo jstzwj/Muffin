@@ -564,16 +564,6 @@ void CmarkNodeAdapter::annotateInlineSource(cmark_node* cmarkNode, InlineNode& i
     setPlainInlineRanges(ranges, textStart, textEnd);
     break;
   }
-  case InlineType::SoftBreak:
-    if (start < markdown_.size() && markdown_.at(start) == QLatin1Char('\n')) {
-      setPlainInlineRanges(ranges, start, start + 1);
-    }
-    break;
-  case InlineType::LineBreak:
-    if (start + 3 <= markdown_.size() && markdown_.mid(start, 3) == QStringLiteral("  \n")) {
-      setPlainInlineRanges(ranges, start, start + 3);
-    }
-    break;
   case InlineType::Code: {
     qsizetype sourceStart = start;
     qsizetype sourceEnd = end;

@@ -1936,6 +1936,11 @@ qsizetype BlockLayoutBuilder::sourceContentEndForEditableNode(const MarkdownNode
   if (start < 0 || end < start) {
     return -1;
   }
+  // A line end can point at the LF in a CRLF pair. Neither byte belongs
+  // to the paragraph's visible text.
+  if (node.type() == BlockType::Paragraph && end > start && end < md().size() && md().at(end - 1) == u'\r' &&
+      md().at(end) == u'\n')
+    --end;
   if (node.type() == BlockType::TableCell) {
     while (end > start && md().at(end - 1).isSpace()) {
       --end;

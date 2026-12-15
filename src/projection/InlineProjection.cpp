@@ -1303,14 +1303,21 @@ void InlineProjection::appendInline(BuildState& state, const InlineNode& node, q
     break;
   }
   case InlineType::SoftBreak:
-    // CommonMark joins a soft break into the paragraph as a space; breakOnSingleNewline instead
-    // forces a line break, so pasted "1\n2\n3" renders on three lines.
-    appendTextSpan(state, node.type(), InlineSpanKind::Text, sourceStart, sourceEnd,
-                   state.breakOnSingleNewline ? QStringLiteral("\n") : QStringLiteral(" "), true);
+  case InlineType::LineBreak: {
+    // A negative base includes the paragraph's editable leading spaces. Keep
+    // that much common indentation on each line, folding the rest into the break.
+    qsizetype breakEnd = sourceEnd;
+    while (breakEnd > sourceStart && sourceEnd - breakEnd < -state.sourceBase &&
+           state.sourceText->at(breakEnd - 1) == u' ')
+      --breakEnd;
+    const bool newline = node.type() == InlineType::LineBreak || state.breakOnSingleNewline;
+    appendTextSpan(state, node.type(), InlineSpanKind::Text, sourceStart, breakEnd,
+                   newline ? QStringLiteral("\n") : QStringLiteral(" "), true);
+    if (breakEnd < sourceEnd)
+      appendTextSpan(state, InlineType::Text, InlineSpanKind::Text, breakEnd, sourceEnd,
+                     state.sourceText->mid(breakEnd, sourceEnd - breakEnd), true);
     break;
-  case InlineType::LineBreak:
-    appendTextSpan(state, node.type(), InlineSpanKind::Text, sourceStart, sourceEnd, QStringLiteral("\n"), true);
-    break;
+  }
   case InlineType::Code:
   case InlineType::InlineMath: {
     InlineRange content = localRange(node.contentRange(), state.sourceBase);

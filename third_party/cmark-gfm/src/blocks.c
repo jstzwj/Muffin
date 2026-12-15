@@ -113,6 +113,9 @@ int cmark_parser_attach_syntax_extension(cmark_parser *parser,
 }
 
 static void cmark_parser_dispose(cmark_parser *parser) {
+  if (parser->continuation_offsets)
+    parser->mem->free(parser->continuation_offsets);
+
   if (parser->root)
     cmark_node_free(parser->root);
 
@@ -211,17 +214,39 @@ static CMARK_INLINE bool contains_inlines(cmark_node *node) {
           node->type == CMARK_NODE_HEADING);
 }
 
+// The inline parser sees the stripped buffer. Retain the physical byte
+// column separately, including on lazy list and blockquote continuations.
+static void record_continuation(cmark_parser *parser, bufsize_t prefix) {
+  size_t line = (size_t)parser->line_number;
+  size_t capacity = parser->continuation_capacity;
+  if (line >= capacity) {
+    size_t next = line + line / 2 + 1;
+    parser->continuation_offsets = parser->mem->realloc(
+        parser->continuation_offsets, next * sizeof(bufsize_t));
+    memset(parser->continuation_offsets + capacity, 0,
+           (next - capacity) * sizeof(bufsize_t));
+    parser->continuation_capacity = next;
+  }
+  parser->continuation_offsets[line] = prefix;
+}
+
 static void add_line(cmark_node *node, cmark_chunk *ch, cmark_parser *parser) {
   int chars_to_tab;
   int i;
   assert(node->flags & CMARK_NODE__OPEN);
+  bufsize_t prefix = parser->offset;
   if (parser->partially_consumed_tab) {
     parser->offset += 1; // skip over tab
     // add space characters:
     chars_to_tab = TAB_STOP - (parser->column % TAB_STOP);
+    prefix = parser->offset - chars_to_tab;
     for (i = 0; i < chars_to_tab; i++) {
       cmark_strbuf_putc(&node->content, ' ');
     }
+  }
+  if ((parser->options & CMARK_OPT_SOURCEPOS) && node->type == CMARK_NODE_PARAGRAPH &&
+      parser->line_number > node->start_line && prefix != 0) {
+    record_continuation(parser, prefix);
   }
   cmark_strbuf_put(&node->content, ch->data + parser->offset,
                    ch->len - parser->offset);

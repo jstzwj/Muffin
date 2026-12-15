@@ -51,6 +51,7 @@ typedef struct bracket {
 
 typedef struct subject{
   cmark_mem *mem;
+  const cmark_parser *parser;
   cmark_chunk input;
   unsigned flags;
   int line;
@@ -176,8 +177,9 @@ static CMARK_INLINE cmark_node *make_autolink(subject *subj,
   link->as.link.url = cmark_clean_autolink(subj->mem, &url, is_email);
   link->as.link.title = cmark_chunk_literal("");
   link->start_line = link->end_line = subj->line;
-  link->start_column = start_column + 1;
-  link->end_column = end_column + 1;
+  int offset = subj->parser ? subj->column_offset + subj->block_offset : 0;
+  link->start_column = start_column + 1 + offset;
+  link->end_column = end_column + 1 + offset;
   append_child(link, make_str_with_entities(subj, start_column + 1, end_column - 1, &url));
   return link;
 }
@@ -191,6 +193,7 @@ static void subject_from_buf(cmark_mem *mem, int line_number, int block_offset, 
   e->line = line_number;
   e->pos = 0;
   e->block_offset = block_offset;
+  e->parser = NULL;
   e->column_offset = 0;
   e->refmap = refmap;
   e->last_delim = NULL;
@@ -286,6 +289,16 @@ static int count_newlines(subject *subj, bufsize_t from, bufsize_t len, int *sin
   return nls;
 }
 
+static void advance_lines(subject *subj, int lines, int column) {
+  subj->line += lines;
+  subj->column_offset = column - subj->pos;
+  const cmark_parser *parser = subj->parser;
+  if (parser) {
+    subj->block_offset = (size_t)subj->line < parser->continuation_capacity
+                           ? parser->continuation_offsets[subj->line] : 0;
+  }
+}
+
 // Adjust `node`'s `end_line`, `end_column`, and `subj`'s `line` and
 // `column_offset` according to the number of newlines in a just-matched span
 // of text in `subj`.
@@ -297,10 +310,9 @@ static void adjust_subj_node_newlines(subject *subj, cmark_node *node, int match
   int since_newline;
   int newlines = count_newlines(subj, subj->pos - matchlen - extra, matchlen, &since_newline);
   if (newlines) {
-    subj->line += newlines;
+    advance_lines(subj, newlines, since_newline + extra);
     node->end_line += newlines;
-    node->end_column = since_newline;
-    subj->column_offset = -subj->pos + since_newline + extra;
+    node->end_column = since_newline + subj->block_offset;
   }
 }
 
@@ -864,6 +876,27 @@ static delimiter *S_insert_emph(subject *subj, delimiter *opener,
   return closer;
 }
 
+// A break spans the newline and the prefix consumed on the next line.
+// This leaves no source gap for a renderer to mistake for literal text.
+static cmark_node *handle_newline(subject *subj, bool escaped) {
+  bufsize_t nlpos = subj->pos;
+  bool hard = escaped || (nlpos > 1 && peek_at(subj, nlpos - 1) == ' ' &&
+                          peek_at(subj, nlpos - 2) == ' ');
+  cmark_node *node = hard ? make_linebreak(subj->mem) : make_softbreak(subj->mem);
+  if (subj->parser) {
+    node->start_line = subj->line;
+    node->start_column = cmark_inline_parser_get_column(subj) - (escaped ? 1 : 0);
+  }
+  skip_line_end(subj);
+  advance_lines(subj, 1, 0);
+  skip_spaces(subj);
+  if (subj->parser) {
+    node->end_line = subj->line;
+    node->end_column = cmark_inline_parser_get_column(subj) - 1;
+  }
+  return node;
+}
+
 // Parse backslash-escape or just a backslash, returning an inline.
 static cmark_node *handle_backslash(cmark_parser *parser, subject *subj) {
   advance(subj);
@@ -872,8 +905,8 @@ static cmark_node *handle_backslash(cmark_parser *parser, subject *subj) {
     // only ascii symbols and newline can be escaped
     advance(subj);
     return make_str(subj, subj->pos - 2, subj->pos - 1, cmark_chunk_dup(&subj->input, subj->pos - 1, 1));
-  } else if (!is_eof(subj) && skip_line_end(subj)) {
-    return make_linebreak(subj->mem);
+  } else if (S_is_line_end_char(nextchar)) {
+    return handle_newline(subj, true);
   } else {
     return make_str(subj, subj->pos - 1, subj->pos - 1, cmark_chunk_literal("\\"));
   }
@@ -1027,7 +1060,7 @@ static cmark_node *handle_pointy_brace(subject *subj, int options) {
     contents = cmark_chunk_dup(&subj->input, subj->pos - 1, matchlen + 1);
     subj->pos += matchlen;
     cmark_node *node = make_raw_html(subj, subj->pos - matchlen - 1, subj->pos - 1, contents);
-    adjust_subj_node_newlines(subj, node, matchlen, 1, options);
+    adjust_subj_node_newlines(subj, node, matchlen + 1, 0, options);
     return node;
   }
 
@@ -1037,7 +1070,7 @@ static cmark_node *handle_pointy_brace(subject *subj, int options) {
       contents = cmark_chunk_dup(&subj->input, subj->pos - 1, matchlen + 1);
       subj->pos += matchlen;
       cmark_node *node = make_raw_html(subj, subj->pos - matchlen - 1, subj->pos - 1, contents);
-      adjust_subj_node_newlines(subj, node, matchlen, 1, options);
+      adjust_subj_node_newlines(subj, node, matchlen + 1, 0, options);
       return node;
     }
   }
@@ -1354,7 +1387,8 @@ match:
   inl = make_simple(subj->mem, is_image ? CMARK_NODE_IMAGE : CMARK_NODE_LINK);
   inl->as.link.url = url;
   inl->as.link.title = title;
-  inl->start_line = inl->end_line = subj->line;
+  inl->start_line = subj->parser ? opener->inl_text->start_line : subj->line;
+  inl->end_line = subj->line;
   inl->start_column = opener->inl_text->start_column;
   inl->end_column = subj->pos + subj->column_offset + subj->block_offset;
   cmark_node_insert_before(opener->inl_text, inl);
@@ -1381,29 +1415,6 @@ match:
   }
 
   return NULL;
-}
-
-// Parse a hard or soft linebreak, returning an inline.
-// Assumes the subject has a cr or newline at the current position.
-static cmark_node *handle_newline(subject *subj) {
-  bufsize_t nlpos = subj->pos;
-  // skip over cr, crlf, or lf:
-  if (peek_at(subj, subj->pos) == '\r') {
-    advance(subj);
-  }
-  if (peek_at(subj, subj->pos) == '\n') {
-    advance(subj);
-  }
-  ++subj->line;
-  subj->column_offset = -subj->pos;
-  // skip spaces at beginning of line
-  skip_spaces(subj);
-  if (nlpos > 1 && peek_at(subj, nlpos - 1) == ' ' &&
-      peek_at(subj, nlpos - 2) == ' ') {
-    return make_linebreak(subj->mem);
-  } else {
-    return make_softbreak(subj->mem);
-  }
 }
 
 // "\r\n\\`&_*[]<!"
@@ -1493,7 +1504,7 @@ static int parse_inline(cmark_parser *parser, subject *subj, cmark_node *parent,
   switch (c) {
   case '\r':
   case '\n':
-    new_inl = handle_newline(subj);
+    new_inl = handle_newline(subj, false);
     break;
   case '`':
     new_inl = handle_backticks(subj, options);
@@ -1569,6 +1580,8 @@ void cmark_parse_inlines(cmark_parser *parser,
   subject subj;
   cmark_chunk content = {parent->content.ptr, parent->content.size, 0};
   subject_from_buf(parser->mem, parent->start_line, parent->start_column - 1 + parent->internal_offset, &subj, &content, refmap);
+  if (options & CMARK_OPT_SOURCEPOS)
+    subj.parser = parser;
   cmark_chunk_rtrim(&subj.input);
 
   while (!is_eof(&subj) && parse_inline(parser, &subj, parent, options))

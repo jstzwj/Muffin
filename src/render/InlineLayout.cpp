@@ -224,7 +224,7 @@ void InlineLayout::build(const QVector<InlineNode>& inlines, QString sourceText,
                                    options.breakOnSingleNewline, options.textTransform, options.renderEmoji,
                                    std::move(htmlPalette), options.sourceReplacements);
   }
-  if (!options.sourceReplacements.isEmpty())
+  if (options.sourceBase < 0 || !options.sourceReplacements.isEmpty())
     plainText_ = projection_.visibleText();
   spanStyles_.clear();
   elementRuns_.clear();

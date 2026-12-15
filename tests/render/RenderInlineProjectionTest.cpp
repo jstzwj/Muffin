@@ -1134,6 +1134,56 @@ void testSmartPunctFoldedTokenDecomposesIntoSpans() {
           QStringLiteral("backspace at en-dash end should delete the whole source token"));
 }
 
+void testIndentedContinuationSourceMapping() {
+  const QString source = QStringLiteral("error\n    at Array.map (<anonymous>)\n    at path:55:2)\n\t短\n"
+                                        "  中文 **bold** `code` [link](url)\nPS>");
+  const QString expected =
+      QStringLiteral("error\nat Array.map (<anonymous>)\nat path:55:2)\n短\n中文 bold code link\nPS>");
+  DocumentSession session;
+  session.setMarkdownText(source, false);
+  const auto& inlines = session.document().root().children().front()->inlines();
+  for (bool breakOnNewline : {true, false}) {
+    InlineProjection projection(inlines, source, {}, 0, 16, 0, {}, breakOnNewline);
+    const QString visible = breakOnNewline ? expected : QString(expected).replace('\n', ' ');
+    require(projection.displayText() == visible && projection.visibleText() == visible,
+            QStringLiteral("continuation text mismatch: %1").arg(projection.displayText()));
+    for (const auto word : {u"at Array", u"55:2", u"短", u"中文", u"PS>"}) {
+      const auto display = visible.indexOf(QStringView(word));
+      const auto offset = source.indexOf(QStringView(word));
+      qsizetype mapped = -1;
+      require(projection.sourceOffsetForDisplayOffset(display, mapped) && mapped == offset,
+              "continuation caret must land after the source indentation");
+      require(projection.visibleOffsetForSourceOffset(offset, mapped) && mapped == display,
+              "source positions must map back to the same visible characters");
+    }
+  }
+}
+
+void testContinuationBreaksAndLinks() {
+  const QString source = QStringLiteral("first  \n    second\\\n\tthird\n    https://example.org ok\n"
+                                        "  [two\n    lines](url) end");
+  DocumentSession session;
+  session.setMarkdownText(source, false);
+  const auto& inlines = session.document().root().children().front()->inlines();
+  InlineProjection projection(inlines, source);
+  require(projection.displayText() == QStringLiteral("first\nsecond\nthird https://example.org ok two lines end"),
+          QStringLiteral("continuation breaks and links: %1").arg(projection.displayText()));
+}
+
+void testContinuationPrefixesInsideContainers() {
+  for (const auto& source :
+       {QStringLiteral("> start\n>     middle\nend"), QStringLiteral("- start\n    middle\nend")}) {
+    DocumentSession session;
+    session.setMarkdownText(source, false);
+    const auto* paragraph = findFirstBlock(session.document().root(), BlockType::Paragraph);
+    require(paragraph, "container should have a paragraph");
+    const auto start = source.indexOf(QStringLiteral("start"));
+    InlineProjection projection(paragraph->inlines(), source.mid(start), {}, start);
+    require(projection.displayText() == QStringLiteral("start middle end"),
+            QStringLiteral("container prefix mismatch: %1").arg(projection.displayText()));
+  }
+}
+
 // markdown/breakOnSingleNewline (default on in the app): a single '\n' soft break normally joins
 // into the paragraph as a space (CommonMark); the flag renders it as a line break,
 // so pasted "1\n2\n3" shows on separate lines instead of collapsing to one line.
@@ -1249,6 +1299,9 @@ int main(int argc, char** argv) {
   RUN_TEST(testSmartPunctRenderConvertsQuotesAndDashes);
   RUN_TEST(testSmartPunctFoldedTokenDecomposesIntoSpans);
   RUN_TEST(testBreakOnSingleNewlineRendersSoftBreak);
+  RUN_TEST(testIndentedContinuationSourceMapping);
+  RUN_TEST(testContinuationBreaksAndLinks);
+  RUN_TEST(testContinuationPrefixesInsideContainers);
   RUN_TEST(testInlineMathAfterBrCollapsesToAtom);
   RUN_TEST(testBrTagRendersAsHardBreak);
   RUN_TEST(testCorruptedBrRendersAsLiteralText);

@@ -1712,7 +1712,7 @@ ParseResult CmarkGfmParser::parseDocumentImpl(QStringView markdown, const ParseO
     ParsePerfTimer t("parse.cmark", metrics);
     // The default unresolved-reference fallback merges a positionless text
     // node into its neighbours, losing both the label and the paragraph end.
-    int flags = CMARK_OPT_FOOTNOTES | CMARK_OPT_MUFFIN_PRESERVE_FOOTNOTES;
+    int flags = CMARK_OPT_SOURCEPOS | CMARK_OPT_FOOTNOTES | CMARK_OPT_MUFFIN_PRESERVE_FOOTNOTES;
     if (options.enableCjkPunctuation)
       flags |= CMARK_OPT_MUFFIN_CJK_PUNCTUATION;
     parser.reset(cmark_parser_new_with_mem(flags, allocator.memory()));

@@ -22,6 +22,9 @@ struct cmark_parser {
   struct cmark_node *current;
   /* See the documentation for cmark_parser_get_line_number() in cmark.h */
   int line_number;
+  /* Byte prefixes removed before appending continuation lines to paragraphs. */
+  bufsize_t *continuation_offsets;
+  size_t continuation_capacity;
   /* See the documentation for cmark_parser_get_offset() in cmark.h */
   bufsize_t offset;
   /* See the documentation for cmark_parser_get_column() in cmark.h */
