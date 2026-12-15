@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.20] - 2026-12-15
+
+### Added
+
+- Copy a code block's contents with the hover button in the editor or read-only preview. In a code block, Select All selects the code first and the whole document on the second press. ([#59](https://github.com/jstzwj/Muffin/issues/59))
+- Follow a footnote reference to its definition and use the return arrow to jump back to the reference you followed. ([#51](https://github.com/jstzwj/Muffin/issues/51))
+
+### Changed
+
+- Remember the last selected Files or Outline tab across documents and restarts. ([#57](https://github.com/jstzwj/Muffin/issues/57))
+- Use theme-aware file and folder icons, add space at the left of both sidebar trees and align the Preferences pages and scrollbar. ([#44](https://github.com/jstzwj/Muffin/issues/44))
+
+### Fixed
+
+- Keep clicks and drag selections in the side margins on the intended line of a wrapped paragraph. ([#60](https://github.com/jstzwj/Muffin/issues/60))
+- Continue scrolling when dragging a selection past the top or bottom edge in rendered and source views. ([#37](https://github.com/jstzwj/Muffin/issues/37))
+- Prevent repeated line endings and truncated selection highlights in paragraphs with indented continuation lines. ([#61](https://github.com/jstzwj/Muffin/issues/61))
+- Keep bare email addresses and the text that follows them visible in the editor and preview. ([#58](https://github.com/jstzwj/Muffin/issues/58))
+- Keep paragraphs from appearing twice when typing a footnote reference before its definition. ([#51](https://github.com/jstzwj/Muffin/issues/51))
+- Keep Mermaid font resources on their owning threads to address a crash reported on Linux. ([#54](https://github.com/jstzwj/Muffin/issues/54))
+
 ## [0.7.19] - 2026-12-12
 
 ### Added
@@ -945,7 +966,8 @@ An internal-architecture release. No user-visible behavior changes — every edi
 - **List indentation** - Fixed list item indent/outdent logic
 - **Cross-platform build** - Added `libxcb-util-dev` dependency for Linux CI and offscreen rendering environment for macOS tests
 
-[Unreleased]: https://github.com/jstzwj/Muffin/compare/v0.7.19...HEAD
+[Unreleased]: https://github.com/jstzwj/Muffin/compare/v0.7.20...HEAD
+[0.7.20]: https://github.com/jstzwj/Muffin/compare/v0.7.19...v0.7.20
 [0.7.19]: https://github.com/jstzwj/Muffin/compare/v0.7.18...v0.7.19
 [0.7.18]: https://github.com/jstzwj/Muffin/compare/v0.7.17...v0.7.18
 [0.7.17]: https://github.com/jstzwj/Muffin/compare/v0.7.16...v0.7.17
