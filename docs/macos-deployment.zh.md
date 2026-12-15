@@ -51,6 +51,17 @@ Mermaid 的浮点数转文本统一使用 Qt 的最短表示，再按 ECMAScript
 定点或科学计数法。Apple libc++ 的浮点 `std::to_chars` 要求 macOS 13.3，
 不能用于声明支持 13.0 的代码；共享转换避免各图表单独维护兼容分支。
 
+## macOS 动态库去重
+
+共享库构建将 `libMuffinCore.dylib` 和 `libMuffinUi.dylib` 放在
+`Contents/MacOS`，方便直接运行构建目录里的应用。`macdeployqt` 可能又把
+这两个库复制到 `Contents/Frameworks`，并去掉符号、重新签名。
+
+`dmg` 目标在部署 Qt 后、最终签名前对 `dist` 启用 `--deduplicate-muffin-libs`。
+检查器逐架构比对两份库的 Mach-O UUID，并核对主程序和 `muffin-mmdc` 的
+加载路径。全部通过后才移除 `dist` 中多余的 `MacOS` 副本。只有一份的库
+和构建目录中的应用保持原样。DMG 和后续生成的 `tar.gz` 共用这份 `dist`。
+
 ## 检查实际产物
 
 ```sh
@@ -58,7 +69,8 @@ python scripts/test_check_macos_deployment.py
 python scripts/check_macos_deployment.py build/Release/dist --minimum-os 13.0
 ```
 
-检查器同时核对主程序和扩展的 `LSMinimumSystemVersion`，读取所有随包
+检查器默认只读，发现上述库同时存在于两个目录时会报错。
+它同时核对主程序和扩展的 `LSMinimumSystemVersion`，读取所有随包
 Mach-O 的 arm64 切片及 `LC_BUILD_VERSION` / `LC_VERSION_MIN_MACOSX`。
 它覆盖应用、内部库、Qt 库、插件、Quick Look 和同目录 CLI；要求每个文件
 都包含兼容的 arm64 切片，并且最低版本不高于声明。SDK 版本可以是 26，
