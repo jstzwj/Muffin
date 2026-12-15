@@ -1,13 +1,13 @@
-#include "app/WindowsUpdater.h"
+#include "app/AppUpdater.h"
 #include "app/MainWindow.h"
 
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
-#include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
 #include <QNetworkReply>
@@ -30,11 +30,19 @@
 #include <windows.h>
 #include <msi.h>
 #include <tlhelp32.h>
+#elif defined(Q_OS_MACOS)
+#include "app/MacUpdate.h"
+#include <QFutureWatcher>
+#include <QtConcurrentRun>
 #endif
 
 namespace {
 QString installerPath(const QTemporaryDir& staging) {
+#ifdef Q_OS_MACOS
+  return staging.filePath(QStringLiteral("update.tar.gz"));
+#else
   return staging.filePath(QStringLiteral("update.exe"));
+#endif
 }
 
 void cancelHandoff(const QString& ready) {
@@ -109,10 +117,10 @@ private:
 };
 }
 
-muffin::WindowsUpdater::WindowsUpdater() : QObject(qApp) {
+muffin::AppUpdater::AppUpdater() : QObject(qApp) {
 }
 
-muffin::WindowsUpdater::~WindowsUpdater() {
+muffin::AppUpdater::~AppUpdater() {
   if (reply_) {
     disconnect(reply_, nullptr, this, nullptr);
     reply_->abort();
@@ -120,14 +128,22 @@ muffin::WindowsUpdater::~WindowsUpdater() {
   delete dialog_.data();
 }
 
-muffin::WindowsUpdater& muffin::WindowsUpdater::instance() {
-  static QPointer<WindowsUpdater> updater;
+muffin::AppUpdater& muffin::AppUpdater::instance() {
+  static QPointer<AppUpdater> updater;
   if (!updater)
-    updater = new WindowsUpdater;
+    updater = new AppUpdater;
   return *updater;
 }
 
-bool muffin::WindowsUpdater::installedCopy() {
+bool muffin::AppUpdater::canInstall(const std::optional<UpdateRelease>& release) {
+#ifdef Q_OS_MACOS
+  return release && release->target == UpdateTarget::MacOS && installedCopy();
+#else
+  return release && release->target == UpdateTarget::Windows && installedCopy();
+#endif
+}
+
+bool muffin::AppUpdater::installedCopy() {
   if (ApplicationPaths::isPortable())
     return false;
 #ifdef Q_OS_WIN
@@ -139,12 +155,14 @@ bool muffin::WindowsUpdater::installedCopy() {
   return !installed.isEmpty() &&
          installed.compare(QFileInfo(QCoreApplication::applicationFilePath()).canonicalFilePath(),
                            Qt::CaseInsensitive) == 0;
+#elif defined(Q_OS_MACOS)
+  return !MacUpdate::installedBundle().isEmpty();
 #else
   return false;
 #endif
 }
 
-bool muffin::WindowsUpdater::anotherProcessRunning() {
+bool muffin::AppUpdater::anotherProcessRunning() {
 #ifdef Q_OS_WIN
   const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
   if (snapshot == INVALID_HANDLE_VALUE)
@@ -177,12 +195,14 @@ bool muffin::WindowsUpdater::anotherProcessRunning() {
   }
   CloseHandle(snapshot);
   return found;
+#elif defined(Q_OS_MACOS)
+  return MacUpdate::anotherProcessRunning(MacUpdate::installedBundle());
 #else
   return false;
 #endif
 }
 
-void muffin::WindowsUpdater::showUpdate(const UpdateRelease& release, QWidget* parent) {
+void muffin::AppUpdater::showUpdate(const UpdateRelease& release, QWidget* parent) {
   if (dialog_) {
     showExisting();
     return;
@@ -198,27 +218,26 @@ void muffin::WindowsUpdater::showUpdate(const UpdateRelease& release, QWidget* p
     dialog_->setPalette(parent->palette());
   dialog_->setAttribute(Qt::WA_DeleteOnClose);
   dialog_->setWindowTitle(tr("Update Muffin"));
-  dialog_->setMinimumWidth(440);
   auto* layout = new QVBoxLayout(dialog_);
+  // Let longer translated actions raise the minimum width when the state changes.
+  layout->setSizeConstraint(QLayout::SetMinimumSize);
+  layout->addStrut(400);
   label_ = new QLabel(dialog_);
   label_->setWordWrap(true);
   layout->addWidget(label_);
   progress_ = new QProgressBar(dialog_);
   layout->addWidget(progress_);
-  auto* buttons = new QHBoxLayout;
-  buttons->addStretch();
-  primary_ = new QPushButton(dialog_);
-  cancel_ = new QPushButton(tr("Cancel"), dialog_);
-  buttons->addWidget(primary_);
-  buttons->addWidget(cancel_);
-  layout->addLayout(buttons);
+  auto* buttons = new QDialogButtonBox(dialog_);
+  primary_ = buttons->addButton(QString(), QDialogButtonBox::AcceptRole);
+  cancel_ = buttons->addButton(tr("Cancel"), QDialogButtonBox::RejectRole);
+  layout->addWidget(buttons);
   connect(primary_, &QPushButton::clicked, this, [this] {
     if (state_ == State::Ready)
       restart();
     else
       download();
   });
-  connect(cancel_, &QPushButton::clicked, this, &WindowsUpdater::cancel);
+  connect(cancel_, &QPushButton::clicked, this, &AppUpdater::cancel);
   connect(dialog_, &QObject::destroyed, this, [this] {
     label_ = nullptr;
     progress_ = nullptr;
@@ -229,7 +248,7 @@ void muffin::WindowsUpdater::showUpdate(const UpdateRelease& release, QWidget* p
   dialog_->show();
 }
 
-bool muffin::WindowsUpdater::showExisting() {
+bool muffin::AppUpdater::showExisting() {
   if (state_ != State::Downloading && state_ != State::Ready && !restartPending() && !dialog_)
     return false;
   if (!dialog_)
@@ -240,7 +259,7 @@ bool muffin::WindowsUpdater::showExisting() {
   return true;
 }
 
-void muffin::WindowsUpdater::refresh() {
+void muffin::AppUpdater::refresh() {
   if (!dialog_)
     return;
   const bool downloading = state_ == State::Downloading;
@@ -250,11 +269,13 @@ void muffin::WindowsUpdater::refresh() {
     progress_->setRange(0, 1000);
     progress_->setValue(release_.size > 0 ? int(written_ * 1000 / release_.size) : 0);
   } else if (state_ == State::Ready) {
-    label_->setText(
-        error_.isEmpty()
-            ? tr("Muffin %1 is ready. Your documents will be checked for unsaved changes before restarting. Windows may ask for administrator permission.")
-                  .arg(release_.version)
-            : error_);
+#ifdef Q_OS_MACOS
+    const auto ready = tr("Muffin %1 is ready. Your documents will be checked for unsaved changes before restarting.");
+#else
+    const auto ready = tr(
+        "Muffin %1 is ready. Your documents will be checked for unsaved changes before restarting. Windows may ask for administrator permission.");
+#endif
+    label_->setText(error_.isEmpty() ? ready.arg(release_.version) : error_);
   } else if (restartPending()) {
     label_->setText(tr("Preparing to restart…"));
   } else if (state_ == State::Failed) {
@@ -262,14 +283,15 @@ void muffin::WindowsUpdater::refresh() {
   } else {
     label_->setText(tr("Muffin %1 is available. Download the update now?").arg(release_.version));
   }
-  primary_->setText(state_ == State::Ready ? tr("Restart and Update") : tr("Download Update"));
+  primary_->setText(state_ == State::Ready || restartPending() ? tr("Restart and Update") : tr("Download Update"));
+  primary_->setVisible(!downloading);
   primary_->setEnabled(!downloading && !restartPending());
   cancel_->setEnabled(!restartPending());
   cancel_->setText(downloading ? tr("Cancel Download") : tr("Later"));
 }
 
-void muffin::WindowsUpdater::get(const QUrl& url, qint64 limit, const std::function<void(const QByteArray&)>& completed,
-                                 bool allowFallback) {
+void muffin::AppUpdater::get(const QUrl& url, qint64 limit, const std::function<void(const QByteArray&)>& completed,
+                             bool allowFallback) {
   QNetworkRequest request(url);
   request.setHeader(QNetworkRequest::UserAgentHeader,
                     QStringLiteral("Muffin/%1").arg(QCoreApplication::applicationVersion()));
@@ -337,7 +359,7 @@ void muffin::WindowsUpdater::get(const QUrl& url, qint64 limit, const std::funct
   });
 }
 
-void muffin::WindowsUpdater::download() {
+void muffin::AppUpdater::download() {
   if (state_ != State::Available && state_ != State::Failed)
     return;
   state_ = State::Downloading;
@@ -348,15 +370,19 @@ void muffin::WindowsUpdater::download() {
   get(release_.manifest, 16384, [this](const QByteArray& bytes) {
     package_ = UpdatePackage::verify(bytes, release_, UpdatePackage::architectureName());
     if (!package_) {
+#ifdef Q_OS_MACOS
+      fail(tr("The update signature is invalid or the package does not match this Mac. Nothing was installed."));
+#else
       fail(tr(
           "The update signature is invalid or the package does not match this version of Windows. Nothing was installed."));
+#endif
       return;
     }
     downloadInstaller();
   });
 }
 
-void muffin::WindowsUpdater::downloadInstaller() {
+void muffin::AppUpdater::downloadInstaller() {
   staging_ = std::make_unique<QTemporaryDir>(
       QDir(ApplicationPaths::temporaryDirectory()).filePath(QStringLiteral("Muffin-update-XXXXXX")));
   if (!staging_->isValid()) {
@@ -384,7 +410,7 @@ void muffin::WindowsUpdater::downloadInstaller() {
   });
 }
 
-void muffin::WindowsUpdater::cancel() {
+void muffin::AppUpdater::cancel() {
   if (restartPending())
     return;
   if (state_ == State::Downloading) {
@@ -402,7 +428,7 @@ void muffin::WindowsUpdater::cancel() {
   }
 }
 
-void muffin::WindowsUpdater::fail(const QString& message) {
+void muffin::AppUpdater::fail(const QString& message) {
   if (reply_) {
     auto* reply = reply_.data();
     reply_ = nullptr;
@@ -414,7 +440,7 @@ void muffin::WindowsUpdater::fail(const QString& message) {
   refresh();
 }
 
-void muffin::WindowsUpdater::failRestart(const QString& message) {
+void muffin::AppUpdater::failRestart(const QString& message) {
   // The verified download is still usable. Retry the handoff, and recheck its
   // size/hash under the same file lock, without downloading it again.
   state_ = State::Ready;
@@ -422,12 +448,12 @@ void muffin::WindowsUpdater::failRestart(const QString& message) {
   refresh();
 }
 
-void muffin::WindowsUpdater::interruptRestart() {
+void muffin::AppUpdater::interruptRestart() {
   if (restartPending())
     restartInterrupted_ = true;
 }
 
-void muffin::WindowsUpdater::restart() {
+void muffin::AppUpdater::restart() {
   if (state_ != State::Ready || !staging_ || !package_)
     return;
   if (auto* modal = QApplication::activeModalWidget(); modal && modal != dialog_) {
@@ -456,6 +482,29 @@ void muffin::WindowsUpdater::restart() {
     refresh();
     return;
   }
+#ifdef Q_OS_MACOS
+  auto* watcher = new QFutureWatcher<std::shared_ptr<MacUpdate>>(this);
+  connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher] {
+    watcher->deleteLater();
+    if (restartInterrupted_ || QApplication::activeModalWidget()) {
+      state_ = State::Ready;
+      refresh();
+      return;
+    }
+    if (!watcher->result()) {
+      fail(tr(
+          "Could not prepare the update. Check available disk space and write access to the Applications folder, then try again."));
+      return;
+    }
+    QList<QPointer<MainWindow>> windows;
+    if (prepareSession(windows)) {
+      pendingMacUpdate_ = watcher->result();
+      exitForUpdate(windows);
+    }
+  });
+  watcher->setFuture(
+      QtConcurrent::run(&MacUpdate::prepare, MacUpdate::installedBundle(), installerPath(*staging_), *package_));
+#else
   std::shared_ptr<void> packageLock;
 #ifdef Q_OS_WIN
   // Keep the verified bytes immutable through CreateProcess and the helper
@@ -478,53 +527,8 @@ void muffin::WindowsUpdater::restart() {
   }
   downloaded.close();
   QList<QPointer<MainWindow>> windows;
-  for (auto* widget : QApplication::topLevelWidgets())
-    if (auto* window = qobject_cast<MainWindow*>(widget))
-      windows.append(window);
-  // Freeze prepared windows while later save prompts run. No window closes on Cancel.
-  for (const auto& window : windows) {
-    if (!window || !window->isEnabled() || !window->prepareUpdateClose() || restartInterrupted_) {
-      for (const auto& candidate : windows)
-        if (candidate)
-          candidate->finishUpdateClose(false);
-      state_ = State::Ready;
-      refresh();
-      return;
-    }
-    window->setEnabled(false);
-  }
-  // A forwarded open request may have arrived inside a save dialog's nested
-  // event loop. It takes precedence over restarting and remains queued until
-  // the restart guard is released.
-  if (restartInterrupted_) {
-    for (const auto& window : windows)
-      if (window)
-        window->finishUpdateClose(false);
-    state_ = State::Ready;
-    refresh();
+  if (!prepareSession(windows))
     return;
-  }
-  QVariantList snapshots;
-  for (const auto& window : windows) {
-    if (!window)
-      continue;
-    snapshots.append(window->sessionState());
-  }
-  QSettings settings;
-  settings.setValue(QStringLiteral("update/resumeWindows"), snapshots);
-  auto downloads = settings.value(QStringLiteral("update/stagingFolders")).toStringList();
-  if (!downloads.contains(staging_->path()))
-    downloads.append(staging_->path());
-  settings.setValue(QStringLiteral("update/stagingFolders"), downloads);
-  settings.sync();
-  if (settings.status() != QSettings::NoError) {
-    settings.remove(QStringLiteral("update/resumeWindows"));
-    for (const auto& window : windows)
-      if (window)
-        window->finishUpdateClose(false);
-    failRestart(tr("Could not save the session before updating."));
-    return;
-  }
   // Never reuse an attempt's decisions: a late helper from a canceled attempt
   // must not acknowledge or authorize a later retry of the same download.
   const QString ready =
@@ -538,7 +542,7 @@ void muffin::WindowsUpdater::restart() {
   process.setArguments({QStringLiteral("/install"), QStringLiteral("/passive"), QStringLiteral("/norestart"),
                         QStringLiteral("MuffinUpdate=") + token});
   if (!process.startDetached()) {
-    settings.remove(QStringLiteral("update/resumeWindows"));
+    QSettings().remove(QStringLiteral("update/resumeWindows"));
     for (const auto& window : windows)
       if (window)
         window->finishUpdateClose(false);
@@ -549,10 +553,81 @@ void muffin::WindowsUpdater::restart() {
   // downloads, after the bundle has released its executable.
   staging_->setAutoRemove(false);
   awaitInstaller(ready, windows, std::move(packageLock));
+#endif
 }
 
-void muffin::WindowsUpdater::awaitInstaller(const QString& ready, const QList<QPointer<MainWindow>>& windows,
-                                            std::shared_ptr<void> packageLock) {
+bool muffin::AppUpdater::prepareSession(QList<QPointer<MainWindow>>& windows) {
+  for (auto* widget : QApplication::topLevelWidgets())
+    if (auto* window = qobject_cast<MainWindow*>(widget))
+      windows.append(window);
+  // Freeze prepared windows while later save prompts run. No window closes on Cancel.
+  for (const auto& window : windows) {
+    if (!window || !window->isEnabled() || !window->prepareUpdateClose() || restartInterrupted_) {
+      for (const auto& candidate : windows)
+        if (candidate)
+          candidate->finishUpdateClose(false);
+      state_ = State::Ready;
+      refresh();
+      return false;
+    }
+    window->setEnabled(false);
+  }
+  // A forwarded open request may have arrived inside a save dialog's nested
+  // event loop. It takes precedence over restarting and remains queued until
+  // the restart guard is released.
+  if (restartInterrupted_) {
+    for (const auto& window : windows)
+      if (window)
+        window->finishUpdateClose(false);
+    state_ = State::Ready;
+    refresh();
+    return false;
+  }
+  QVariantList snapshots;
+  for (const auto& window : windows) {
+    if (!window)
+      continue;
+    snapshots.append(window->sessionState());
+  }
+  QSettings settings;
+  settings.setValue(QStringLiteral("update/resumeWindows"), snapshots);
+#ifdef Q_OS_WIN
+  auto downloads = settings.value(QStringLiteral("update/stagingFolders")).toStringList();
+  if (!downloads.contains(staging_->path()))
+    downloads.append(staging_->path());
+  settings.setValue(QStringLiteral("update/stagingFolders"), downloads);
+#endif
+  settings.sync();
+  if (settings.status() != QSettings::NoError) {
+    settings.remove(QStringLiteral("update/resumeWindows"));
+    for (const auto& window : windows)
+      if (window)
+        window->finishUpdateClose(false);
+    failRestart(tr("Could not save the session before updating."));
+    return false;
+  }
+  return true;
+}
+
+void muffin::AppUpdater::exitForUpdate(const QList<QPointer<MainWindow>>& windows) {
+  state_ = State::Exiting;
+  for (const auto& window : windows)
+    if (window) {
+      window->finishUpdateClose(true);
+      window->close();
+    }
+  QCoreApplication::quit();
+}
+
+#ifdef Q_OS_MACOS
+bool muffin::AppUpdater::finishMacUpdate() {
+  // Run after the editor's local server and profile lock have been released.
+  return !pendingMacUpdate_ || pendingMacUpdate_->installAndRelaunch();
+}
+#endif
+
+void muffin::AppUpdater::awaitInstaller(const QString& ready, const QList<QPointer<MainWindow>>& windows,
+                                        std::shared_ptr<void> packageLock) {
   state_ = State::Installing;
   refresh();
   auto* timer = new QTimer(this);
@@ -585,13 +660,7 @@ void muffin::WindowsUpdater::awaitInstaller(const QString& ready, const QList<QP
       // QApplication::quit() sends close events to visible top-level windows.
       // The update dialog must now allow its own close, while file-open and
       // document guards stay active until this process has actually exited.
-      state_ = State::Exiting;
-      for (const auto& window : windows)
-        if (window) {
-          window->finishUpdateClose(true);
-          window->close();
-        }
-      QCoreApplication::quit();
+      exitForUpdate(windows);
     } else if (canceled || elapsed->elapsed() > 30000) {
       timer->stop();
       timer->deleteLater();
@@ -606,12 +675,14 @@ void muffin::WindowsUpdater::awaitInstaller(const QString& ready, const QList<QP
   timer->start(100);
 }
 
-muffin::MainWindow* muffin::WindowsUpdater::restoreAfterUpdate() {
-#ifndef Q_OS_WIN
+muffin::MainWindow* muffin::AppUpdater::restoreAfterUpdate() {
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
   return nullptr;
 #else
   QSettings settings;
+#ifdef Q_OS_WIN
   cleanupCompletedDownloads(settings);
+#endif
   const auto snapshots = settings.value(QStringLiteral("update/resumeWindows")).toList();
   if (snapshots.isEmpty())
     return nullptr;

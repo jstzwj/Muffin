@@ -6571,11 +6571,11 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
     </message>
 </context>
 <context>
-    <name>muffin::WindowsUpdater</name>
+    <name>muffin::AppUpdater</name>
     <message>
         <location filename="../src/main.cpp" line="176"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="200"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="453"/>
+        <location filename="../src/app/AppUpdater.cpp" line="200"/>
+        <location filename="../src/app/AppUpdater.cpp" line="453"/>
         <source>Update Muffin</source>
         <translation>Muffin 업데이트</translation>
     </message>
@@ -6585,104 +6585,116 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>업데이트가 취소되었거나 설치할 수 없습니다(코드 %1). 세션이 복원되었습니다. 도움말 &gt; 업데이트 확인에서 다시 시도할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="211"/>
+        <location filename="../src/app/AppUpdater.cpp" line="211"/>
         <source>Cancel</source>
         <translation>취소</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="249"/>
+        <location filename="../src/app/AppUpdater.cpp" line="249"/>
         <source>Downloading Muffin %1… You can continue writing.</source>
         <translation>Muffin %1 다운로드 중… 계속 글을 작성할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="255"/>
+        <location filename="../src/app/AppUpdater.cpp" line="255"/>
         <source>Muffin %1 is ready. Your documents will be checked for unsaved changes before restarting. Windows may ask for administrator permission.</source>
         <translation>Muffin %1 업데이트가 준비되었습니다. 다시 시작하기 전에 문서에 저장하지 않은 변경 사항이 있는지 확인합니다. Windows에서 관리자 권한을 요청할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="259"/>
+        <location filename="../src/app/AppUpdater.cpp" line="259"/>
         <source>Preparing to restart…</source>
         <translation>다시 시작 준비 중…</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="263"/>
+        <location filename="../src/app/AppUpdater.cpp" line="263"/>
         <source>Muffin %1 is available. Download the update now?</source>
         <translation>Muffin %1을 사용할 수 있습니다. 지금 업데이트를 다운로드할까요?</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="265"/>
+        <location filename="../src/app/AppUpdater.cpp" line="265"/>
         <source>Restart and Update</source>
         <translation>다시 시작 및 업데이트</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="265"/>
+        <location filename="../src/app/AppUpdater.cpp" line="265"/>
         <source>Download Update</source>
         <translation>업데이트 다운로드</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="268"/>
+        <location filename="../src/app/AppUpdater.cpp" line="268"/>
         <source>Cancel Download</source>
         <translation>다운로드 취소</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="268"/>
+        <location filename="../src/app/AppUpdater.cpp" line="268"/>
         <source>Later</source>
         <translation>나중에</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="294"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="320"/>
+        <location filename="../src/app/AppUpdater.cpp" line="294"/>
+        <location filename="../src/app/AppUpdater.cpp" line="320"/>
         <source>The update download could not be saved or exceeded its expected size.</source>
         <translation>다운로드한 업데이트를 저장할 수 없거나 예상 크기를 초과했습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="302"/>
+        <location filename="../src/app/AppUpdater.cpp" line="302"/>
         <source>The update manifest is too large.</source>
         <translation>업데이트 매니페스트가 너무 큽니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="328"/>
+        <location filename="../src/app/AppUpdater.cpp" line="328"/>
         <source>Could not download the update: %1</source>
         <translation>업데이트를 다운로드할 수 없습니다: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="351"/>
+        <location filename="../src/app/AppUpdater.cpp" line="351"/>
         <source>The update signature is invalid or the package does not match this version of Windows. Nothing was installed.</source>
         <translation>업데이트 서명이 유효하지 않거나 패키지가 이 Windows 버전과 호환되지 않습니다. 아무것도 설치되지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="363"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="368"/>
+        <location filename="../src/app/AppUpdater.cpp" line="363"/>
+        <location filename="../src/app/AppUpdater.cpp" line="368"/>
         <source>Could not create the update download folder.</source>
         <translation>업데이트 다운로드 폴더를 만들 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="377"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="467"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="476"/>
+        <location filename="../src/app/AppUpdater.cpp" line="377"/>
+        <location filename="../src/app/AppUpdater.cpp" line="467"/>
+        <location filename="../src/app/AppUpdater.cpp" line="476"/>
         <source>The downloaded update is incomplete or has been modified. Nothing was installed.</source>
         <translation>다운로드한 업데이트가 불완전하거나 수정되었습니다. 아무것도 설치되지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="454"/>
+        <location filename="../src/app/AppUpdater.cpp" line="454"/>
         <source>Close other running Muffin instances before updating. Only installed copies can be updated in the app.</source>
         <translation>업데이트하기 전에 실행 중인 다른 Muffin 인스턴스를 닫으세요. 설치된 버전만 앱 내에서 업데이트할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="525"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="581"/>
+        <location filename="../src/app/AppUpdater.cpp" line="525"/>
+        <location filename="../src/app/AppUpdater.cpp" line="581"/>
         <source>Could not save the session before updating.</source>
         <translation>업데이트 전에 세션을 저장할 수 없습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="545"/>
+        <location filename="../src/app/AppUpdater.cpp" line="545"/>
         <source>Could not start the update installer. Your current version is unchanged.</source>
         <translation>업데이트 설치 프로그램을 시작할 수 없습니다. 현재 버전은 변경되지 않았습니다.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="603"/>
+        <location filename="../src/app/AppUpdater.cpp" line="603"/>
         <source>The installer did not become ready. Muffin will stay open; please try again.</source>
         <translation>설치 프로그램이 준비되지 않았습니다. Muffin은 계속 열려 있습니다. 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Muffin %1 is ready. Your documents will be checked for unsaved changes before restarting.</source>
+        <translation>Muffin %1 업데이트가 준비되었습니다. 다시 시작하기 전에 문서에 저장하지 않은 변경 사항이 있는지 확인합니다.</translation>
+    </message>
+    <message>
+        <source>The update signature is invalid or the package does not match this Mac. Nothing was installed.</source>
+        <translation>업데이트 서명이 유효하지 않거나 패키지가 이 Mac과 호환되지 않습니다. 아무것도 설치되지 않았습니다.</translation>
+    </message>
+    <message>
+        <source>Could not prepare the update. Check available disk space and write access to the Applications folder, then try again.</source>
+        <translation>업데이트를 준비할 수 없습니다. 디스크 여유 공간과 응용 프로그램 폴더에 대한 쓰기 권한을 확인한 후 다시 시도하세요.</translation>
     </message>
 </context>
 <context>
