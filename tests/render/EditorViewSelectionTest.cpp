@@ -261,6 +261,47 @@ void testEditorViewDragSelectionContinuesAcrossMoves() {
   require(controller.selection().selection().focus.text.sourceOffset == 20, "drag release focus offset mismatch");
 }
 
+void testDragFromWrappedParagraphMargin() {
+  DocumentSession session;
+  EditorView view;
+  EditorController controller;
+  controller.attach(&session, &view);
+  view.resize(540, 600);
+  const QString text = QStringLiteral("本测试段落用于验证长文本自动折行后的拖选起点。").repeated(8);
+  const QString markdown = text + QStringLiteral("\n\nNext");
+  session.setMarkdownText(markdown, false);
+  view.setDocument(session.document());
+  const auto first = blockAt(session, 0)->id();
+  const auto second = blockAt(session, 1)->id();
+  const auto send = [&](QEvent::Type type, QPointF point) {
+    const auto pos = view.mapDocumentToViewport(point);
+    QMouseEvent event(type, pos, view.viewport()->mapToGlobal(pos),
+                      type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                      type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &event);
+  };
+  const auto* block = view.blockLayoutForNode(first);
+  const int lines = block->inlineLayout()->visualLineCount();
+  require(lines >= 3, "fixture must wrap");
+  send(QEvent::MouseButtonPress, {block->rect().left() - 3, block->inlineTextOrigin().y() +
+                                                                block->inlineLayout()->visualLineRect(0).center().y()});
+  for (int i = 0; i < lines; ++i) {
+    block = view.blockLayoutForNode(first);
+    const auto y = block->inlineLayout()->visualLineRect(i).center().y();
+    send(QEvent::MouseMove, block->inlineTextOrigin() + QPointF(80, y));
+    const auto range = controller.selection().selection();
+    require(range.anchor.text.sourceOffset == 0, "drag must stay anchored before the first character");
+    require(view.blockLayoutForNode(first)->selectionRects(range, view.theme()).size() == i + 1,
+            "drag highlighting must cover all rows from the first to the pointer");
+  }
+  const auto* next = view.blockLayoutForNode(second);
+  const auto end = next->inlineTextOrigin() + next->inlineLayout()->cursorRectForSourceOffset(4).center();
+  send(QEvent::MouseMove, end);
+  send(QEvent::MouseButtonRelease, end);
+  require(SelectionSerializer().exportMarkdown(session.document(), controller.selection().selection()) == markdown,
+          "cross-paragraph drag must copy the complete wrapped paragraph");
+}
+
 void testEditorViewVerticalDragSelectionHitsWrappedLine() {
   const QString markdown = QStringLiteral(
       "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau");
@@ -2027,6 +2068,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testEditorViewInlineClickDoesNotSelectAfterMarkerExpansion);
   RUN_TEST(testEditorViewDragSelectionContinuesAcrossMoves);
   RUN_TEST(testEditorViewVerticalDragSelectionHitsWrappedLine);
+  RUN_TEST(testDragFromWrappedParagraphMargin);
   RUN_TEST(testKeyboardDownMovesWithinWrappedParagraphLine);
   RUN_TEST(testKeyboardVerticalCrossesParagraphsByVisualEdges);
   RUN_TEST(testKeyboardTableArrowsMoveByCellGrid);

@@ -10,6 +10,37 @@
 
 using namespace muffin;
 
+void testWrappedParagraphMarginHits() {
+  DocumentSession session;
+  EditorView view;
+  view.resize(540, 600);
+  const QString text = QStringLiteral("本测试段落用于验证长文本自动折行后的光标位置。").repeated(8);
+  session.setMarkdownText(text + QStringLiteral("\n\nNext"), false);
+  view.setDocument(session.document());
+  const auto* block = view.blockLayoutForNode(blockAt(session, 0)->id());
+  const auto* next = view.blockLayoutForNode(blockAt(session, 1)->id());
+  const auto* layout = block->inlineLayout();
+  require(layout->visualLineCount() >= 3, "fixture must wrap");
+  const auto hit = [&](qreal x, qreal y) { return view.hitTest(view.mapDocumentToViewport(QPointF(x, y))); };
+  const qreal left = block->rect().left() - 3;
+  const qreal right = block->rect().right() + 8;
+  for (int i = 0; i < layout->visualLineCount(); ++i) {
+    const qreal y = block->inlineTextOrigin().y() + layout->visualLineRect(i).center().y();
+    for (const qreal x : {left, right}) {
+      const auto result = hit(x, y);
+      require(result.blockId == block->nodeId() &&
+                  result.sourceOffset == layout->sourceOffsetAtVisualLineX(i, x - block->inlineTextOrigin().x()),
+              "a margin hit must stay on the clicked visual line");
+      require(qAbs(result.cursorRect.center().y() - y) < 1, "the painted caret must stay on the clicked row");
+    }
+  }
+  const qreal gap = next->rect().top() - block->rect().bottom();
+  require(gap > 0, "fixture must have an inter-paragraph gap");
+  require(hit(right, block->rect().bottom() + gap / 4).sourceOffset == text.size(),
+          "upper gap belongs to the last row of the long paragraph");
+  require(hit(left, next->rect().top() - gap / 4).blockId == next->nodeId(), "lower gap belongs to the next paragraph");
+}
+
 void testClickAfterTextStopsBeforeLineBreak() {
   SettingsOverride singleNewline("markdown/breakOnSingleNewline", true);
   const QString first = QStringLiteral(
@@ -1500,6 +1531,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testSwitchingHtmlSourceKeepsTheClickedBlockInPlace);
   RUN_TEST(testHtmlSourceActivationPublishesOnlyTheFinalCaret);
   RUN_TEST(testClickAfterTextStopsBeforeLineBreak);
+  RUN_TEST(testWrappedParagraphMarginHits);
   RUN_TEST(testCssContentOriginSharedByHitCursorAndSelection);
   RUN_TEST(testCrossBlockClickPreservesScreenPosition);
   RUN_TEST(testFirstClickInFormattedParagraphsAndLists);

@@ -1580,6 +1580,11 @@ const BlockLayout* DocumentLayout::blockAt(QPointF documentPos, const RenderThem
 }
 
 HitTestResult DocumentLayout::hitTest(QPointF documentPos, const RenderTheme& theme) {
+  // Keep the pointer on its visual line when it crosses a side margin.
+  const auto closestPoint = [documentPos](const QRectF& rect) {
+    return QPointF(qBound(rect.left(), documentPos.x(), rect.right()),
+                   qBound(rect.top(), documentPos.y(), rect.bottom()));
+  };
   if (formattingRoot_ && !slots_.empty()) {
     if (const auto* block = blockAt(documentPos, theme))
       return block->hitTest(documentPos, theme, codeFenceScroll_);
@@ -1587,15 +1592,14 @@ HitTestResult DocumentLayout::hitTest(QPointF documentPos, const RenderTheme& th
     qreal distance = std::numeric_limits<qreal>::max();
     for (const auto& slot : slots_)
       if (slot.detail) {
-        const auto rect = slot.detail->rect();
-        const qreal dx = qMax<qreal>(0, qMax(rect.left() - documentPos.x(), documentPos.x() - rect.right()));
-        const qreal dy = qMax<qreal>(0, qMax(rect.top() - documentPos.y(), documentPos.y() - rect.bottom()));
-        if (dx * dx + dy * dy < distance) {
-          distance = dx * dx + dy * dy;
+        const auto delta = closestPoint(slot.detail->rect()) - documentPos;
+        const qreal squared = QPointF::dotProduct(delta, delta);
+        if (squared < distance) {
+          distance = squared;
           nearest = slot.detail.get();
         }
       }
-    return nearest ? nearest->hitTest(documentPos, theme, codeFenceScroll_) : HitTestResult{};
+    return nearest ? nearest->hitTest(closestPoint(nearest->rect()), theme, codeFenceScroll_) : HitTestResult{};
   }
   if (slots_.empty()) {
     return {};
@@ -1617,28 +1621,16 @@ HitTestResult DocumentLayout::hitTest(QPointF documentPos, const RenderTheme& th
     }
   }
 
-  // slotIndexAtY found the last top at/before the point, so only that slot and its
-  // immediate successor can have the nearest centre. Avoid a whole-document scan.
-  qsizetype nearestIdx = qBound(qsizetype(0), idx, static_cast<qsizetype>(slots_.size()) - 1);
-  qreal nearestCenter = slotTop(nearestIdx) + slots_.at(static_cast<size_t>(nearestIdx)).height / 2.0;
-  if (nearestIdx + 1 < static_cast<qsizetype>(slots_.size())) {
-    const qreal nextCenter = slotTop(nearestIdx + 1) + slots_.at(static_cast<size_t>(nearestIdx + 1)).height / 2.0;
-    if (std::abs(nextCenter - documentPos.y()) < std::abs(nearestCenter - documentPos.y())) {
-      nearestCenter = nextCenter;
-      ++nearestIdx;
-    }
-  }
-  ensureBuilt(nearestIdx, nearestIdx, theme);
+  // In vertical flow, only a point in the gap can belong to the next slot.
+  // Compare facing edges so a short neighbour cannot steal a tall block's last rows.
+  qsizetype nearestIdx = idx;
+  if (idx < last && slotTop(idx + 1) - documentPos.y() < documentPos.y() - (slotTop(idx) + slotHeight(idx)))
+    ++nearestIdx;
   const BlockLayout* nearestBlock = slots_.at(static_cast<size_t>(nearestIdx)).detail.get();
   if (!nearestBlock) {
     return {};
   }
-  // The trailing BlockAfter zone (click below the document to append a paragraph) must apply ONLY
-  // to the last block. A heading's CSS margin-bottom enlarges the gap after it, and the heading's
-  // centre-Y is the nearest for clicks in the upper part of that gap — so without this guard, such
-  // a click returned BlockAfter(heading) and typing inserted a brand-new paragraph between the
-  // heading and the following block (the user's "empty paragraph I can click into and type"). For
-  // any non-trailing block, fall through to snapping into the nearest block instead.
+  // Only space below the final block can append a paragraph.
   const bool isLastSlot = nearestIdx == static_cast<qsizetype>(slots_.size()) - 1;
   if (isLastSlot && documentPos.y() > nearestBlock->rect().bottom() && !isTrailingEmptyParagraph(*nearestBlock)) {
     HitTestResult result;
@@ -1650,10 +1642,7 @@ HitTestResult DocumentLayout::hitTest(QPointF documentPos, const RenderTheme& th
     result.cursorRect = trailingParagraphCursorRect(*nearestBlock, theme, pageLeft_);
     return result;
   }
-  return nearestBlock->hitTest(
-      QPointF(qBound(nearestBlock->rect().left(), documentPos.x(), nearestBlock->rect().right()),
-              nearestBlock->rect().center().y()),
-      theme, codeFenceScroll_);
+  return nearestBlock->hitTest(closestPoint(nearestBlock->rect()), theme, codeFenceScroll_);
 }
 
 const MarkdownNode* DocumentLayout::topLevelBlockFor(NodeId id, const MarkdownDocument& document) const {
