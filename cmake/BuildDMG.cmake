@@ -56,9 +56,11 @@ if(EXISTS "${APP_BUNDLE}/Contents/MacOS/Muffin")
   if(NOT MACOS_DEPLOYMENT_TARGET)
     message(FATAL_ERROR "MACOS_DEPLOYMENT_TARGET is required for compatibility verification")
   endif()
+  # Keep the build-tree copies beside the executable until macdeployqt
+  # has deployed their dependencies. Only trim the staged distribution.
   execute_process(
     COMMAND "${PYTHON_COMMAND}" "${SOURCE_DIR}/scripts/check_macos_deployment.py"
-      "${DIST_DIR}" --minimum-os "${MACOS_DEPLOYMENT_TARGET}"
+      "${DIST_DIR}" --minimum-os "${MACOS_DEPLOYMENT_TARGET}" --deduplicate-muffin-libs
     COMMAND_ERROR_IS_FATAL ANY
   )
 endif()
@@ -67,6 +69,12 @@ endif()
 if(EXISTS "${APP_BUNDLE}/Contents/PlugIns/MuffinQuickLook.appex")
   set(ENTITLEMENTS "${SOURCE_DIR}/cmake/QuickLook.entitlements")
   include("${SOURCE_DIR}/cmake/SignMacQuickLook.cmake")
+elseif(EXISTS "${APP_BUNDLE}/Contents/MacOS/Muffin")
+  # Historical release tags without Quick Look still need the final seal.
+  execute_process(COMMAND codesign --force --sign - --timestamp=none "${APP_BUNDLE}"
+    COMMAND_ERROR_IS_FATAL ANY)
+  execute_process(COMMAND codesign --verify --deep --strict "${APP_BUNDLE}"
+    COMMAND_ERROR_IS_FATAL ANY)
 endif()
 
 # Create DMG staging area
