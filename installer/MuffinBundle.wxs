@@ -47,6 +47,9 @@
     <!-- Only used by the in-app updater. Contains a PID and base64 paths, not
          shell commands. Hidden so user paths do not enter the bundle log. -->
     <Variable Name="MuffinUpdate" Type="string" Value="" Hidden="yes" bal:Overridable="yes" />
+    <!-- The BA supplies a literal path before Plan. An empty value leaves
+         directory resolution to MSI (including repair and removal). -->
+    <Variable Name="MuffinInstallFolder" Type="string" Value="" />
     <!-- Explicit quiet uninstall opt-in. It is never remembered or inherited by upgrades. -->
     <Variable Name="MuffinRemoveSettings" Type="numeric" Value="0" bal:Overridable="yes" />
     <Chain>
@@ -68,6 +71,7 @@
                   ForcePerMachine="yes"
                   Vital="yes">
         <MsiProperty Name="ARPSYSTEMCOMPONENT" Value="1" />
+        <MsiProperty Name="INSTALLFOLDER" Value="[MuffinInstallFolder]" Condition="MuffinInstallFolder" />
       </MsiPackage>
     </Chain>
 

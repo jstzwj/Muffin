@@ -11,6 +11,12 @@ internal static class UpdateHandoffTest
 {
     internal static bool Child(string[] args)
     {
+        if (args.Length == 2 && args[0] == "--update-result" && args[1] == "0")
+        {
+            File.WriteAllText("relaunch.tmp", Process.GetCurrentProcess().MainModule.FileName);
+            File.Move("relaunch.tmp", "relaunch.started");
+            return true;
+        }
         if (args.Length != 2 || args[0] != "--handoff-child") return false;
         File.WriteAllText(args[1] + ".started", "started");
         var elapsed = Stopwatch.StartNew();
@@ -243,6 +249,14 @@ internal static class UpdateHandoffTest
             var permitsInstall = scenario == "commit" || scenario == "retry" || scenario == "other-copy";
             Require(task.Wait(10000) && task.Result == permitsInstall,
                     scenario + ": installation needs approval, editor exit and no other process using the same copy");
+            if (scenario == "commit")
+            {
+                var marker = Path.Combine(Path.GetDirectoryName(application), "relaunch");
+                handoff.Relaunch(0);
+                WaitForEditorFixture(marker);
+                Require(string.Equals(File.ReadAllText(marker + ".started"), application, StringComparison.OrdinalIgnoreCase),
+                    "restart the same executable with the custom installation folder as its working directory");
+            }
         }
     }
 }

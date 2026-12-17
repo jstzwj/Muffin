@@ -18,6 +18,7 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>Muffin.Setup</RootNamespace>
     <AssemblyName>MuffinBootstrapperUI</AssemblyName>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
@@ -41,6 +42,7 @@
     <Compile Include="RelayCommand.cs" />
     <Compile Include="UiStrings.cs" />
     <Compile Include="SetupModel.cs" />
+    <Compile Include="InstallDirectory.cs" />
     <Compile Include="IntegrationOptions.cs" />
     <Compile Include="PersonalSettingsCleanup.cs" />
     <Compile Include="UpdateHandoff.cs" />

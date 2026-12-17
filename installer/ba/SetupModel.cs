@@ -69,6 +69,25 @@ namespace Muffin.Setup
         public bool IsUpdate { get; private set; }
         public bool NewerVersionInstalled { get; private set; }
         public bool MsiInstalled { get; set; }
+        public bool CanChooseFolder => !BundleInstalled && !IsUpdate && !MsiInstalled;
+
+        private string _installFolder;
+        public string InstallFolder
+        {
+            get => _installFolder;
+            set
+            {
+                SetProperty(ref _installFolder, value);
+                FolderError = false;
+            }
+        }
+
+        private bool _folderError;
+        public bool FolderError
+        {
+            get => _folderError;
+            private set => SetProperty(ref _folderError, value);
+        }
 
         // ----- observable state -----
 
@@ -177,6 +196,7 @@ namespace Muffin.Setup
         {
             RaisePropertyChanged(
                 nameof(WindowTitle), nameof(DetectingText), nameof(WelcomeTagline),
+                nameof(InstallFolderLabel), nameof(BrowseLabel), nameof(InvalidFolderText),
                 nameof(OptionsLabel), nameof(AddContextMenuLabel), nameof(AssociateFilesLabel),
                 nameof(RepairLabel), nameof(UninstallLabel), nameof(InstalledTitle),
                 nameof(InstalledSub), nameof(UninstallTitle), nameof(UninstallBody),
@@ -196,6 +216,9 @@ namespace Muffin.Setup
         public string DetectingText => UiStrings.Get("Detecting");
         public string WelcomeTagline => UiStrings.Get("WelcomeTagline");
         public string OptionsLabel => UiStrings.Get("Options");
+        public string InstallFolderLabel => UiStrings.Get("InstallFolder");
+        public string BrowseLabel => UiStrings.Get("Browse");
+        public string InvalidFolderText => UiStrings.Get("InvalidFolder");
         public string AddContextMenuLabel => UiStrings.Get("AddContextMenu");
         public string AssociateFilesLabel => UiStrings.Get("AssociateFiles");
         public string RepairLabel => UiStrings.Get("Repair");
@@ -266,6 +289,18 @@ namespace Muffin.Setup
 
         public void OnDetectComplete(bool quiet)
         {
+            var installed = InstallDirectory.Installed();
+            MsiInstalled |= !string.IsNullOrEmpty(installed);
+            if (installed == null && !CanChooseFolder)
+            {
+                try { installed = FindInstallDirectory()?.TrimEnd('\\'); }
+                catch (Exception error) when (error is UnauthorizedAccessException || error is System.Security.SecurityException || error is System.IO.IOException)
+                {
+                    _ba.Engine.Log(LogLevel.Error, "Could not read the previous installation directory.");
+                }
+            }
+            InstallFolder = installed ?? InstallDirectory.Default;
+            if (IsUpdate || (MsiInstalled && !BundleInstalled)) Intent = SetupIntent.Update;
             try
             {
                 var options = IntegrationOptions.Read(Registry.CurrentUser, BundleInstalled || IsUpdate || MsiInstalled);
@@ -457,6 +492,20 @@ namespace Muffin.Setup
 
         private void BeginIntent(SetupIntent intent)
         {
+            if (intent == SetupIntent.Install)
+            {
+                if (CanChooseFolder && _ba.HasWindow && !_ba.IsPassive)
+                {
+                    if (!InstallDirectory.TryNormalize(InstallFolder, out var folder))
+                    {
+                        FolderError = true;
+                        return;
+                    }
+                    InstallFolder = folder;
+                }
+                if (!CanChooseFolder) intent = SetupIntent.Update;
+                _ba.Engine.SetVariableString("MuffinInstallFolder", InstallFolder, false);
+            }
             Intent = intent;
             Page = SetupPage.Progress;
             ProgressPercent = 0;
@@ -485,13 +534,7 @@ namespace Muffin.Setup
             var launched = false;
             try
             {
-                // ARPINSTALLLOCATION is authoritative; fall back to the
-                // default per-machine folder for installs made by an older
-                // MSI that did not publish it.
-                var dir = FindInstallDirectory()
-                    ?? System.IO.Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                        "Muffin");
+                var dir = InstallDirectory.Installed() ?? InstallFolder;
                 if (!string.IsNullOrEmpty(dir))
                 {
                     var exe = System.IO.Path.Combine(dir, "Muffin.exe");

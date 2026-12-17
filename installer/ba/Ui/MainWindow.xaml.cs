@@ -6,7 +6,7 @@ using Muffin.Setup.Ui;
 
 namespace Muffin.Setup
 {
-    public partial class MainWindow : Window
+    public partial class MainWindow : Window, System.Windows.Forms.IWin32Window
     {
         private readonly SetupModel _model;
         private bool _closeIssued;
@@ -34,6 +34,19 @@ namespace Muffin.Setup
 
         /// <summary>Native HWND handed to Engine.Apply for UAC/Splash suppression.</summary>
         public IntPtr Handle => new WindowInteropHelper(this).Handle;
+
+        private void OnBrowseFolder(object sender, RoutedEventArgs e)
+        {
+            if (!_model.CanChooseFolder) return;
+            using (var picker = new System.Windows.Forms.FolderBrowserDialog())
+            {
+                picker.Description = _model.InstallFolderLabel;
+                if (System.IO.Directory.Exists(_model.InstallFolder))
+                    picker.SelectedPath = _model.InstallFolder;
+                if (picker.ShowDialog(this) == System.Windows.Forms.DialogResult.OK)
+                    _model.InstallFolder = picker.SelectedPath;
+            }
+        }
 
         private void OnCloseClick(object sender, RoutedEventArgs e)
         {

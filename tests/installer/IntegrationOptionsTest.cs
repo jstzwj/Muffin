@@ -97,14 +97,28 @@ internal static class IntegrationOptionsTest
         finally { Registry.CurrentUser.DeleteSubKeyTree(path, false); }
     }
 
-    private static void TestCleanupTranslations()
+    private static void TestInstallDirectory()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "自定义 文件夹 " + Guid.NewGuid().ToString("N"), "Muffin");
+        Require(InstallDirectory.TryNormalize(path + "\\", out var folder) && folder == path,
+            "preserve spaces and Unicode in new installation folders");
+        Require(InstallDirectory.TryNormalize(InstallDirectory.Default, out _), "Program Files default is valid");
+        foreach (var invalid in new[] { "", "relative", @"D:relative", @"\\server\share\Muffin", @"C:\",
+                     @"C:\..", @"C:\foo\..\bar", @"C:\AUX.txt", @"C:\bad*\app", @"C:\a.\b",
+                     Path.Combine(Environment.SystemDirectory, "cmd.exe", "Muffin") })
+            Require(!InstallDirectory.TryNormalize(invalid, out _), "reject invalid folder: " + invalid);
+        Require(!Directory.Exists(path), "validating a folder does not create it");
+    }
+
+    private static void TestInstallerTranslations()
     {
         foreach (var language in UiStrings.LanguageCodes)
         {
             UiStrings.SetLanguage(language);
-            foreach (var key in new[] { "RemovePersonalSettings", "UninstallCleanupBody", "CleanupWarning" })
+            foreach (var key in new[] { "RemovePersonalSettings", "UninstallCleanupBody", "CleanupWarning",
+                                        "InstallFolder", "Browse", "InvalidFolder" })
                 Require(!string.IsNullOrWhiteSpace(UiStrings.Get(key)) && UiStrings.Get(key) != key,
-                        "uninstall setting and preservation details are localized: " + language + "/" + key);
+                        "installer text is localized: " + language + "/" + key);
         }
     }
 
@@ -117,6 +131,8 @@ internal static class IntegrationOptionsTest
     private static extern uint MsiSetInternalUI(uint level, IntPtr parent);
     [DllImport("msi.dll", CharSet = CharSet.Unicode)]
     private static extern uint MsiSetProperty(uint handle, string name, string value);
+    [DllImport("msi.dll", CharSet = CharSet.Unicode)]
+    private static extern uint MsiSetTargetPath(uint handle, string directory, string path);
     [DllImport("msi.dll", CharSet = CharSet.Unicode)]
     private static extern int MsiEvaluateCondition(uint handle, string condition);
     [DllImport("msi.dll", CharSet = CharSet.Unicode)]
@@ -155,6 +171,60 @@ internal static class IntegrationOptionsTest
         finally { MsiCloseHandle(view); }
     }
 
+    private static string Property(uint package, string name)
+    {
+        var value = new StringBuilder(4096);
+        var size = (uint)value.Capacity;
+        Require(MsiGetProperty(package, name, value, ref size) == 0, "read " + name);
+        return value.ToString();
+    }
+
+    private static void TestPackageDirectory(string path)
+    {
+        var custom = Path.Combine(Path.GetTempPath(), "中文 路径", "Muffin");
+        foreach (var mode in new[] { "setup", "browse", "upgrade", "repair" })
+        {
+            Require(MsiOpenPackageEx(path, 1, out var package) == 0, "open package to verify " + mode);
+            var database = MsiGetActiveDatabase(package);
+            try
+            {
+                Require(Scalar(database, "SELECT `Directory_` FROM `Feature` WHERE `Feature`='MainFeature'") == "INSTALLFOLDER",
+                    "MSI Browse is connected to the main application folder");
+                Require(Scalar(database, "SELECT `ComponentId` FROM `CompLocator` WHERE `Signature_`='InstalledMuffinFolder'") ==
+                        Scalar(database, "SELECT `ComponentId` FROM `Component` WHERE `Component`='MuffinExe'"),
+                    "upgrade search follows the installed executable component");
+                var fresh = mode == "setup" || mode == "browse";
+                MsiSetProperty(package, "Installed", mode == "repair" ? "1" : "");
+                MsiSetProperty(package, "WIX_UPGRADE_DETECTED", mode == "upgrade" ? "old-product" : "");
+                MsiSetProperty(package, "INSTALLFOLDER", mode == "setup" ? custom : InstallDirectory.Default);
+                MsiSetProperty(package, "MUFFINPREVIOUSFOLDER", fresh ? "" : custom + "\\");
+                var browse = Scalar(database, "SELECT `Condition` FROM `ControlEvent` WHERE `Dialog_`='MuffinOptionsDlg' AND `Control_`='Browse'");
+                Require(MsiEvaluateCondition(package, browse) == (fresh ? 1 : 0), "Browse state: " + mode);
+                foreach (var table in new[] { "InstallUISequence", "InstallExecuteSequence" })
+                {
+                    var restore = Scalar(database, "SELECT `Condition` FROM `" + table + "` WHERE `Action`='SetINSTALLFOLDER'");
+                    Require(MsiEvaluateCondition(package, restore) == (fresh ? 0 : 1), "restore folder: " + mode);
+                }
+                Require(MsiDoAction(package, "CostInitialize") == 0 && MsiDoAction(package, "FileCost") == 0, "prepare folder costing");
+                if (!fresh) Require(MsiDoAction(package, "SetINSTALLFOLDER") == 0, "restore previous folder");
+                Require(MsiDoAction(package, "CostFinalize") == 0, "cost installation folder");
+                if (mode == "browse")
+                    Require(MsiSetTargetPath(package, "INSTALLFOLDER", custom) == 0, "select a folder after costing");
+                Require(MsiDoAction(package, "SetARPINSTALLLOCATION") == 0, "publish installation folder");
+                Require(Property(package, "INSTALLFOLDER") == custom + "\\" &&
+                        Property(package, "ARPINSTALLLOCATION") == custom + "\\" &&
+                        Property(package, "MuffinIcuDir") == Path.Combine(custom, "resources", "icu") + "\\",
+                    "application, registration and data directories: " + mode);
+            }
+            finally
+            {
+                MsiCloseHandle(database);
+                MsiCloseHandle(package);
+            }
+        }
+        Console.WriteLine("MSI custom installation, upgrade and repair folders passed without installing");
+    }
+
     private static void TestPackage(string path)
     {
         // Windows Installer requires a full native path, while CI callers may
@@ -162,6 +232,7 @@ internal static class IntegrationOptionsTest
         path = Path.GetFullPath(path);
         Require(File.Exists(path), "MSI package exists: " + path);
         MsiSetInternalUI(2, IntPtr.Zero); // INSTALLUILEVEL_NONE: test failures must never open MSI dialogs
+        TestPackageDirectory(path);
         var opened = MsiOpenPackageEx(path, 1, out var package);
         Require(opened == 0, "open MSI without installing (Windows Installer error " + opened + "): " + path);
         try
@@ -274,7 +345,8 @@ internal static class IntegrationOptionsTest
             UpdateHandoffTest.Run();
             TestRegistryChoices();
             TestPersonalSettingsCleanup();
-            TestCleanupTranslations();
+            TestInstallDirectory();
+            TestInstallerTranslations();
             if (args.Length > 0) TestPackage(args[0]);
             Console.WriteLine("Installer integration choice tests passed");
             return 0;

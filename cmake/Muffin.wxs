@@ -1,5 +1,4 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
-     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package
     Name="Muffin"
     Manufacturer="Muffin"
@@ -14,6 +13,16 @@
          afterInstallValidate schedule cannot restore it if the update fails. -->
     <MajorUpgrade Schedule="afterInstallInitialize" MigrateFeatures="no"
                   DowngradeErrorMessage="A newer version of Muffin is already installed." />
+
+    <!-- Use the same stable executable component as WindowsUpdater. With a
+         file key path and no FileSearch signature, AppSearch returns its
+         containing directory, including for pre-custom-folder installs. -->
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+    <Property Id="MUFFINPREVIOUSFOLDER" Secure="yes">
+      <ComponentSearch Id="InstalledMuffinFolder" Guid="d2e3f4a5-b6c7-4d8e-9f0a-1b2c3d4e5f6a" Type="file" />
+    </Property>
+    <SetProperty Id="INSTALLFOLDER" Value="[MUFFINPREVIOUSFOLDER]" Before="CostFinalize" Sequence="both"
+                 Condition="MUFFINPREVIOUSFOLDER AND (Installed OR WIX_UPGRADE_DETECTED)" />
 
     <Property Id="MUFFINCONTEXTMENUSAVED">
       <RegistrySearch Id="SavedContextMenu" Root="HKCU" Key="Software\Muffin\Muffin\integration"
@@ -48,11 +57,99 @@
 
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
-    <!-- Interactive install wizard with a feature tree so users can opt out of
-         the shell-integration pieces. WixUI_FeatureTree shows: Welcome →
-         Customize (feature checkboxes) → Ready to Install. No license file or
-         install-folder prompt is required. -->
-    <ui:WixUI Id="WixUI_FeatureTree" />
+    <?if $(sys.BUILDARCH) = arm64 ?>
+    <?define UiArch="A64" ?>
+    <?elseif $(sys.BUILDARCH) = x86 ?>
+    <?define UiArch="X86" ?>
+    <?else?>
+    <?define UiArch="X64" ?>
+    <?endif?>
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <!-- Validate again in the execute sequence for silent MSI and Burn. -->
+    <CustomAction Id="InvalidInstallFolder" Error="Choose a folder on a local fixed drive. The drive root cannot be used." />
+    <InstallExecuteSequence>
+      <Custom Action="WixUIValidatePath_$(var.UiArch)" After="CostFinalize" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
+      <Custom Action="InvalidInstallFolder" After="WixUIValidatePath_$(var.UiArch)"
+              Condition='NOT Installed AND NOT WIX_UPGRADE_DETECTED AND (WIXUI_INSTALLDIR_VALID &lt;&gt; "1" OR INSTALLFOLDER &gt;&gt; ":\")' />
+    </InstallExecuteSequence>
+
+    <!-- The stock CustomizeDlg hides Browse during maintenance only. A major
+         upgrade has a new product code, so lock the folder in that case too. -->
+    <UIRef Id="WixUI_Common" />
+    <UI>
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="BrowseDlg" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="LicenseAgreementDlg" Condition="NOT Installed" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="Installed AND PATCH" />
+      <Publish Dialog="LicenseAgreementDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" />
+      <Publish Dialog="LicenseAgreementDlg" Control="Next" Event="NewDialog" Value="MuffinOptionsDlg" Condition="LicenseAccepted = 1" />
+      <Publish Dialog="LicenseAgreementDlg" Control="Print" Event="DoAction" Value="WixUIPrintEula_$(var.UiArch)" />
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="ChangeButton" Event="NewDialog" Value="MuffinOptionsDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MuffinOptionsDlg" Condition="NOT Installed OR WixUI_InstallMode = &quot;Change&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Condition="Installed AND NOT PATCH AND WixUI_InstallMode &lt;&gt; &quot;Change&quot;" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Condition="Installed AND PATCH" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="EndDialog" Value="Return" Order="999" />
+      <Dialog Id="MuffinOptionsDlg" Width="370" Height="270" Title="[ProductName] Setup" TrackDiskSpace="yes">
+        <Control Id="Tree" Type="SelectionTree" X="20" Y="65" Width="178" Height="127"
+                 Property="_BrowseProperty" Sunken="yes" TabSkip="no" Text="Features" />
+        <Control Id="Browse" Type="PushButton" X="287" Y="205" Width="65" Height="17"
+                 Text="B&amp;rowse..." HideCondition="Installed OR WIX_UPGRADE_DETECTED">
+          <Publish Event="SelectionBrowse" Value="BrowseDlg" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
+        </Control>
+        <Control Id="Reset" Type="PushButton" X="10" Y="243" Width="65" Height="17" Text="Re&amp;set">
+          <Publish Event="Reset" Value="0" />
+        </Control>
+        <Control Id="DiskCost" Type="PushButton" X="78" Y="243" Width="90" Height="17" Text="Disk &amp;Usage">
+          <Publish Event="SpawnDialog" Value="DiskCostDlg" />
+        </Control>
+        <Control Id="Back" Type="PushButton" X="192" Y="243" Width="56" Height="17" Text="&amp;Back">
+          <Publish Event="NewDialog" Value="MaintenanceTypeDlg" Condition="Installed" />
+          <Publish Event="NewDialog" Value="LicenseAgreementDlg" Condition="NOT Installed" />
+        </Control>
+        <Control Id="Next" Type="PushButton" X="248" Y="243" Width="56" Height="17" Text="&amp;Next" Default="yes">
+          <Publish Event="DoAction" Value="WixUIValidatePath_$(var.UiArch)" Order="1" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
+          <Publish Event="SpawnDialog" Value="InvalidDirDlg" Order="2"
+                   Condition='NOT Installed AND NOT WIX_UPGRADE_DETECTED AND (WIXUI_INSTALLDIR_VALID &lt;&gt; "1" OR INSTALLFOLDER &gt;&gt; ":\")' />
+          <Publish Event="NewDialog" Value="VerifyReadyDlg" Order="3"
+                   Condition='Installed OR WIX_UPGRADE_DETECTED OR (WIXUI_INSTALLDIR_VALID = "1" AND NOT (INSTALLFOLDER &gt;&gt; ":\"))' />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Text="Cancel" Cancel="yes">
+          <Publish Event="SpawnDialog" Value="CancelDlg" />
+        </Control>
+        <Control Id="Banner" Type="Bitmap" X="0" Y="0" Width="370" Height="44" Text="WixUI_Bmp_Banner" />
+        <Control Id="Title" Type="Text" X="15" Y="6" Width="260" Height="15" Transparent="yes"
+                 Text="{\WixUI_Font_Title}Custom Setup" />
+        <Control Id="Description" Type="Text" X="25" Y="23" Width="280" Height="15" Transparent="yes"
+                 Text="Select Muffin to view the installation folder." />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="ItemDescription" Type="Text" X="212" Y="68" Width="140" Height="68">
+          <Subscribe Event="SelectionDescription" Attribute="Text" />
+        </Control>
+        <Control Id="ItemSize" Type="Text" X="212" Y="140" Width="140" Height="50">
+          <Subscribe Event="SelectionSize" Attribute="Text" />
+        </Control>
+        <Control Id="LocationLabel" Type="Text" X="20" Y="208" Width="44" Height="12" Text="Location:" />
+        <Control Id="Location" Type="Text" X="65" Y="205" Width="215" Height="26" Text="[INSTALLFOLDER]" NoPrefix="yes">
+          <Subscribe Event="SelectionPath" Attribute="Text" />
+        </Control>
+      </Dialog>
+    </UI>
 
     <StandardDirectory Id="ProgramFiles6432Folder">
       <Directory Id="INSTALLFOLDER" Name="Muffin">
@@ -72,7 +169,7 @@
          in the Customize step of the wizard, or toggled later from the app's
          Files preferences page (which writes the same HKCU\SOFTWARE\Classes
          keys the per-user components below install). -->
-    <Feature Id="MainFeature" Title="Muffin" Level="1" AllowAbsent="no">
+    <Feature Id="MainFeature" Title="Muffin" Level="1" AllowAbsent="no" ConfigurableDirectory="INSTALLFOLDER">
       <ComponentGroupRef Id="MuffinMainFiles" />
       <?ifdef MsvcRuntimeDlls?>
       <ComponentGroupRef Id="MuffinMsvcRuntime" />

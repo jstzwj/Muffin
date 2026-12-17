@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Choose the installation folder in Windows Setup or the standalone MSI. Updates and repairs keep the existing folder. ([#66](https://github.com/jstzwj/Muffin/issues/66))
+
 ### Fixed
 
 - Bundle the Visual C++ runtime with Windows installers and portable archives so Muffin can start on systems with an older or missing runtime. ([#27](https://github.com/jstzwj/Muffin/issues/27))

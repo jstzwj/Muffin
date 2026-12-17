@@ -664,6 +664,33 @@ namespace Muffin.Setup
 
         static UiStrings()
         {
+            var folders = new[] {
+                "Installation folder", "安装位置", "安裝位置", "インストール先", "설치 위치",
+                "Installationsordner", "Dossier d’installation", "Carpeta de instalación", "Cartella di installazione",
+                "Installatiemap", "Folder instalacji", "Pasta de instalação", "Папка установки",
+                "Kurulum klasörü", "Thư mục cài đặt"
+            };
+            var browse = new[] {
+                "Browse…", "浏览…", "瀏覽…", "参照…", "찾아보기…", "Durchsuchen…", "Parcourir…",
+                "Examinar…", "Sfoglia…", "Bladeren…", "Przeglądaj…", "Procurar…", "Обзор…", "Göz at…", "Duyệt…"
+            };
+            var invalidFolders = new[] {
+                "Choose a valid folder on a local drive.",
+                "请选择本地磁盘上的有效文件夹。",
+                "請選擇本機磁碟上的有效資料夾。",
+                "ローカルドライブ上の有効なフォルダーを選択してください。",
+                "로컬 드라이브에서 유효한 폴더를 선택하세요.",
+                "Wähle einen gültigen Ordner auf einem lokalen Laufwerk.",
+                "Choisissez un dossier valide sur un disque local.",
+                "Elige una carpeta válida en una unidad local.",
+                "Scegli una cartella valida su un disco locale.",
+                "Kies een geldige map op een lokaal station.",
+                "Wybierz prawidłowy folder na dysku lokalnym.",
+                "Escolha uma pasta válida em uma unidade local.",
+                "Выберите допустимую папку на локальном диске.",
+                "Yerel bir sürücüde geçerli bir klasör seçin.",
+                "Chọn thư mục hợp lệ trên ổ đĩa cục bộ."
+            };
             var labels = new[] {
                 "Clear personal settings for the current user", "清除当前用户的个人设置", "清除目前使用者的個人設定",
                 "現在のユーザーの個人設定を削除", "현재 사용자의 개인 설정 삭제", "Persönliche Einstellungen des aktuellen Benutzers löschen",
@@ -709,6 +736,9 @@ namespace Muffin.Setup
             };
             for (var i = 0; i < LanguageCodes.Length; ++i)
             {
+                Tables[LanguageCodes[i]]["InstallFolder"] = folders[i];
+                Tables[LanguageCodes[i]]["Browse"] = browse[i];
+                Tables[LanguageCodes[i]]["InvalidFolder"] = invalidFolders[i];
                 Tables[LanguageCodes[i]]["RemovePersonalSettings"] = labels[i];
                 Tables[LanguageCodes[i]]["UninstallCleanupBody"] = bodies[i];
                 Tables[LanguageCodes[i]]["CleanupWarning"] = warnings[i];
