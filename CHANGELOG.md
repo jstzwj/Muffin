@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Bundle the Visual C++ runtime with Windows installers and portable archives so Muffin can start on systems with an older or missing runtime. ([#27](https://github.com/jstzwj/Muffin/issues/27))
+
 ## [0.7.20] - 2026-12-15
 
 ### Added

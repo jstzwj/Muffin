@@ -1733,12 +1733,28 @@ endif()
 
 string(JOIN "|" MUFFIN_QT_PLUGIN_DIRS_ARG ${MUFFIN_QT_PLUGIN_DIRS})
 
+if(WIN32 AND MSVC)
+  # TARGET_RUNTIME_DLLS covers linked CMake targets, but the compiler adds
+  # the CRT implicitly. Use the target architecture's redistributable files.
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+  set(CMAKE_INSTALL_DEBUG_LIBRARIES FALSE)
+  include(InstallRequiredSystemLibraries)
+  set(muffin_crt_files ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS})
+  list(FILTER muffin_crt_files INCLUDE REGEX "/Microsoft[.]VC[0-9]+[.]CRT/[^/]+[.]dll$")
+  string(JOIN "|" MUFFIN_MSVC_RUNTIME_DLLS_ARG ${muffin_crt_files})
+  get_filename_component(muffin_linker_dir "${CMAKE_LINKER}" DIRECTORY)
+  find_program(MUFFIN_DUMPBIN dumpbin HINTS "${muffin_linker_dir}")
+endif()
+
 add_custom_target(dist
   COMMAND
     ${CMAKE_COMMAND}
       "-DAPP_FILE=$<TARGET_FILE:Muffin>"
       "-DDIST_DIR=${MUFFIN_DIST_DIR}"
       "-DRUNTIME_DLLS=$<JOIN:$<TARGET_RUNTIME_DLLS:Muffin>,|>"
+      "-DMSVC_BUILD=${MSVC}"
+      "-DMSVC_RUNTIME_DLLS=${MUFFIN_MSVC_RUNTIME_DLLS_ARG}"
+      "-DDUMPBIN=${MUFFIN_DUMPBIN}"
       "-DQT_PLUGIN_DIRS=${MUFFIN_QT_PLUGIN_DIRS_ARG}"
       "-DFCITX_PLUGIN=${MUFFIN_FCITX_PLUGIN}"
       "-DFCITX_LICENSE_DIR=${MUFFIN_FCITX_LICENSE_DIR}"
@@ -1803,6 +1819,7 @@ if(WIN32)
       COMMAND ${CMAKE_COMMAND}
         "-DDIST_DIR=${MUFFIN_DIST_DIR}"
         "-DWIX_COMMAND=${WIX_COMMAND}"
+        "-DMSVC_RUNTIME_DLLS=${MUFFIN_MSVC_RUNTIME_DLLS_ARG}"
         "-DMUFFIN_VERSION=${MUFFIN_EFFECTIVE_VERSION}"
         "-DMSI_ARCH=${MUFFIN_MSI_ARCH}"
         "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"

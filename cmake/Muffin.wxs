@@ -74,6 +74,9 @@
          keys the per-user components below install). -->
     <Feature Id="MainFeature" Title="Muffin" Level="1" AllowAbsent="no">
       <ComponentGroupRef Id="MuffinMainFiles" />
+      <?ifdef MsvcRuntimeDlls?>
+      <ComponentGroupRef Id="MuffinMsvcRuntime" />
+      <?endif?>
       <ComponentGroupRef Id="MuffinPlatformsPlugins" />
       <ComponentGroupRef Id="MuffinStylesPlugins" />
       <ComponentGroupRef Id="MuffinImageformatsPlugins" />
@@ -174,6 +177,18 @@
       </Component>
     </ComponentGroup>
   </Fragment>
+
+  <?ifdef MsvcRuntimeDlls?>
+  <Fragment>
+    <ComponentGroup Id="MuffinMsvcRuntime" Directory="INSTALLFOLDER">
+      <?foreach RuntimeDll in $(var.MsvcRuntimeDlls)?>
+      <Component Id="Crt_$(var.RuntimeDll)" Guid="*">
+        <File Id="CrtFile_$(var.RuntimeDll)" Source="$(var.DistDir)/$(var.RuntimeDll)" />
+      </Component>
+      <?endforeach?>
+    </ComponentGroup>
+  </Fragment>
+  <?endif?>
 
   <!-- ICU runtime data -->
   <Fragment>

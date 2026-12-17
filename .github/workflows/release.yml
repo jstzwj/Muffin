@@ -438,6 +438,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & "$env:ProgramFiles/7-Zip/7z.exe" t $archive
 
+      - name: Verify the Visual C++ runtime in the Windows packages
+        # Older tags rebuilt by workflow_dispatch predate app-local deployment.
+        if: runner.os == 'Windows' && (github.event_name != 'workflow_dispatch' || hashFiles('scripts/Test-WindowsRuntime.ps1') != '')
+        shell: pwsh
+        run: |
+          ./scripts/Test-WindowsRuntime.ps1 -Dist ./build/dist `
+            -Msi "./build/Muffin-${{ env.MUFFIN_RELEASE_VERSION }}-${{ matrix.artifact-suffix }}.msi" `
+            -Archive "./Muffin-${{ env.MUFFIN_RELEASE_TAG }}-${{ matrix.artifact-suffix }}.7z"
+
       - name: Upload portable Windows distribution artifact
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@v4

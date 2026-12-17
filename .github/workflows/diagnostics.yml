@@ -82,6 +82,7 @@ jobs:
           [xml]$msiSource = Get-Content cmake/Muffin.wxs -Raw
           foreach ($file in $msiSource.SelectNodes('//*[local-name()="File"]')) {
             $relative = $file.Source.Replace('$(var.DistDir)/', '')
+            $relative = $relative.Replace('$(var.IcuDataName)', 'icudt74l.dat').Replace('$(var.RuntimeDll)', 'msvcp140.dll')
             $path = Join-Path $probeDist $relative
             New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
             [IO.File]::WriteAllText($path, 'Muffin installer probe; never installed.')
@@ -90,7 +91,7 @@ jobs:
           $dotnetPath = (Get-Command dotnet).Source
           Push-Location $probeRoot
           try {
-            cmake "-DSOURCE_DIR=$sourceRoot" "-DDIST_DIR=$probeDist" "-DWIX_COMMAND=$wixPath" "-DMSI_ARCH=$env:PROBE_ARCH" "-DMUFFIN_VERSION=0.0.1" -P "$sourceRoot/cmake/BuildMSI.cmake"
+            cmake "-DSOURCE_DIR=$sourceRoot" "-DDIST_DIR=$probeDist" "-DWIX_COMMAND=$wixPath" "-DMSI_ARCH=$env:PROBE_ARCH" "-DMSVC_RUNTIME_DLLS=msvcp140.dll" "-DMUFFIN_VERSION=0.0.1" -P "$sourceRoot/cmake/BuildMSI.cmake"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             cmake "-DSOURCE_DIR=$sourceRoot" "-DDIST_DIR=$probeDist" "-DWIX_COMMAND=$wixPath" "-DDOTNET_COMMAND=$dotnetPath" "-DMSI_ARCH=$env:PROBE_ARCH" "-DMUFFIN_VERSION=0.0.1" -P "$sourceRoot/cmake/BuildBundle.cmake"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

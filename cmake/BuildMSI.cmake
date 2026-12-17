@@ -52,6 +52,19 @@ endif()
 list(GET icu_data_files 0 icu_data_file)
 get_filename_component(icu_data_name "${icu_data_file}" NAME)
 
+# The MSI and the portable distribution must carry the same target CRT.
+if(MSVC_RUNTIME_DLLS)
+  string(REPLACE "|" ";" crt_files "${MSVC_RUNTIME_DLLS}")
+  set(crt_names)
+  foreach(crt IN LISTS crt_files)
+    get_filename_component(name "${crt}" NAME)
+    list(APPEND crt_names "${name}")
+  endforeach()
+  # Keep WiX's semicolon-separated foreach list in one command argument.
+  list(JOIN crt_names "\\;" crt_values)
+  set(crt_define -d "MsvcRuntimeDlls=${crt_values}")
+endif()
+
 execute_process(
   COMMAND "${WIX_COMMAND}" build
     -arch ${MSI_ARCH}
@@ -59,6 +72,7 @@ execute_process(
     -d MuffinVersion=${_msi_version}
     -d DistDir=${DIST_DIR}
     -d IcuDataName=${icu_data_name}
+    ${crt_define}
     -out "${MSI_OUTPUT}"
     "${SOURCE_DIR}/cmake/Muffin.wxs"
   RESULT_VARIABLE wix_result

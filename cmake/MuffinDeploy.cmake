@@ -308,6 +308,32 @@ else()
       "The Qt package layout or the plugin-dir derivation has changed.")
   endif()
 
+  if(MSVC_BUILD)
+    if(NOT MSVC_RUNTIME_DLLS OR NOT DUMPBIN)
+      message(FATAL_ERROR "Windows dist requires the target MSVC redistributable CRT and dumpbin. Check MSVC_REDIST_DIR and the Visual Studio C++ tools.")
+    endif()
+    string(REPLACE "|" ";" crt_files "${MSVC_RUNTIME_DLLS}")
+    file(COPY ${crt_files} DESTINATION "${DIST_DIR}")
+
+    # Check imports of both executables, all Qt plugins and the CRT itself.
+    # A launch on the build machine can silently fall back to System32.
+    file(GLOB_RECURSE binaries "${DIST_DIR}/*.exe" "${DIST_DIR}/*.dll")
+    execute_process(COMMAND "${DUMPBIN}" /nologo /dependents ${binaries}
+      OUTPUT_VARIABLE imports COMMAND_ERROR_IS_FATAL ANY)
+    string(TOLOWER "${imports}" imports)
+    string(REGEX MATCHALL "[ \t]+(msvcp|vcruntime|concrt|vccorlib)[0-9][a-z0-9_]*[.]dll" crt_imports "${imports}")
+    if(NOT crt_imports)
+      message(FATAL_ERROR "No MSVC runtime dependencies found in the Windows distribution. Check dumpbin output.")
+    endif()
+    list(REMOVE_DUPLICATES crt_imports)
+    foreach(import IN LISTS crt_imports)
+      string(STRIP "${import}" name)
+      if(NOT EXISTS "${DIST_DIR}/${name}")
+        message(FATAL_ERROR "Windows distribution is missing ${name}. Check the target MSVC redistributable CRT.")
+      endif()
+    endforeach()
+  endif()
+
   file(WRITE "${DIST_DIR}/qt.conf" "[Paths]\nPlugins = .\n")
   if(UNIX AND NOT APPLE)
     file(APPEND "${DIST_DIR}/qt.conf" "\n[Muffin]\nSelfContainedPlugins = true\n")

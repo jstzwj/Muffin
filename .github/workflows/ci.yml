@@ -232,7 +232,12 @@ jobs:
 
       - name: Build Windows document visual and TLS tests
         if: runner.os == 'Windows'
-        run: cmake --build --preset conan-release --target MuffinDocumentVisualAcceptanceTest MuffinWindowsTlsTest
+        run: cmake --build --preset conan-release --target MuffinDocumentVisualAcceptanceTest MuffinWindowsTlsTest dist
+
+      - name: Verify the app-local Visual C++ runtime
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/Test-WindowsRuntime.ps1 -Dist ./build/dist
 
       - name: Test Windows document visuals and TLS
         if: runner.os == 'Windows'
