@@ -6,7 +6,7 @@
 
 ## 范围与流程
 
-Windows 安装版使用应用内下载和重启更新；Windows 便携版、Linux 和 macOS 保持原有发布页下载入口。
+Windows 安装版使用应用内下载和重启更新，Windows 便携版和 Linux 使用发布页下载。macOS 的更新流程见 [CNB 发布镜像与更新清单](cnb-release-mirror.zh.md)。
 
 1. 从 CNB 静态更新清单发现新版本，失败时读取 GitHub 静态附件；按当前应用架构选择 Windows x64 或 ARM64 安装包与更新清单。详见 [CNB 发布镜像](cnb-release-mirror.zh.md)。
 2. 使用内置 ECDSA P-256 公钥验证清单签名，再流式下载并验证安装包大小与 SHA-256。

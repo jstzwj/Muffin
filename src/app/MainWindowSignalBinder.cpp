@@ -3,7 +3,7 @@
 #include "app/SearchPanelWidget.h"
 #include "app/FileOpenConfirmation.h"
 #include "app/UpdateChecker.h"
-#include "app/WindowsUpdater.h"
+#include "app/AppUpdater.h"
 #include "app/SidebarWidget.h"
 #include "app/StatusBarWidget.h"
 #include "document/MarkdownDocument.h"
@@ -483,8 +483,8 @@ void muffin::MainWindow::connectApplicationSignals() {
       [&window](const QString& version, const QString& url, QObject* requester) {
         if (requester == &window) {
           const auto& package = UpdateChecker::instance().latestPackage();
-          if (WindowsUpdater::installedCopy() && package) {
-            WindowsUpdater::instance().showUpdate(*package, &window);
+          if (AppUpdater::canInstall(package)) {
+            AppUpdater::instance().showUpdate(*package, &window);
             return;
           }
           const int result = QMessageBox::information(
@@ -498,15 +498,15 @@ void muffin::MainWindow::connectApplicationSignals() {
           }
         } else if (requester == nullptr && window.statusBar() && window.statusBar()->isVisible()) {
           const auto& package = UpdateChecker::instance().latestPackage();
-          if (WindowsUpdater::installedCopy() && package) {
+          if (AppUpdater::canInstall(package)) {
             if (!window.findChild<QPushButton*>(QStringLiteral("availableUpdateButton"))) {
               auto* button = new QPushButton(muffin::MainWindow::tr("Update Available"), &window);
               button->setObjectName(QStringLiteral("availableUpdateButton"));
               window.statusBar()->addPermanentWidget(button);
               QObject::connect(button, &QPushButton::clicked, &window, [&window] {
                 const auto& latest = UpdateChecker::instance().latestPackage();
-                if (latest)
-                  WindowsUpdater::instance().showUpdate(*latest, &window);
+                if (AppUpdater::canInstall(latest))
+                  AppUpdater::instance().showUpdate(*latest, &window);
               });
             }
           }

@@ -11,7 +11,7 @@
 #include "app/SourceEditorBackend.h"
 #include "app/StatusBarWidget.h"
 #include "app/UpdateChecker.h"
-#include "app/WindowsUpdater.h"
+#include "app/AppUpdater.h"
 #include "document/MarkdownNode.h"
 #include "document/OutlineBuilder.h"
 #include "document/SourceRangeUtil.h"
@@ -171,7 +171,7 @@ muffin::MainWindow::~MainWindow() {
 }
 
 void muffin::MainWindow::closeEvent(QCloseEvent* event) {
-  if (!updateCloseApproved_ && WindowsUpdater::instance().restartPending()) {
+  if (!updateCloseApproved_ && AppUpdater::instance().restartPending()) {
     event->ignore();
     return;
   }

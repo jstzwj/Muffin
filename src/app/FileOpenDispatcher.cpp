@@ -1,7 +1,7 @@
 #include "app/FileOpenDispatcher.h"
 
 #include "app/MainWindow.h"
-#include "app/WindowsUpdater.h"
+#include "app/AppUpdater.h"
 
 #include <QApplication>
 #include <QFileInfo>
@@ -20,9 +20,9 @@ muffin::FileOpenDispatcher::FileOpenDispatcher(QObject* parent) : QObject(parent
   retry_.setInterval(100);
   retry_.setSingleShot(true);
   connect(&retry_, &QTimer::timeout, this, &FileOpenDispatcher::dispatch);
-  connect(&WindowsUpdater::instance(), &WindowsUpdater::preparingRestart, this, [this] {
+  connect(&AppUpdater::instance(), &AppUpdater::preparingRestart, this, [this] {
     if (!pending_.isEmpty())
-      WindowsUpdater::instance().interruptRestart();
+      AppUpdater::instance().interruptRestart();
   });
 }
 
@@ -39,7 +39,7 @@ void muffin::FileOpenDispatcher::openFiles(const QStringList& paths) {
     return;
   // An acknowledged OS open must survive an update attempt. Let it cancel the
   // pending restart; dispatch() will retry after prepared windows are released.
-  WindowsUpdater::instance().interruptRestart();
+  AppUpdater::instance().interruptRestart();
   pending_.enqueue({paths, !file_open_preferences::openInTabs()});
   dispatch();
 }
@@ -72,7 +72,7 @@ void muffin::FileOpenDispatcher::dispatch() {
   if (!ready_ || pending_.isEmpty())
     return;
   // Never interrupt a save/conflict dialog, export, or workspace replacement.
-  if (QApplication::activeModalWidget() || WindowsUpdater::instance().restartPending()) {
+  if (QApplication::activeModalWidget() || AppUpdater::instance().restartPending()) {
     retry_.start();
     return;
   }

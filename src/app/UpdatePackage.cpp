@@ -11,6 +11,8 @@
 #define NOMINMAX
 #include <windows.h>
 #include <bcrypt.h>
+#elif defined(Q_OS_MACOS)
+#include "app/MacUpdate.h"
 #endif
 
 namespace {
@@ -24,6 +26,16 @@ bool validVersion(const QString& version) {
 bool releaseUrl(const QUrl& url, const QString& host, const QString& path) {
   return url.scheme() == QStringLiteral("https") && url.host() == host && url.port(-1) == -1 &&
          url.userInfo().isEmpty() && url.query().isEmpty() && url.fragment().isEmpty() && url.path() == path;
+}
+
+QString packageStem(muffin::UpdateTarget target, const QString& version, const QString& architecture) {
+  if (target == muffin::UpdateTarget::MacOS)
+    return QStringLiteral("Muffin-v%1-macos-%2").arg(version, architecture);
+  return QStringLiteral("Muffin-Setup-%1-windows-%2").arg(version, architecture);
+}
+
+QString packageSuffix(muffin::UpdateTarget target) {
+  return target == muffin::UpdateTarget::MacOS ? QStringLiteral(".tar.gz") : QStringLiteral(".exe");
 }
 
 bool verifySignature(const QByteArray& payload, const QByteArray& signature, const QByteArray& publicKey) {
@@ -47,6 +59,8 @@ bool verifySignature(const QByteArray& payload, const QByteArray& signature, con
   }
   BCryptCloseAlgorithmProvider(algorithm, 0);
   return valid;
+#elif defined(Q_OS_MACOS)
+  return muffin::MacUpdate::verifySignature(payload, signature, publicKey);
 #else
   Q_UNUSED(payload);
   Q_UNUSED(signature);
@@ -78,7 +92,7 @@ QUrl muffin::UpdatePackage::githubFallbackUrl(const QUrl& url) {
 }
 
 std::optional<muffin::UpdateRelease> muffin::UpdatePackage::release(const QJsonObject& json,
-                                                                    const QString& architecture) {
+                                                                    const QString& architecture, UpdateTarget target) {
   const QString tag = json.value(QStringLiteral("tag_name")).toString();
   const QString version = tag.startsWith(u'v') ? tag.mid(1) : QString();
   if (!validVersion(version) || json.value(QStringLiteral("draft")).toBool() ||
@@ -92,26 +106,41 @@ std::optional<muffin::UpdateRelease> muffin::UpdatePackage::release(const QJsonO
   const QString host = cnb ? QStringLiteral("cnb.cool") : QStringLiteral("github.com");
   const QString repository =
       cnb ? QStringLiteral("/jstzwj/Muffin/-/releases/") : QStringLiteral("/jstzwj/Muffin/releases/");
-  if (!releaseUrl(result.page, host, repository + QStringLiteral("tag/") + tag))
+  const auto assets = json.value(QStringLiteral("assets")).toArray();
+  if (!releaseUrl(result.page, host, repository + QStringLiteral("tag/") + tag) || assets.isEmpty())
     return std::nullopt;
-  const auto stem = QStringLiteral("Muffin-Setup-%1-windows-%2").arg(version, architecture);
+  result.target = target;
+  if (target == UpdateTarget::ReleasePage)
+    return result;
+  const auto stem = packageStem(target, version, architecture);
   const QString prefix = repository + QStringLiteral("download/%1/").arg(tag);
-  for (const auto& value : json.value(QStringLiteral("assets")).toArray()) {
+  const QString installerName = stem + packageSuffix(target);
+  const QString manifestName = stem + QStringLiteral(".update.json");
+  for (const auto& value : assets) {
     const auto asset = value.toObject();
     const QString name = asset.value(QStringLiteral("name")).toString();
+    if (name != installerName && name != manifestName)
+      continue;
     const QUrl url(asset.value(QStringLiteral("browser_download_url")).toString());
     if (!releaseUrl(url, host, prefix + name))
-      continue;
-    if (name == stem + QStringLiteral(".exe")) {
+      return std::nullopt;
+    if (name == installerName) {
       if (!result.installer.isEmpty())
         return std::nullopt;
       result.installer = url;
       result.size = asset.value(QStringLiteral("size")).toInteger();
-    } else if (name == stem + QStringLiteral(".update.json")) {
+    } else {
       if (!result.manifest.isEmpty())
         return std::nullopt;
       result.manifest = url;
     }
+  }
+  // Releases predating signed Mac archives can still be discovered, never installed.
+  if (target == UpdateTarget::MacOS && result.manifest.isEmpty()) {
+    result.target = UpdateTarget::ReleasePage;
+    result.installer.clear();
+    result.size = 0;
+    return result;
   }
   if (result.installer.isEmpty() || result.manifest.isEmpty() || result.size <= 0 || result.size > kMaxInstallerSize)
     return std::nullopt;
@@ -122,7 +151,7 @@ std::optional<muffin::UpdatePackage> muffin::UpdatePackage::verify(const QByteAr
                                                                    const UpdateRelease& release,
                                                                    const QString& architecture,
                                                                    const QByteArray& publicKey) {
-  if (envelope.size() > 16384)
+  if (release.target == UpdateTarget::ReleasePage || envelope.size() > 16384)
     return std::nullopt;
   const auto object = QJsonDocument::fromJson(envelope).object();
   const auto payload = QByteArray::fromBase64Encoding(object.value(QStringLiteral("payload")).toString().toLatin1(),
@@ -143,7 +172,7 @@ std::optional<muffin::UpdatePackage> muffin::UpdatePackage::verify(const QByteAr
   if (metadata.value(QStringLiteral("schema")).toInt() != 1 || !validVersion(result.version) ||
       result.version != release.version || result.architecture != architecture || result.size != release.size ||
       result.size <= 0 || result.size > kMaxInstallerSize || hash.size() != 64 || result.sha256.toHex() != hash ||
-      result.fileName != QStringLiteral("Muffin-Setup-%1-windows-%2.exe").arg(result.version, architecture))
+      result.fileName != packageStem(release.target, result.version, architecture) + packageSuffix(release.target))
     return std::nullopt;
   return result;
 }

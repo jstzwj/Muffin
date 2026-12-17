@@ -197,7 +197,7 @@ set(MUFFIN_TRANSLATABLE_SOURCES
   src/app/PrefsAppearancePage.cpp
   src/app/PrefsGeneralPage.cpp
   src/app/UpdateChecker.cpp
-  src/app/WindowsUpdater.cpp
+  src/app/AppUpdater.cpp
   src/app/WindowsIntegration.cpp
   src/app/SidebarWidget.cpp
   src/app/StatusBarWidget.cpp
@@ -1138,8 +1138,8 @@ add_executable(Muffin
   src/app/MainWindowSignalBinder.cpp
   src/app/UpdateChecker.cpp
   src/app/UpdateChecker.h
-  src/app/WindowsUpdater.cpp
-  src/app/WindowsUpdater.h
+  src/app/AppUpdater.cpp
+  src/app/AppUpdater.h
   src/app/MainWindowFileOps.cpp
   src/app/MainWindowNavigation.cpp
   src/app/MainWindowNoteLinks.cpp
@@ -1710,6 +1710,11 @@ endif()
 
 if(APPLE)
   include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/MuffinQuickLook.cmake)
+  find_library(MUFFIN_SECURITY_FRAMEWORK Security REQUIRED)
+  target_sources(MuffinUi PRIVATE src/app/MacUpdate.mm src/app/MacUpdate.h)
+  set_source_files_properties(src/app/MacUpdate.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  set_target_properties(MuffinUi PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED YES)
+  target_link_libraries(MuffinUi PRIVATE "${MUFFIN_APPKIT_FRAMEWORK}" "${MUFFIN_SECURITY_FRAMEWORK}")
 endif()
 
 set(MUFFIN_DIST_DIR "${CMAKE_BINARY_DIR}/dist" CACHE PATH "Muffin distribution output directory")

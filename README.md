@@ -109,7 +109,7 @@ The curve measures the time from opening the Markdown file until the first viewp
 - **Autosave** — Optional periodic saving and save-on-exit to protect unsaved work.
 - **Custom status bar** — A self-painted, theme-aware status bar showing parse time, cursor position, and word count, with a click-to-open statistics popup (words, characters, lines, reading time, and selection count) and an inline spell-check language quick-switcher.
 - **In-app help** — Quick Start, Markdown Reference, and Acknowledgements available from the Help menu in a built-in viewer rendered by the native Markdown engine, with back/forward navigation.
-- **Automatic update checks** — Notified of new releases on startup (once per 24 hours), with a manual check from the Help menu.
+- **Updates** — Muffin checks on startup once per 24 hours. Use Help → Check for Updates at any time. Windows installations and Apple Silicon Macs with Muffin.app in a writable Applications folder can download signed updates and restart in the editor.
 
 ### 📤 Export & Import
 
