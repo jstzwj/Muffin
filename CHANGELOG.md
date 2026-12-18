@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.21] - 2026-12-19
+
 ### Added
 
 - Choose the installation folder in Windows Setup or the standalone MSI. Updates and repairs keep the existing folder. ([#66](https://github.com/jstzwj/Muffin/issues/66))
@@ -975,7 +977,8 @@ An internal-architecture release. No user-visible behavior changes — every edi
 - **List indentation** - Fixed list item indent/outdent logic
 - **Cross-platform build** - Added `libxcb-util-dev` dependency for Linux CI and offscreen rendering environment for macOS tests
 
-[Unreleased]: https://github.com/jstzwj/Muffin/compare/v0.7.20...HEAD
+[Unreleased]: https://github.com/jstzwj/Muffin/compare/v0.7.21...HEAD
+[0.7.21]: https://github.com/jstzwj/Muffin/compare/v0.7.20...v0.7.21
 [0.7.20]: https://github.com/jstzwj/Muffin/compare/v0.7.19...v0.7.20
 [0.7.19]: https://github.com/jstzwj/Muffin/compare/v0.7.18...v0.7.19
 [0.7.18]: https://github.com/jstzwj/Muffin/compare/v0.7.17...v0.7.18
