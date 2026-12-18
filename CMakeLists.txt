@@ -1741,6 +1741,11 @@ if(WIN32 AND MSVC)
   include(InstallRequiredSystemLibraries)
   set(muffin_crt_files ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS})
   list(FILTER muffin_crt_files INCLUDE REGEX "/Microsoft[.]VC[0-9]+[.]CRT/[^/]+[.]dll$")
+  if(MSVC_CXX_ARCHITECTURE_ID STREQUAL "ARM64")
+    # The ARM64 redist also carries this x64 exception helper for emulation.
+    # Native ARM64 uses vcruntime140.dll. Keep the import check in MuffinDeploy.
+    list(FILTER muffin_crt_files EXCLUDE REGEX "/vcruntime140_1[.]dll$")
+  endif()
   string(JOIN "|" MUFFIN_MSVC_RUNTIME_DLLS_ARG ${muffin_crt_files})
   get_filename_component(muffin_linker_dir "${CMAKE_LINKER}" DIRECTORY)
   find_program(MUFFIN_DUMPBIN dumpbin HINTS "${muffin_linker_dir}")
