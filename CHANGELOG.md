@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Keep headings of the same level as siblings in the outline, even when the document skips one or more heading levels. ([#65](https://github.com/jstzwj/Muffin/issues/65))
 - Bundle the Visual C++ runtime with Windows installers and portable archives so Muffin can start on systems with an older or missing runtime. ([#27](https://github.com/jstzwj/Muffin/issues/27))
 
 ## [0.7.20] - 2026-12-15

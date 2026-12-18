@@ -48,25 +48,30 @@ QString flattenedInlineText(const QVector<InlineNode>& inlines) {
   return text.simplified();
 }
 
-void collectHeadings(const MarkdownNode& node, QVector<OutlineEntry>& entries, QVector<int>& levelStack) {
+// The previous heading and its ancestors are the open sections. Levels can
+// skip numbers, so follow their actual levels until we find a strict parent.
+int parentForHeading(const QVector<OutlineEntry>& entries, qsizetype position, int level) {
+  int parent = static_cast<int>(position) - 1;
+  while (parent >= 0 && entries.at(parent).level >= level) {
+    parent = entries.at(parent).parentIndex;
+  }
+  return parent;
+}
+
+void collectHeadings(const MarkdownNode& node, NodeId topLevelId, QVector<OutlineEntry>& entries) {
   if (node.type() == BlockType::Heading) {
     const int level = qBound(1, node.headingLevel(), 6);
-    while (levelStack.size() >= level) {
-      levelStack.removeLast();
-    }
-
     QString title = flattenedInlineText(node.inlines());
     if (title.isEmpty()) {
       title = QString(level, QLatin1Char('#'));
     }
 
-    const int parentIndex = levelStack.isEmpty() ? -1 : levelStack.last();
-    entries.push_back({title, level, node.id(), node.sourceRange(), parentIndex, {}});
-    levelStack.push_back(entries.size() - 1);
+    const int parentIndex = parentForHeading(entries, entries.size(), level);
+    entries.push_back({title, level, node.id(), node.sourceRange(), parentIndex, topLevelId});
   }
 
   for (const auto& child : node.children()) {
-    collectHeadings(*child, entries, levelStack);
+    collectHeadings(*child, topLevelId, entries);
   }
 }
 
@@ -78,12 +83,18 @@ QVector<OutlineEntry> buildOutline(const MarkdownDocument& document) {
 
 QVector<OutlineEntry> buildOutlineFragment(const MarkdownNode& topLevel) {
   QVector<OutlineEntry> entries;
-  QVector<int> levelStack;
-  collectHeadings(topLevel, entries, levelStack);
-  for (OutlineEntry& entry : entries) {
-    entry.topLevelId = topLevel.id();
-  }
+  collectHeadings(topLevel, topLevel.id(), entries);
   return entries;
+}
+
+void resolveOutline(QVector<OutlineEntry>& entries, const NodeIndex& index) {
+  for (qsizetype i = 0; i < entries.size(); ++i) {
+    auto& entry = entries[i];
+    entry.parentIndex = parentForHeading(entries, i, entry.level);
+    if (const auto* heading = index.find(entry.nodeId)) {
+      entry.sourceRange = heading->sourceRange();
+    }
+  }
 }
 
 } // namespace muffin

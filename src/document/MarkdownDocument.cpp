@@ -36,20 +36,6 @@ private:
   QElapsedTimer timer_;
 };
 
-void resolveOutline(QVector<muffin::OutlineEntry>& entries, const muffin::NodeIndex& index) {
-  QVector<int> levelStack;
-  for (qsizetype i = 0; i < entries.size(); ++i) {
-    auto& entry = entries[i];
-    const int level = qBound(1, entry.level, 6);
-    while (levelStack.size() >= level)
-      levelStack.removeLast();
-    entry.parentIndex = levelStack.isEmpty() ? -1 : levelStack.last();
-    if (const auto* heading = index.find(entry.nodeId))
-      entry.sourceRange = heading->sourceRange();
-    levelStack.push_back(static_cast<int>(i));
-  }
-}
-
 } // namespace
 
 namespace muffin {

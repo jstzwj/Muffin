@@ -76,6 +76,47 @@ void testSkippedHeadingLevelsUseNearestLowerParent() {
   require(outline[3].parentIndex == 2, QStringLiteral("H4 should attach to nearest previous H2"));
 }
 
+void testSparseHeadingHierarchy() {
+  const QString markdown = QStringLiteral("### First\n\n### Second\n\n"
+                                          "# Root\n\n### A\n\n### B\n\n###### Deep\n\n###### Peer\n\n"
+                                          "#### Back\n\n### C\n\n## D\n\n## E\n");
+  MarkdownDocument document;
+  parseDocument(document, markdown);
+  const auto checkParents = [](const QVector<OutlineEntry>& entries) {
+    const QVector<int> expected{-1, -1, -1, 2, 2, 4, 4, 4, 2, 2, 2};
+    require(entries.size() == expected.size(),
+            QStringLiteral("Skipped levels must not introduce placeholder headings"));
+    for (qsizetype i = 0; i < entries.size(); ++i) {
+      require(entries[i].parentIndex == expected[i], QStringLiteral("Wrong parent for %1: expected %2, got %3")
+                                                         .arg(entries[i].title)
+                                                         .arg(expected[i])
+                                                         .arg(entries[i].parentIndex));
+    }
+  };
+  checkParents(document.outline());
+  checkParents(buildOutlineFragment(document.root()));
+
+  CmarkGfmParser parser;
+  auto parsed = parser.parseDocument(markdown, ParseOptions{});
+  auto prepared = MarkdownDocument::prepareState(PieceTable(markdown), std::move(parsed.root));
+  checkParents(prepared->outline);
+}
+
+void testLevelEditReparentsFollowingHeadings() {
+  DocumentSession session;
+  const QString markdown = QStringLiteral("# Root\n\n## A\n\n### B\n\n#### C\n");
+  session.setMarkdownText(markdown, false);
+  const auto before = session.document().outline();
+  require(before.size() == 4 && before[2].parentIndex == 1, QStringLiteral("B should start under A"));
+  const auto offset = markdown.indexOf(QStringLiteral("## A"));
+  require(session.applyTextEdit(offset, 0, QStringLiteral("#")) == TextEditResult::AppliedLocally,
+          QStringLiteral("Changing A from H2 to H3 should use the incremental outline path"));
+  const auto after = session.document().outline();
+  require(after.size() == 4 && after[1].level == 3 && after[1].parentIndex == 0 && after[2].parentIndex == 0 &&
+              after[3].parentIndex == 2,
+          QStringLiteral("A and B should become siblings while C stays under B"));
+}
+
 void testInlineTextFlattening() {
   MarkdownDocument document;
   parseDocument(document, QStringLiteral("# **Bold** [Link](https://example.com) `code` $x$ ![Alt](img.png)\n"));
@@ -117,6 +158,8 @@ int main(int argc, char** argv) {
   testEmptyDocumentHasNoOutline();
   testHeadingLevelsAndRanges();
   testSkippedHeadingLevelsUseNearestLowerParent();
+  testSparseHeadingHierarchy();
+  testLevelEditReparentsFollowingHeadings();
   testInlineTextFlattening();
   testOutlineIndexTracksLocalEdits();
   return 0;
