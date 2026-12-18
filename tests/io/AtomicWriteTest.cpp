@@ -9,10 +9,7 @@
 #include <QLoggingCategory>
 #include <QSaveFile>
 #include <QTemporaryDir>
-#include <QThread>
 #include <QTimer>
-
-#include <thread>
 
 namespace {
 
@@ -173,39 +170,27 @@ void heldReplacements() {
   CloseHandle(held);
 
   held = holdTarget(path);
-  std::thread release([held] {
-    QThread::msleep(100);
-    CloseHandle(held);
-  });
-  // A budget the reader's hundred milliseconds cannot outlast on a loaded machine.
-  AtomicWrite::Budget roomy(5s);
   // A nested event loop here would run the document's autosave or reload
   // queue in the middle of a write.
   bool eventDispatched = false;
   QTimer::singleShot(0, [&eventDispatched] { eventDispatched = true; });
-  const auto committed = AtomicWrite::write(path, "replacement after release", &error, &roomy);
-  release.join();
-  require(committed == AtomicWrite::Result::Written && error.isEmpty() &&
-              readBytes(path) == "replacement after release",
-          "a briefly held file is replaced once it is let go");
+  // Hold through the first rename even if staging the file takes a long time.
+  // The caller's check runs before every rename, including the retry.
+  int checks = 0;
+  const auto committed = AtomicWrite::write(path, "after a second attempt", &error, nullptr, [&] {
+    if (++checks == 2)
+      CloseHandle(held);
+    return true;
+  });
+  require(committed == AtomicWrite::Result::Written && error.isEmpty() && checks == 2 &&
+              readBytes(path) == "after a second attempt",
+          "a retried write is checked again and replaces the file once it is released");
   require(messages.size() == 1 && messages.first().contains(QStringLiteral("waited out")) &&
               messages.first().contains(path),
           "the wait is logged: " + messages.join(QStringLiteral(" | ")));
   require(!eventDispatched, "waiting for the file does not dispatch events");
   QCoreApplication::processEvents();
   require(eventDispatched, "the pending callback runs only after the write");
-
-  // The caller's own check runs before every rename, the retried one too.
-  held = holdTarget(path);
-  int checks = 0;
-  const auto twice = AtomicWrite::write(path, "after a second attempt", &error, nullptr, [&] {
-    // The reader lets go while the second attempt is staged.
-    if (++checks == 2)
-      CloseHandle(held);
-    return true;
-  });
-  require(twice == AtomicWrite::Result::Written && checks == 2 && readBytes(path) == "after a second attempt",
-          "a retried write is checked again before it replaces the file");
 
   // A file held for the whole budget.
   held = holdTarget(path);
