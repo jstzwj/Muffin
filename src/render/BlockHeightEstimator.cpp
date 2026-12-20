@@ -423,10 +423,8 @@ BlockHeightEstimator::EstimateResult BlockHeightEstimator::estimateTable(const M
   if (rowCount == 0 || columnCount == 0) {
     return {TextFontMetrics(theme.paragraphFont()).height(), false};
   }
-  // O(1) per cell: equal-split column widths + each cell's source char count, instead of
-  // tableColumnWidths (which materializes every cell's inline text) and per-cell plainTextForInlines.
-  // The build path (buildTable) still resolves exact column widths via tableColumnWidths; this
-  // estimate only sizes the scrollbar (mustMeasure/promotion resolve exact heights).
+  // Keep the scrollbar estimate O(1) per cell. Only buildTable needs to shape
+  // the inline content and resolve the actual column widths on promotion.
   const qreal columnWidth = width / columnCount;
   qreal total = 0;
   for (const auto& row : node.children()) {

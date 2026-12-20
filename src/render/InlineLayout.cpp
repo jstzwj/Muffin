@@ -147,6 +147,12 @@ void InlineLayout::build(const QVector<InlineNode>& inlines, const RenderTheme& 
 
 void InlineLayout::build(const QVector<InlineNode>& inlines, QString sourceText, const RenderTheme& theme, qreal width,
                          const QFont& baseFont, BuildOptions options) {
+  prepare(inlines, std::move(sourceText), theme, width, baseFont, std::move(options));
+  layoutPrepared(width, textIndent_);
+}
+
+void InlineLayout::prepare(const QVector<InlineNode>& inlines, QString sourceText, const RenderTheme& theme,
+                           qreal width, const QFont& baseFont, BuildOptions options) {
   // Keep old leases until the replacement layout has acquired its own, avoiding
   // a decode/download gap when rebuilding the same image after a resize/edit.
   const auto previousImageResources = std::move(imageResources_);
@@ -279,11 +285,14 @@ void InlineLayout::build(const QVector<InlineNode>& inlines, QString sourceText,
   buildInlineBoxSpacing();
   buildGeneratedPseudoAtoms(theme, baseFont, width, options);
   buildHtmlFormatSpans(theme, width);
-  buildTextLayout(theme, width, baseFont);
-  buildInlineBoxes();
+  prepareTextLayout(theme, baseFont);
   // Images count as paragraph content while loading or while their source is revealed.
   isEmpty_ =
       plainText_.isEmpty() && imageResources_.isEmpty() && htmlAtoms_.isEmpty() && generatedPseudoAtoms_.isEmpty();
+}
+
+bool InlineLayout::needsWidthForPreparation() const {
+  return hasHtmlContent_ || !imageResources_.isEmpty() || !mathAtoms_.isEmpty() || !generatedPseudoAtoms_.isEmpty();
 }
 
 QSizeF InlineLayout::size() const {
@@ -2114,7 +2123,7 @@ QString InlineLayout::shapingText() const {
   return shapingText;
 }
 
-void InlineLayout::buildTextLayout(const RenderTheme& theme, qreal width, const QFont& baseFont) {
+void InlineLayout::prepareTextLayout(const RenderTheme& theme, const QFont& baseFont) {
   diag::ScopedPerfProbe perf("inline.textLayout", inlineBuildPerf());
   QString shapingText = this->shapingText();
   auto formats = [&] {
@@ -2153,7 +2162,11 @@ void InlineLayout::buildTextLayout(const RenderTheme& theme, qreal width, const 
   } else {
     hoverRecolourRanges_.clear();
   }
+}
 
+void InlineLayout::layoutPrepared(qreal width, TextIndentLines textIndent) {
+  textIndent_ = textIndent;
+  const QFont baseFont = textLayout_->font();
   struct LineRun {
     int start, end;
     QFont font;
@@ -2334,6 +2347,7 @@ void InlineLayout::buildTextLayout(const RenderTheme& theme, qreal width, const 
     previewHeight_ += kPreviewSpacing; // leading gap: paintImagePreview starts one spacing below the text
   }
   size_ = QSizeF(qMin(lineWidth, qMax<qreal>(maxWidth, 1.0)), height + previewHeight_);
+  buildInlineBoxes();
 }
 
 void InlineLayout::computeHoverRecolourRanges(const QVector<QTextLayout::FormatRange>& formats,

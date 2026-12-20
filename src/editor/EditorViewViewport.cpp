@@ -208,14 +208,12 @@ QRectF EditorView::effectiveCursorRect() const {
     const QRectF blockRect = cursorHit_.blockRect.translated(moved);
     cursor = QRectF(blockRect.left(), blockRect.top(), 1.0, blockRect.height());
   }
-  // A scrollable code fence (wrap off + overflow) paints its content translated by -offset, so the
-  // caret must shift by the same amount to stay aligned with the character under it.
-  if (cursorHit_.zone == HitTestResult::Zone::Code && codeFenceScroll_ != nullptr && layout_) {
-    const BlockLayout* block = layout_->blockIfPromoted(cursorHit_.blockId);
-    if (block != nullptr && block->type() == BlockType::CodeFence &&
-        block->codeMaxLineWidth() > block->literalContentRect(theme_).width() + 0.5) {
-      cursor.translate(-codeFenceScroll_->offsetFor(cursorHit_.blockId), 0.0);
-    }
+  // Cursor hits use unscrolled block coordinates, including IME composition.
+  if (codeFenceScroll_ && layout_ &&
+      (cursorHit_.zone == HitTestResult::Zone::Code || cursorHit_.zone == HitTestResult::Zone::TableCell)) {
+    const auto* block = layout_->blockIfPromoted(cursorHit_.blockId);
+    if (block && !block->horizontalScrollRect(theme_).isEmpty())
+      cursor.translate(-codeFenceScroll_->offsetFor(cursorHit_.blockId), 0);
   }
   return cursor;
 }
@@ -630,16 +628,16 @@ void EditorView::applyScrollBarStyle() {
                 scrollBarStyleSheet(theme_.backgroundColor(), theme_.textColor()));
 }
 
-// ─── scrollable code-fence horizontal scroll ─────────────────────────────────
+// ─── horizontal scrolling within a block ──────────────────────────────────────
 
 void EditorView::setCodeFenceScroll(CodeFenceScrollController* controller) {
-  codeFenceScroll_ = controller;
+  codeFenceScroll_ = controller ? controller : &localScroll_;
   if (layout_) {
-    layout_->setCodeFenceScroll(controller);
+    layout_->setCodeFenceScroll(codeFenceScroll_);
   }
 }
 
-bool EditorView::scrollCodeFenceHorizontally(QWheelEvent* event, bool horizontal) {
+bool EditorView::scrollBlockHorizontally(QWheelEvent* event, bool horizontal) {
   if (codeFenceScroll_ == nullptr || layout_ == nullptr) {
     return false;
   }
@@ -648,24 +646,22 @@ bool EditorView::scrollCodeFenceHorizontally(QWheelEvent* event, bool horizontal
     return false;
   }
   const BlockLayout* block = layout_->blockIfPromoted(hit.blockId);
-  if (block == nullptr || block->type() != BlockType::CodeFence) {
+  const auto area = block ? block->horizontalScrollRect(theme_) : QRectF();
+  if (area.isEmpty())
     return false;
-  }
-  const qreal maxW = block->codeMaxLineWidth();
-  const qreal visibleW = block->literalContentRect(theme_).width();
-  if (maxW <= visibleW + 0.5) {
-    return false; // not scrollable (wrap on, or no overflowing line)
-  }
-  const int delta = horizontal ? event->angleDelta().x() : event->angleDelta().y();
+  const QPoint pixels = event->pixelDelta();
+  const QPoint angles = event->angleDelta();
   const qreal step = TextFontMetrics(theme_.codeFont()).horizontalAdvance(QLatin1Char('M')) * 3.0;
+  const qreal delta =
+      pixels.isNull() ? (horizontal ? angles.x() : angles.y()) * step / 120 : (horizontal ? pixels.x() : pixels.y());
   const qreal current = codeFenceScroll_->offsetFor(hit.blockId);
-  const qreal maxOffset = qMax<qreal>(0.0, maxW - visibleW);
-  codeFenceScroll_->setOffset(hit.blockId, qBound<qreal>(0.0, current - delta / 120.0 * step, maxOffset));
+  codeFenceScroll_->setOffset(hit.blockId,
+                              qBound<qreal>(0, current - delta, block->horizontalContentWidth() - area.width()));
   diag::updateViewport(viewport());
   return true;
 }
 
-void EditorView::dragCodeFenceScrollBarTo(NodeId blockId, QPointF viewportPos) {
+void EditorView::dragHorizontalScrollBarTo(NodeId blockId, QPointF viewportPos) {
   if (codeFenceScroll_ == nullptr || layout_ == nullptr || !blockId.isValid()) {
     return;
   }
@@ -673,50 +669,39 @@ void EditorView::dragCodeFenceScrollBarTo(NodeId blockId, QPointF viewportPos) {
   if (block == nullptr) {
     return;
   }
-  const qreal maxW = block->codeMaxLineWidth();
-  const QRectF content = block->literalContentRect(theme_); // document space
-  const qreal visibleW = content.width();
-  const qreal totalW = qMax(maxW, visibleW);
-  if (totalW <= visibleW + 0.5) {
+  const auto content = block->horizontalScrollRect(theme_);
+  if (content.isEmpty())
     return;
-  }
+  const qreal totalW = block->horizontalContentWidth();
+  const qreal visibleW = content.width();
   const qreal stripH = BlockLayout::scrollBarStripHeight(theme_);
   const QRectF strip(content.left(), content.bottom() - stripH, content.width(), stripH);
   const qreal thumbW = qMax<qreal>(24.0, strip.width() * visibleW / totalW);
   const qreal trackRange = qMax<qreal>(1.0, strip.width() - thumbW);
   // Scroll is vertical-only, so a document x equals its viewport x.
   const qreal t = qBound<qreal>(0.0, (viewportPos.x() - strip.left() - thumbW * 0.5) / trackRange, 1.0);
-  const qreal maxOffset = qMax<qreal>(0.0, maxW - visibleW);
+  const qreal maxOffset = totalW - visibleW;
   codeFenceScroll_->setOffset(blockId, t * maxOffset);
   diag::updateViewport(viewport());
 }
 
-void EditorView::ensureCodeFenceCursorVisible() {
+void EditorView::ensureHorizontalCursorVisible() {
   if (codeFenceScroll_ == nullptr || layout_ == nullptr) {
     return;
   }
-  if (!cursorHit_.isValid() || cursorHit_.zone != HitTestResult::Zone::Code) {
+  if (!cursorHit_.isValid() ||
+      (cursorHit_.zone != HitTestResult::Zone::Code && cursorHit_.zone != HitTestResult::Zone::TableCell))
     return;
-  }
-  const BlockLayout* block = layout_->blockIfPromoted(cursorHit_.blockId);
-  if (block == nullptr || block->type() != BlockType::CodeFence) {
+  const auto* block = layout_->blockIfPromoted(cursorHit_.blockId);
+  const auto content = block ? block->horizontalScrollRect(theme_) : QRectF();
+  if (content.isEmpty())
     return;
-  }
-  const qreal maxW = block->codeMaxLineWidth();
-  const QRectF content = block->literalContentRect(theme_);
+  const qreal maxW = block->horizontalContentWidth();
   const qreal visibleW = content.width();
-  if (maxW <= visibleW + 0.5) {
-    return; // wrap on sets maxW to 0; otherwise no overflow
-  }
-  QRectF caret = cursorHit_.cursorRect;
-  if (!preedit_.isEmpty()) {
-    const auto compositionCaret = block->literalPreeditCursorRect(theme_);
-    if (!compositionCaret.isEmpty())
-      caret = compositionCaret;
-  }
-  const qreal caretX = caret.left() - content.left();
   const qreal current = codeFenceScroll_->offsetFor(cursorHit_.blockId);
-  const qreal margin = TextFontMetrics(block->literalFont()).horizontalAdvance(QLatin1Char('M')) * 2.0;
+  const qreal caretX = effectiveCursorRect().left() + current - content.left();
+  const auto font = block->type() == BlockType::Table ? theme_.paragraphFont() : block->literalFont();
+  const qreal margin = qMin(visibleW / 3, TextFontMetrics(font).horizontalAdvance(QLatin1Char('M')) * 2.0);
   qreal next = current;
   // Only scroll when the caret is genuinely OUTSIDE the visible window. The earlier margin-based
   // test (caretX < current+margin / caretX > current+visibleW-margin) also fired on a click whose

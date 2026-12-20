@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep short Markdown table columns readable alongside long text. Wide tables scroll horizontally in the editor and fit the page on export. ([#69](https://github.com/jstzwj/Muffin/issues/69))
+
 ## [0.7.21] - 2026-12-19
 
 ### Added

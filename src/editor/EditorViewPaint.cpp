@@ -240,10 +240,21 @@ void EditorView::paintDocument(QPainter& painter, const QRegion& dirtyRegion) {
   } else
     cssPaintTimer_->stop();
   paintSelection(painter);
-  paintCurrentTableCell(painter);
   paintHtmlHoverOverlay(painter);
+  // A wheel gesture can move the current cell and caret beyond the viewport.
+  const auto* table =
+      cursorHit_.zone == HitTestResult::Zone::TableCell ? layout_->blockIfPromoted(cursorHit_.blockId) : nullptr;
+  const auto area = table ? table->horizontalScrollRect(theme_) : QRectF{};
+  if (!area.isEmpty()) {
+    painter.save();
+    const auto grid = area.adjusted(0, 0, 0, -BlockLayout::scrollBarStripHeight(theme_));
+    painter.setClipRect(grid.translated(0, -scrollY()), Qt::IntersectClip);
+  }
+  paintCurrentTableCell(painter);
   paintPreedit(painter);
   paintInsertionCursor(painter);
+  if (!area.isEmpty())
+    painter.restore();
   paintHeadingBadge(painter);
   paintBlockHandle(painter);
 }
@@ -287,13 +298,14 @@ void EditorView::paintSelectionRectsForBlock(QPainter& painter, const BlockLayou
   if (block == nullptr) {
     return;
   }
-  const bool scrollable = isScrollableCodeFence(block);
+  const auto area = block->horizontalScrollRect(theme_);
+  const bool scrollable = !area.isEmpty() && (block->type() != BlockType::Table || selection_.isSingleBlock());
   qreal offset = 0.0;
   QRectF clipViewport; // empty unless scrollable; the visible text window minus the scrollbar strip
   if (scrollable && codeFenceScroll_ != nullptr) {
     offset = codeFenceScroll_->offsetFor(block->nodeId());
     const qreal stripH = BlockLayout::scrollBarStripHeight(theme_);
-    const QRectF textDocument = block->literalContentRect(theme_).adjusted(0, 0, 0, -stripH);
+    const QRectF textDocument = area.adjusted(0, 0, 0, -stripH);
     clipViewport = textDocument.translated(0, -scrollY());
   }
   for (QRectF rect : documentRects) {
@@ -328,15 +340,6 @@ void EditorView::paintSelectedRuleOutline(QPainter& painter, const BlockLayout* 
   painter.drawRoundedRect(outline, 4.0, 4.0);
 }
 
-bool EditorView::isScrollableCodeFence(const BlockLayout* block) const {
-  if (block == nullptr || block->type() != BlockType::CodeFence) {
-    return false;
-  }
-  // Mirrors paintCodeFence's predicate: wrap off (implied by maxLineWidth being meaningful) and a
-  // line wider than the content area.
-  return block->codeMaxLineWidth() > block->literalContentRect(theme_).width() + 0.5;
-}
-
 void EditorView::paintCurrentTableCell(QPainter& painter) const {
   if (!layout_ || cursorHit_.zone != HitTestResult::Zone::TableCell || cursorHit_.tableRow < 0 ||
       cursorHit_.tableColumn < 0) {
@@ -349,6 +352,8 @@ void EditorView::paintCurrentTableCell(QPainter& painter) const {
   }
 
   QRectF rect = table->tableCellRect(cursorHit_.tableRow, cursorHit_.tableColumn);
+  if (codeFenceScroll_)
+    rect.translate(-codeFenceScroll_->offsetFor(table->nodeId()), 0);
   if (rect.isEmpty()) {
     return;
   }
@@ -374,7 +379,7 @@ void EditorView::paintPreedit(QPainter& painter) const {
   }
 
   // Inline-editable blocks (paragraph / heading / list item / TABLE CELL): the preedit is spliced
-  // into the block's laid-out text (buildTextLayout), so the glyphs are already rendered by the
+  // into the block's laid-out text, so the glyphs are already rendered by the
   // normal block paint and following text has shifted to make room — including the cell's right/
   // center alignment (TableCellLayout::textOrigin keys off cell.text.size().width(), which includes the
   // splice). Draw ONLY the composition caret from the layout; overlaying glyphs would double-paint.

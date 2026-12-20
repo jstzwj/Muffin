@@ -1114,6 +1114,7 @@ void testInlinePreeditSplicesInTableCellAndKeepsAlignment() {
   const auto& cell0 =
       requireViewBlock(view, tableId, QStringLiteral("cell rows after activate"))->tableRows().at(1).cells.at(1);
   const qreal widthBefore = cell0.text.size().width();
+  const qreal columnWidthBefore = cell0.rect.width();
   require(cell0.alignment == TableAlignment::Right,
           QStringLiteral("fixture: column 1 should be right-aligned (got %1)").arg(static_cast<int>(cell0.alignment)));
 
@@ -1124,6 +1125,7 @@ void testInlinePreeditSplicesInTableCellAndKeepsAlignment() {
   const auto& rows1 = requireViewBlock(view, tableId, QStringLiteral("cell rows after"))->tableRows();
   const auto& cell1 = rows1.at(1).cells.at(1);
   require(cell1.text.hasPreedit(), "the focused cell's inline layout should have the preedit spliced in");
+  require(qAbs(cell1.rect.width() - columnWidthBefore) < 0.01, "IME composition must keep the column width stable");
   const qreal widthAfter = cell1.text.size().width();
   const qreal expectedGrowth = QFontMetricsF(view.theme().paragraphFont()).horizontalAdvance(QStringLiteral("XYZ"));
   require(widthAfter >= widthBefore + expectedGrowth - 2.0,

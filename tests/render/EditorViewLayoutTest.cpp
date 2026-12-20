@@ -1,4 +1,5 @@
 #include "EditorViewTestUtils.h"
+#include "render/TableColumnSizing.h"
 
 #include <QScrollBar>
 #include <QWheelEvent>
@@ -228,6 +229,83 @@ void testEditorViewTableCellInlineLayout() {
   const HitTestResult hit = view.hitTest(point);
   require(hit.zone == HitTestResult::Zone::TableCell, QStringLiteral("table cell hit should use table cell zone"));
   require(hit.textNodeId == firstBodyCell->id(), QStringLiteral("table cell hit should return cell node id"));
+}
+
+void testTableColumnSizing() {
+  const QVector<TableColumnMetrics> columns{{60, 60}, {70, 12000}, {75, 175}, {70, 2000}};
+  const auto narrow = resolveTableColumnWidths(columns, 200);
+  require(narrow.totalWidth == 275 && narrow.widths == QVector<qreal>{60, 70, 75, 70},
+          "overflow preserves the minimum of each column");
+  const auto regular = resolveTableColumnWidths(columns, 835);
+  require(regular.widths == QVector<qreal>{60, 300, 175, 300}, "short labels stop growing at natural width");
+  const auto roomy = resolveTableColumnWidths({{50, 100}, {60, 70}}, 240);
+  require(roomy.widths == QVector<qreal>{135, 105}, "extra space is shared by all columns");
+}
+
+void testTableLongCellsShareRemainingWidth() {
+  DocumentSession session;
+  EditorView view;
+  view.resize(1000, 600);
+  view.show();
+  QApplication::processEvents();
+  const QString longText(1600, QLatin1Char('x'));
+  session.setMarkdownText(QStringLiteral("| ID | Type | Branch | Tag | Time | Notes |\n"
+                                         "| --- | --- | --- | --- | --- | --- |\n"
+                                         "| T10 | B04 | feature/specimen-T10 | T09 | 0.6 | Done |\n"
+                                         "| T11 | B05 | %1 | T10 | 0.3 | %2 |\n")
+                              .arg(longText, longText.repeated(4)),
+                          false);
+  view.setDocument(session.document());
+  const auto* table = requireViewBlock(view, blockAt(session, 0)->id(), QStringLiteral("long cells"));
+  const auto& cells = table->tableRows().at(1).cells;
+  for (int i : {0, 1, 3, 4}) {
+    require(cells[i].text.visualLineCount() == 1, "other rows' long content must not stack short labels vertically");
+    require(cells[i].box.contentBox.width() + 0.01 >= cells[i].text.size().width(), "text must fit inside the cell");
+  }
+  require(qAbs(cells[2].rect.width() - cells[5].rect.width()) < 0.01,
+          "both long columns share the remaining width regardless of string length");
+  require(cells[5].rect.right() <= table->rect().right() + 0.01, "a breakable long word must fit the table");
+}
+
+void testTableScrollAndExport() {
+  DocumentSession session;
+  const auto header = QStringLiteral("| 列名 ").repeated(12) + QStringLiteral("|\n");
+  const auto separator = QStringLiteral("| --- ").repeated(12) + QStringLiteral("|\n");
+  const auto body = QStringLiteral("| 测试数据 ").repeated(12) + QStringLiteral("|\n");
+  session.setMarkdownText(header + separator + body, false);
+  const auto id = blockAt(session, 0)->id();
+  EditorView view;
+  view.resize(440, 480);
+  view.show();
+  QApplication::processEvents();
+  view.setDocument(session.document());
+  const auto theme = RenderTheme::defaultTheme();
+  const auto* table = requireViewBlock(view, id, QStringLiteral("wide table"));
+  const auto area = table->horizontalScrollRect(theme);
+  require(!area.isEmpty() && table->horizontalContentWidth() > area.width(), "wide table has a scroll window");
+  require(view.hitTest(QPointF(area.center().x(), area.bottom() - 2)).zone == HitTestResult::Zone::TableHorizontalBar,
+          "table scroll bar is a separate hit target");
+  const auto& row = table->tableRows().back();
+  const auto lastId = row.cells.back().nodeId;
+  const auto point = QPointF(area.right() - 10, row.rect.center().y());
+  require(view.hitTest(point).textNodeId != lastId, "last column starts outside the viewport");
+  QWheelEvent wheel(point, view.viewport()->mapToGlobal(point.toPoint()), {}, QPoint(0, -12000), Qt::NoButton,
+                    Qt::ShiftModifier, Qt::NoScrollPhase, false);
+  QApplication::sendEvent(view.viewport(), &wheel);
+  const auto last = view.hitTest(point);
+  require(last.textNodeId == lastId, "Shift+wheel reveals the last column and moves the hit target with it");
+  auto first = inlineCursor(id, 0, row.cells.front().contentSourceStart);
+  first.text.nodeId = row.cells.front().nodeId;
+  view.setCursorPosition(first);
+  require(area.contains(view.effectiveCursorRect().center()), "keyboard navigation reveals the first cell");
+  view.setCursorPosition(last.cursorPosition());
+  require(area.contains(view.effectiveCursorRect().center()), "keyboard navigation reveals the last cell");
+
+  DocumentLayout print;
+  print.rebuild(session.document(), theme, 440);
+  const auto* printed = print.block(id);
+  require(printed && printed->tableScale() < 1 && printed->horizontalScrollRect(theme).isEmpty(),
+          "a non-interactive layout fits every column without a scrolling affordance");
 }
 
 void testEditorViewTableCellInlineCodeEndHit() {
@@ -581,6 +659,9 @@ int main(int argc, char** argv) {
   RUN_TEST(testEditorViewFontSizeChangeReflowsWrappedText);
   RUN_TEST(testEditorViewContentWidthChangeReflowsWrappedText);
   RUN_TEST(testEditorViewTableCellInlineLayout);
+  RUN_TEST(testTableColumnSizing);
+  RUN_TEST(testTableLongCellsShareRemainingWidth);
+  RUN_TEST(testTableScrollAndExport);
   RUN_TEST(testEditorViewTableCellInlineCodeEndHit);
   RUN_TEST(testTableCellRichInlineSelectionDeleteAndCopyUseSourceOffsets);
   RUN_TEST(testMixedInlineParagraphHitEditingBeforeAutolink);

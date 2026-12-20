@@ -1120,9 +1120,26 @@ const std::vector<std::unique_ptr<BlockLayout>>& BlockLayout::children() const {
   return children_;
 }
 
-void BlockLayout::setTableRows(std::vector<TableRowLayout> rows, std::shared_ptr<const CollapsedTableBorders> borders) {
+void BlockLayout::setTableRows(std::vector<TableRowLayout> rows, std::shared_ptr<const CollapsedTableBorders> borders,
+                               qreal scale) {
+  tableScale_ = scale;
   collapsedTableBorders_ = std::move(borders);
   tableRows_ = std::move(rows);
+}
+
+qreal BlockLayout::horizontalContentWidth() const {
+  if (type_ == BlockType::Table && !tableRows_.empty())
+    return tableRows_.front().rect.width() * tableScale_;
+  return type_ == BlockType::CodeFence ? codeMaxLineWidth_ : 0;
+}
+
+QRectF BlockLayout::horizontalScrollRect(const RenderTheme& theme) const {
+  const qreal width = horizontalContentWidth();
+  if (width <= 0)
+    return {};
+  const auto area = type_ == BlockType::Table ? cssBoxGeometry_.contentBox : literalContentRect(theme);
+  const qreal tolerance = type_ == BlockType::Table ? 0.01 : 0.5;
+  return width > area.width() + tolerance ? area : QRectF{};
 }
 
 std::vector<BlockLayout::TableRowLayout>& BlockLayout::tableRows() {
@@ -1264,7 +1281,7 @@ HitTestResult BlockLayout::hitTest(QPointF documentPos, const RenderTheme& theme
   }
 
   if (type_ == BlockType::Table) {
-    return hitTable(documentPos, theme);
+    return hitTable(documentPos, theme, scroll);
   }
   return hitSelf(documentPos, theme, scroll, openSequenceMenus);
 }
@@ -1312,7 +1329,7 @@ void BlockLayout::paintSelf(QPainter& painter, const RenderTheme& theme, qreal s
     paintThematicBreak(painter, theme, viewRect);
     break;
   case BlockType::Table:
-    paintTable(painter, theme, scrollY, hover);
+    paintTable(painter, theme, scrollY, scroll, hover);
     break;
   case BlockType::LinkDefinition:
   case BlockType::FootnoteDefinition:
@@ -1772,15 +1789,15 @@ void BlockLayout::paintCodeFence(QPainter& painter, const RenderTheme& theme, QR
     // froze the content in place, so scrolling moved only the thumb, never the text.)
     paintLiteralSource(painter, theme, textRect, codeHighlightSpans_);
     painter.restore();
-    paintCodeFenceScrollBar(painter, theme, contentRect, offset, maxLineWidth);
+    paintHorizontalScrollBar(painter, theme, contentRect, offset, maxLineWidth);
   } else {
     paintLiteralSource(painter, theme, contentRect, codeHighlightSpans_);
   }
   painter.restore();
 }
 
-void BlockLayout::paintCodeFenceScrollBar(QPainter& painter, const RenderTheme& theme, QRectF contentRect, qreal offset,
-                                          qreal maxLineWidth) const {
+void BlockLayout::paintHorizontalScrollBar(QPainter& painter, const RenderTheme& theme, QRectF contentRect,
+                                           qreal offset, qreal maxLineWidth) const {
   const qreal stripH = scrollBarStripHeight(theme);
   const QRectF strip(contentRect.left(), contentRect.bottom() - stripH, contentRect.width(), stripH);
   const qreal visibleW = contentRect.width();
@@ -1865,13 +1882,26 @@ void BlockLayout::paintCodeLineNumbers(QPainter& painter, const RenderTheme& the
   }
 }
 
-void BlockLayout::paintTable(QPainter& painter, const RenderTheme& theme, qreal scrollY, BlockPaintState state) const {
+void BlockLayout::paintTable(QPainter& painter, const RenderTheme& theme, qreal scrollY,
+                             const CodeFenceScrollController* scroll, BlockPaintState state) const {
   painter.save();
   const QPointF offset(0, -scrollY);
   const auto borders = collapsedTableBorders_ ? BoxBorders::Skip : BoxBorders::Paint;
   if (outerCssBox_)
     paintLayoutBox(painter, *outerCssBox_, offset);
   paintLayoutBox(painter, cssBoxGeometry_, offset, state.hostStyle, borders);
+  const auto area = horizontalScrollRect(theme).translated(offset);
+  const qreal shift = scroll && !area.isEmpty() ? scroll->offsetFor(id_) : 0;
+  if (!area.isEmpty()) {
+    painter.save();
+    painter.setClipRect(area.adjusted(0, 0, 0, -scrollBarStripHeight(theme)), Qt::IntersectClip);
+    painter.translate(-shift, 0);
+  } else if (tableScale_ < 1) {
+    const auto origin = tableRows_.front().rect.topLeft() + offset;
+    painter.translate(origin);
+    painter.scale(tableScale_, tableScale_);
+    painter.translate(-origin);
+  }
   for (const TableRowLayout& row : tableRows_) {
     // Group borders participate in the collapsed grid only.
     if (row.groupBox)
@@ -1885,6 +1915,10 @@ void BlockLayout::paintTable(QPainter& painter, const RenderTheme& theme, qreal 
   }
   if (collapsedTableBorders_)
     collapsedTableBorders_->paint(painter, tableRows_, offset, state.hostStyle);
+  if (!area.isEmpty()) {
+    painter.restore();
+    paintHorizontalScrollBar(painter, theme, area, shift, horizontalContentWidth());
+  }
   painter.restore();
 }
 

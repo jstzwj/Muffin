@@ -65,8 +65,12 @@ bool exportNativePdf(const QString& path, const MarkdownDocument& document, Rend
       for (const auto& line : block.literalTextLayout(theme).lines())
         addRow(line.rect.translated(origin));
     }
-    for (const auto& row : block.tableRows())
-      addRow(row.rect);
+    for (const auto& row : block.tableRows()) {
+      const qreal top = block.tableRows().front().rect.top();
+      const qreal scale = block.tableScale();
+      addRow(QRectF(row.rect.left(), top + (row.rect.top() - top) * scale, row.rect.width() * scale,
+                    row.rect.height() * scale));
+    }
     for (const auto& child : block.children())
       self(self, *child);
   };

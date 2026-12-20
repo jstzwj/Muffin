@@ -17,6 +17,7 @@ struct HitTestResult {
     TableCell,
     Code,
     CodeHorizontalBar, // the horizontal scrollbar affordance under a scrollable code fence
+    TableHorizontalBar,
     Math,
     Html,
     FrontMatter,

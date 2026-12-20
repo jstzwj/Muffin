@@ -6,6 +6,7 @@
 #include "theme/NodeCssElement.h"
 #include "render/LayoutBox.h"
 #include "render/CollapsedTableBorders.h"
+#include "render/TableColumnSizing.h"
 #include "render/RenderMetrics.h"
 #include "diagnostics/ScopedPerfProbe.h"
 
@@ -82,24 +83,6 @@ SmartPunctRenderOptions smartPunctRenderOptions() {
   opts.doubleQuoteStyle = settings.value(QStringLiteral("markdown/doubleQuoteStyle"), 0).toInt();
   opts.singleQuoteStyle = settings.value(QStringLiteral("markdown/singleQuoteStyle"), 0).toInt();
   return opts;
-}
-
-// Pixel width of the widest physical line in `literal` under `font`. Drives whether a code fence is
-// horizontally scrollable (wrap off) and the scrollbar thumb ratio.
-qreal maxLiteralLineWidth(const QString& literal, const QFont& font) {
-  const TextFontMetrics metrics(font);
-  qreal max = 1.0;
-  qsizetype start = 0;
-  while (start <= literal.size()) {
-    const qsizetype nl = literal.indexOf(QLatin1Char('\n'), start);
-    const qsizetype end = nl < 0 ? literal.size() : nl;
-    max = qMax(max, metrics.horizontalAdvance(literal.mid(start, end - start)));
-    if (nl < 0) {
-      break;
-    }
-    start = nl + 1;
-  }
-  return max;
 }
 
 // Accumulates elapsed nanoseconds into a bucket when measurement is enabled; otherwise
@@ -208,47 +191,6 @@ std::vector<TableRowGroup> tableRowGroups(const MarkdownNode& table, const Rende
     ++index;
   }
   return groups;
-}
-
-QVector<qreal> tableColumnWidths(const MarkdownNode& table, const RenderTheme& theme, qreal width,
-                                 bool breakOnSingleNewline, int columnCount, const CollapsedTableBorders* borders) {
-  QVector<qreal> widths(columnCount);
-  for (int index = 0; index < static_cast<int>(table.children().size()); ++index) {
-    const auto& row = *table.children()[index];
-    const QString key = row.tableRowIsHeader() ? QStringLiteral("th") : QStringLiteral("td");
-    for (int column = 0; column < static_cast<int>(row.children().size()); ++column) {
-      const auto& cell = *row.children()[column];
-      const QFont font = theme.textFontForElement(key, &cell);
-      auto usedBox = theme.elementBoxStyle(key, &cell, width);
-      if (borders)
-        borders->applyCellInsets(usedBox, index, column);
-      const auto padding = LayoutBox::insets(usedBox);
-      const auto text = InlineProjection::plainTextForInlines(cell.inlines(), breakOnSingleNewline);
-      widths[column] = qMax(widths[column], maxLiteralLineWidth(text, font) + padding.left() + padding.right());
-    }
-  }
-
-  const qreal minimum = qMax<qreal>(56.0, width * 0.23);
-  for (qreal& columnWidth : widths) {
-    columnWidth = qMax(columnWidth, minimum);
-  }
-
-  qreal preferredTotal = 0.0;
-  for (qreal columnWidth : widths) {
-    preferredTotal += columnWidth;
-  }
-  if (preferredTotal <= 0.0) {
-    return QVector<qreal>(columnCount, width / columnCount);
-  }
-  if (preferredTotal < width) {
-    widths[columnCount - 1] += width - preferredTotal;
-  } else if (preferredTotal > width) {
-    const qreal scale = width / preferredTotal;
-    for (qreal& columnWidth : widths) {
-      columnWidth *= scale;
-    }
-  }
-  return widths;
 }
 
 } // namespace
@@ -1501,103 +1443,125 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildTable(const MarkdownNode& 
     return layout;
   }
 
-  const QVector<qreal> columnWidths =
-      tableColumnWidths(node, theme, contentWidth, breakOnSingleNewline_, columnCount, borders.get());
+  const auto alignments = node.tableAlignments();
+  const auto smartPunct = smartPunctRenderOptions();
+  const auto spellCheck = spellMisspelledPredicate();
+  std::vector<BlockLayout::TableRowLayout> rows(rowCount);
+  QVector<TableColumnMetrics> metrics(columnCount);
 
-  const QVector<TableAlignment> alignments = node.tableAlignments();
-  std::vector<BlockLayout::TableRowLayout> rows;
-  rows.reserve(rowCount);
+  // Measure the normal rendered projection. Moving the caret, revealing a link
+  // destination or composing text must not resize every row of the table.
+  const auto prepareCell = [&](BlockLayout::TableCellLayout& cell, const MarkdownNode& source, qreal available,
+                               bool editing) {
+    const QString key = cell.header ? QStringLiteral("th") : QStringLiteral("td");
+    InlineLayout::BuildOptions options;
+    options.styleNode = &source;
+    options.styleCache = &inlineStyleCache_;
+    options.lineHeightMultiplier = theme.lineHeightMultiplierForElement(key, &source);
+    options.baseTextColor = theme.textColorForElement(key, &source);
+    options.documentPath = documentPath_;
+    options.imageResources = imageResources_;
+    options.sourceBase = cell.contentSourceStart - source.topLevelBlock()->sourceRange().byteStart;
+    options.isMisspelled = spellCheck;
+    options.smartPunct = smartPunct;
+    options.breakOnSingleNewline = breakOnSingleNewline_;
+    options.renderEmoji = renderEmoji_;
+    // Cells wrap at word boundaries, then at graphemes for overlong words.
+    options.anywhereMinimum = true;
+    options.textIndent =
+        TextIndentLines::of(theme.textIndentForElement(key, &source), available, theme.zoomPercent() / 100.0);
+    if (editing) {
+      options.projectionState =
+          InlineProjectionState::forSelection(selection_, selection_.focus.blockId, cell.contentSourceStart);
+      applyPreedit(options);
+    }
+    cell.text.prepare(source.inlines(), sourceTextForEditableNode(source), theme, available, cell.box.font,
+                      std::move(options));
+  };
+
+  for (int r = 0; r < rowCount; ++r) {
+    const auto& source = *node.children()[r];
+    auto& row = rows[r];
+    row.nodeId = source.id();
+    row.cells.resize(columnCount);
+    const QString key = source.tableRowIsHeader() ? QStringLiteral("th") : QStringLiteral("td");
+    for (int c = 0; c < columnCount; ++c) {
+      auto& cell = row.cells[c];
+      const auto* child = c < static_cast<int>(source.children().size()) ? source.children()[c].get() : nullptr;
+      cell.nodeId = child ? child->id() : source.id();
+      cell.header = source.tableRowIsHeader();
+      cell.alternate = r % 2 == 1;
+      cell.alignment = alignments.value(c, TableAlignment::None);
+      cell.box.font = theme.textFontForElement(key, child);
+      auto box = theme.elementBoxStyle(key, child, contentWidth);
+      if (borders)
+        borders->applyCellInsets(box, r, c);
+      const auto padding = LayoutBox::insets(box);
+      const qreal insets = padding.left() + padding.right();
+      const qreal em = cell.box.font.pixelSize() > 0 ? cell.box.font.pixelSize() : cell.box.font.pointSizeF() * 96 / 72;
+      if (!child) {
+        metrics[c].includeCell(1, 1, insets, em);
+        continue;
+      }
+      cell.contentSourceStart = sourceContentStartForEditableNode(*child);
+      prepareCell(cell, *child, qMax<qreal>(1, contentWidth - insets), false);
+      const auto [minimum, preferred] = cell.text.intrinsicWidths();
+      metrics[c].includeCell(qMax<qreal>(1, std::ceil(minimum)), std::ceil(preferred), insets, em);
+    }
+  }
+
+  const auto columns = resolveTableColumnWidths(metrics, contentWidth);
+  const bool overflow = columns.totalWidth > contentWidth + 0.01;
+  const bool scrollable = overflow && codeFenceScroll_;
+  // Non-interactive layouts (printing and image export) fit the entire grid.
+  const qreal scale = overflow && !scrollable ? contentWidth / columns.totalWidth : 1;
+  if (codeFenceScroll_ && (overflow || codeFenceScroll_->contentWidthFor(node.id()) > 0)) {
+    codeFenceScroll_->setContentWidth(node.id(), columns.totalWidth);
+    codeFenceScroll_->setOffset(node.id(), codeFenceScroll_->clampedOffset(node.id(), contentWidth));
+  }
   qreal cursorY = y + tableInsets.top();
-  int rowIndex = 0;
-
-  for (const auto& rowNode : node.children()) {
-    std::vector<BlockLayout::TableCellLayout> cells;
+  for (int rowIndex = 0; rowIndex < rowCount; ++rowIndex) {
+    const auto& rowNode = node.children()[rowIndex];
+    auto& row = rows[rowIndex];
+    auto& cells = row.cells;
     qreal rowHeight = 0;
     qreal cellX = x + tableInsets.left();
-    int column = 0;
-    for (const auto& cellNode : rowNode->children()) {
-      const qreal columnWidth = column < columnWidths.size() ? columnWidths.at(column) : width / columnCount;
-      BlockLayout::TableCellLayout cell;
-      cell.nodeId = cellNode->id();
-      cell.contentSourceStart = sourceContentStartForEditableNode(*cellNode);
-      cell.header = rowNode->tableRowIsHeader();
-      cell.alternate = rowIndex % 2 == 1;
-      const QString key = cell.header ? QStringLiteral("th") : QStringLiteral("td");
-      auto usedBox = theme.elementBoxStyle(key, cellNode.get(), columnWidth);
+    const QString key = rowNode->tableRowIsHeader() ? QStringLiteral("th") : QStringLiteral("td");
+    for (int column = 0; column < columnCount; ++column) {
+      auto& cell = cells[column];
+      const qreal columnWidth = columns.widths[column];
+      const auto* child =
+          column < static_cast<int>(rowNode->children().size()) ? rowNode->children()[column].get() : nullptr;
+      auto usedBox = theme.elementBoxStyle(key, child, columnWidth);
       if (borders)
         borders->applyCellInsets(usedBox, rowIndex, column);
-      const auto padding = LayoutBox::insets(usedBox);
-      const auto* cellStyle = theme.elementStyleForNode(*cellNode, key);
-      ThemeElementStyle resolved = cellStyle ? *cellStyle : ThemeElementStyle{};
-      cell.box = LayoutBox::place(key, resolved, usedBox, {}, theme.textFontForElement(key, cellNode.get()));
-      cell.alignment = column < alignments.size() ? alignments.at(column) : TableAlignment::None;
-      InlineLayout::BuildOptions options;
-      options.styleNode = cellNode.get();
-      options.lineHeightMultiplier = theme.lineHeightMultiplierForElement(key, cellNode.get());
-      options.textIndent = TextIndentLines::of(theme.textIndentForElement(key, cellNode.get()), columnWidth,
-                                               theme.zoomPercent() / 100.0);
-      options.baseTextColor =
-          theme.textColorForElement(cell.header ? QStringLiteral("th") : QStringLiteral("td"), cellNode.get());
-      options.documentPath = documentPath_;
-      options.imageResources = imageResources_;
-      options.sourceBase =
-          sourceContentStartForEditableNode(*cellNode) - cellNode->topLevelBlock()->sourceRange().byteStart;
-      if (selection_.focus.text.nodeId == cellNode->id()) {
-        options.projectionState = InlineProjectionState::forSelection(selection_, selection_.focus.blockId,
-                                                                      sourceContentStartForEditableNode(*cellNode));
-      }
-      options.isMisspelled = spellMisspelledPredicate();
-      options.smartPunct = smartPunctRenderOptions();
-      options.breakOnSingleNewline = breakOnSingleNewline_;
-      options.renderEmoji = renderEmoji_;
-      {
-        BuildAccumTimer t(inlineLayoutNs_, perfEnabled_);
-        applyPreedit(options); // only the focused cell has projectionState.cursorSourceOffset set
-        cell.text.build(
-            cellNode->inlines(), sourceTextForEditableNode(*cellNode), theme,
-            qMax<qreal>(1.0, columnWidth - padding.left() - padding.right()),
-            theme.textFontForElement(cell.header ? QStringLiteral("th") : QStringLiteral("td"), cellNode.get()),
-            options);
-      }
-      rowHeight = qMax(rowHeight, LayoutBox::borderHeight(usedBox, cell.text.height()));
+      const auto* style = child ? theme.elementStyleForNode(*child, key) : theme.elementStyle(key);
+      cell.box = LayoutBox::place(key, style ? *style : ThemeElementStyle{}, usedBox, {}, cell.box.font);
       cell.rect = QRectF(cellX, cursorY, columnWidth, 0);
-      cells.push_back(std::move(cell));
       cellX += columnWidth;
-      ++column;
-    }
-    while (column < columnCount) {
-      const qreal columnWidth = column < columnWidths.size() ? columnWidths.at(column) : width / columnCount;
-      BlockLayout::TableCellLayout cell;
-      cell.nodeId = rowNode->id();
-      cell.alternate = rowIndex % 2 == 1;
-      cell.alignment = column < alignments.size() ? alignments.at(column) : TableAlignment::None;
-      cell.rect = QRectF(cellX, cursorY, columnWidth, 0);
-      auto usedBox = theme.elementBoxStyle(QStringLiteral("td"), nullptr, columnWidth);
-      if (borders)
-        borders->applyCellInsets(usedBox, rowIndex, column);
-      const auto padding = LayoutBox::insets(usedBox);
-      const auto* style = theme.elementStyle(QStringLiteral("td"));
-      cell.box = LayoutBox::place(QStringLiteral("td"), style ? *style : ThemeElementStyle{}, usedBox, {},
-                                  theme.textFontForElement(QStringLiteral("td")));
-      rowHeight = qMax(rowHeight, TextFontMetrics(cell.box.font).height() + padding.top() + padding.bottom());
-      cells.push_back(std::move(cell));
-      cellX += columnWidth;
-      ++column;
+      qreal height = TextFontMetrics(cell.box.font).height();
+      if (child) {
+        const auto padding = LayoutBox::insets(usedBox);
+        const qreal inner = qMax<qreal>(1, columnWidth - padding.left() - padding.right());
+        const bool editing = selection_.focus.text.nodeId == cell.nodeId;
+        if (editing || cell.text.needsWidthForPreparation())
+          prepareCell(cell, *child, inner, editing);
+        const auto indent =
+            TextIndentLines::of(theme.textIndentForElement(key, child), columnWidth, theme.zoomPercent() / 100.0);
+        cell.text.layoutPrepared(inner, indent);
+        height = cell.text.height();
+      }
+      rowHeight = qMax(rowHeight, LayoutBox::borderHeight(usedBox, height));
     }
     for (BlockLayout::TableCellLayout& cell : cells) {
       cell.rect.setHeight(rowHeight);
       cell.box = LayoutBox::place(cell.box.hostKey, cell.box.style, cell.box.usedBox, cell.rect, cell.box.font);
     }
-    BlockLayout::TableRowLayout row;
-    row.nodeId = rowNode->id();
-    row.rect = QRectF(x + tableInsets.left(), cursorY, contentWidth, rowHeight);
+    row.rect = QRectF(x + tableInsets.left(), cursorY, columns.totalWidth, rowHeight);
     const auto* rowStyle = theme.elementStyleForNode(*rowNode, QStringLiteral("tr"));
     row.box = LayoutBox::place(QStringLiteral("tr"), rowStyle ? *rowStyle : ThemeElementStyle{},
                                theme.elementBoxStyle(QStringLiteral("tr"), rowNode.get(), contentWidth), row.rect);
-    row.cells = std::move(cells);
-    rows.push_back(std::move(row));
     cursorY += rowHeight;
-    ++rowIndex;
   }
 
   // A group has one background positioning area, even when it spans many rows.
@@ -1612,7 +1576,9 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildTable(const MarkdownNode& 
         std::make_unique<LayoutBox>(LayoutBox::place(key, std::move(group.style), std::move(used), rect, font));
   }
 
-  const QRectF tableRect(x, y, width, LayoutBox::borderHeight(tableBox, cursorY - y - tableInsets.top()));
+  const qreal gridHeight = (cursorY - y - tableInsets.top()) * scale;
+  const qreal strip = scrollable ? BlockLayout::scrollBarStripHeight(theme) : 0;
+  const QRectF tableRect(x, y, width, LayoutBox::borderHeight(tableBox, gridHeight + strip));
   const qreal wrapperHeight =
       LayoutBox::borderHeight(wrapperBox, tableRect.height() + innerTopMargin + innerBottomMargin);
   layout->setRect(QRectF(wrapperOrigin, QSizeF(wrapperWidth, wrapperHeight)));
@@ -1621,7 +1587,7 @@ std::unique_ptr<BlockLayout> BlockLayoutBuilder::buildTable(const MarkdownNode& 
   layout->setOuterCssBox(LayoutBox::place(QStringLiteral(".table-figure"),
                                           wrapperStyle ? *wrapperStyle : ThemeElementStyle{}, wrapperBox,
                                           layout->rect(), theme.paragraphFont()));
-  layout->setTableRows(std::move(rows), std::move(borders));
+  layout->setTableRows(std::move(rows), std::move(borders), scale);
   return layout;
 }
 

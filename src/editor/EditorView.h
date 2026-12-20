@@ -1,6 +1,7 @@
 #pragma once
 
 #include "editor/InputMethodState.h"
+#include "blocks/code/CodeFenceScrollController.h"
 #include "editor/SelectionAutoScroll.h"
 
 #include "document/TopLevelRangeChange.h"
@@ -37,7 +38,6 @@ namespace diag {
 struct MemoryAccounting;
 }
 
-class CodeFenceScrollController;
 class CodeCopyButton;
 class CodeLanguageEditor;
 struct TypewriterBand;
@@ -88,8 +88,8 @@ public:
   void setCursorPosition(CursorPosition position);
   void setSelectionRange(SelectionRange selection);
   void setEditingHtmlBlock(NodeId id, CursorPosition cursor = {});
-  // Per-code-fence horizontal scroll state (owned by EditorController). EditorView mutates the
-  // offset on Shift+wheel / scrollbar drag and passes it down to paint/hit-test.
+  // EditorController supplies persistent horizontal offsets for tables and code fences.
+  // Standalone views use local state.
   void setCodeFenceScroll(CodeFenceScrollController* controller);
   // The shared mermaid render cache (milestone I); print/PDF export reuses it in
   // sync mode so diagrams appear without a second render.
@@ -143,10 +143,7 @@ public:
   const BlockLayout* blockLayoutForNode(NodeId id) const;
   HitTestResult hitForCursorPosition(CursorPosition position) const;
   HitTestResult hitTest(QPointF viewportPos) const;
-  // The caret's document-space rect with a scrollable code fence's horizontal offset subtracted, so
-  // it matches where the translated text is actually drawn. paintInsertionCursor / the IME cursor
-  // rectangle / caret dirty-rects all consume this; exposing it lets tests verify the caret lands on
-  // the visible character instead of the natural advance when a fence is scrolled.
+  // Document-space caret after horizontal scrolling, shared by paint, IME and dirty rects.
   QRectF effectiveCursorRect() const;
 
 signals:
@@ -336,16 +333,11 @@ private:
   QRectF selectionOverlayDocumentRect(const SelectionRange& selection) const;
   void paintCurrentTableCell(QPainter& painter) const;
   void paintSelection(QPainter& painter) const;
-  // Map a code fence's document-space selection rects into viewport space. Scrollable fences
-  // (wrap off + overflow) paint their text translated by -offset, so the highlight must shift by
-  // the same amount and be clipped to the visible text window (the content rect minus the scrollbar
-  // strip) — otherwise the highlight sits at the content's natural x while the text has scrolled.
+  // Translate and clip selection highlights to the same window as the text.
   void paintSelectionRectsForBlock(QPainter& painter, const BlockLayout* block,
                                    const QVector<QRectF>& documentRects) const;
   // Typora-style thin blue outline around a whole-selected thematic break (no text to highlight).
   void paintSelectedRuleOutline(QPainter& painter, const BlockLayout* block) const;
-  // True for a code fence that paints a horizontal scrollbar (wrap off + a line wider than content).
-  bool isScrollableCodeFence(const BlockLayout* block) const;
   // True when `viewportPos` falls inside the current selection's painted rects.
   // Used by contextMenuEvent to decide whether a right-click should move the
   // caret: a click on an existing selection leaves it intact (so Cut/Copy act on
@@ -386,11 +378,10 @@ private:
   void updateMouseCursor(QPointF viewportPos);
   void ensureScrollAnimation();
   void stopScrollAnimation();
-  // Horizontal scrollbar for scrollable code fences (wrap off + an overflowing line).
-  bool scrollCodeFenceHorizontally(QWheelEvent* event, bool horizontal);
-  void dragCodeFenceScrollBarTo(NodeId blockId, QPointF viewportPos);
-  // Keep the caret inside the visible horizontal span of the code fence it lives in.
-  void ensureCodeFenceCursorVisible();
+  // Horizontal scrolling within a table or code fence.
+  bool scrollBlockHorizontally(QWheelEvent* event, bool horizontal);
+  void dragHorizontalScrollBarTo(NodeId blockId, QPointF viewportPos);
+  void ensureHorizontalCursorVisible();
   // Scroll value that brings the caret back into the typewriter band (TypewriterBand), or nullopt
   // when the relaxed policy finds the caret comfortable where it is. The value is negative for a
   // caret near the document start.
@@ -456,12 +447,14 @@ private:
   QHash<NodeId, BuiltStamp> blockBuiltAt_;
   bool resourcesDirty_ = false;
   bool resourceRefreshQueued_ = false;
-  CodeFenceScrollController* codeFenceScroll_ = nullptr;
+  // Standalone views and read-only previews can also contain wide tables.
+  CodeFenceScrollController localScroll_;
+  CodeFenceScrollController* codeFenceScroll_ = &localScroll_;
   // Cached, async mermaid renderer (milestone I). Owned by the view; the layout
   // builder reads it. When a render finishes, the visible blocks are refreshed so
   // the diagram replaces its loading placeholder at the correct height.
   muffin::mermaid::editor::MermaidRenderCache mermaidCache_;
-  NodeId codeFenceScrollDragId_; // block being horizontally dragged via its scrollbar (invalid when idle)
+  NodeId horizontalScrollDragId_;
   HtmlBlockHoverController htmlHover_;
   CssPaintContext cssPaintContext_;
   QElapsedTimer cssPaintClock_;

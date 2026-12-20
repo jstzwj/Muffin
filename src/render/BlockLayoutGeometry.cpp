@@ -484,13 +484,25 @@ HitTestResult BlockLayout::hitSelf(QPointF documentPos, const RenderTheme& theme
   return result;
 }
 
-HitTestResult BlockLayout::hitTable(QPointF documentPos, const RenderTheme& theme) const {
+HitTestResult BlockLayout::hitTable(QPointF documentPos, const RenderTheme& theme,
+                                    const CodeFenceScrollController* scroll) const {
   HitTestResult result;
   result.blockId = id_;
   result.textNodeId = id_;
   result.blockRect = rect_;
   result.zone = HitTestResult::Zone::Block;
 
+  const auto area = horizontalScrollRect(theme);
+  if (!area.isEmpty()) {
+    if (!area.contains(documentPos))
+      return result;
+    if (documentPos.y() >= area.bottom() - scrollBarStripHeight(theme)) {
+      result.zone = HitTestResult::Zone::TableHorizontalBar;
+      return result;
+    }
+    if (scroll)
+      documentPos.rx() += scroll->offsetFor(id_);
+  }
   int rowIndex = 0;
   for (const TableRowLayout& row : tableRows_) {
     if (!row.rect.contains(documentPos)) {

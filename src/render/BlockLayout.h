@@ -293,7 +293,11 @@ public:
   void setLayoutSelection(const SelectionRange& selection) { layoutSelection_ = selection; }
   bool selectionLayoutMatches(const SelectionRange& selection, const MarkdownDocument& document) const;
 
-  void setTableRows(std::vector<TableRowLayout> rows, std::shared_ptr<const CollapsedTableBorders> borders = {});
+  void setTableRows(std::vector<TableRowLayout> rows, std::shared_ptr<const CollapsedTableBorders> borders = {},
+                    qreal scale = 1);
+  qreal tableScale() const { return tableScale_; }
+  QRectF horizontalScrollRect(const RenderTheme& theme) const;
+  qreal horizontalContentWidth() const;
   std::vector<TableRowLayout>& tableRows();
   const std::vector<TableRowLayout>& tableRows() const;
   QRectF tableCellRect(int row, int column) const;
@@ -371,10 +375,11 @@ private:
                                              const QSet<QString>* openSequenceMenus) const;
   void paintHtmlBlock(QPainter& painter, const RenderTheme& theme, QRectF viewRect, BlockPaintState state) const;
   void paintThematicBreak(QPainter& painter, const RenderTheme& theme, QRectF viewRect) const;
-  void paintTable(QPainter& painter, const RenderTheme& theme, qreal scrollY, BlockPaintState state) const;
+  void paintTable(QPainter& painter, const RenderTheme& theme, qreal scrollY, const CodeFenceScrollController* scroll,
+                  BlockPaintState state) const;
   HitTestResult hitSelf(QPointF documentPos, const RenderTheme& theme, const CodeFenceScrollController* scroll,
                         const QSet<QString>* openSequenceMenus) const;
-  HitTestResult hitTable(QPointF documentPos, const RenderTheme& theme) const;
+  HitTestResult hitTable(QPointF documentPos, const RenderTheme& theme, const CodeFenceScrollController* scroll) const;
   QVector<QRectF> selectionRectsSelf(const SelectionRange& selection, const RenderTheme& theme) const;
   QVector<QRectF> literalSelectionRects(qsizetype startOffset, qsizetype endOffset, const RenderTheme& theme) const;
   QRectF mathEditorSourceRect(const RenderTheme& theme) const;
@@ -385,8 +390,8 @@ private:
   void paintLiteralSource(QPainter& painter, const RenderTheme& theme, QRectF contentRect,
                           const QVector<CodeHighlightSpan>& spans) const;
   void paintCodeLineNumbers(QPainter& painter, const RenderTheme& theme, const QRectF& codeRect) const;
-  void paintCodeFenceScrollBar(QPainter& painter, const RenderTheme& theme, QRectF contentRect, qreal offset,
-                               qreal maxLineWidth) const;
+  void paintHorizontalScrollBar(QPainter& painter, const RenderTheme& theme, QRectF contentRect, qreal offset,
+                                qreal maxLineWidth) const;
   void paintDefinition(QPainter& painter, const RenderTheme& theme, QRectF viewRect) const;
   HitTestResult hitDefinition(QPointF documentPos, const RenderTheme& theme) const;
   qsizetype definitionDisplayOffset(qsizetype sourceOffset) const;
@@ -437,6 +442,7 @@ private:
   std::vector<std::unique_ptr<BlockLayout>> children_;
   std::vector<size_t> formattingPaintOrder_;
   std::vector<TableRowLayout> tableRows_;
+  qreal tableScale_ = 1;
   std::shared_ptr<const CollapsedTableBorders> collapsedTableBorders_;
 };
 

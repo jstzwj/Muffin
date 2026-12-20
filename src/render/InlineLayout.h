@@ -114,6 +114,13 @@ public:
   void build(const QVector<InlineNode>& inlines, QString sourceText, const RenderTheme& theme, qreal width,
              const QFont& baseFont, BuildOptions options);
 
+  // Tables need the formatted runs before the final column width is known.
+  // Prepare once, measure intrinsicWidths(), then break the lines at that width.
+  void prepare(const QVector<InlineNode>& inlines, QString sourceText, const RenderTheme& theme, qreal width,
+               const QFont& baseFont, BuildOptions options);
+  bool needsWidthForPreparation() const;
+  void layoutPrepared(qreal width, TextIndentLines textIndent);
+
   QSizeF size() const;
   qreal height() const;
   QRectF visualTextBounds() const;
@@ -284,7 +291,7 @@ private:
   void buildImageAtoms(const QVector<InlineNode>& inlines, const RenderTheme& theme, qreal width,
                        const QString& documentPath, QHash<QString, std::shared_ptr<void>>* resources);
   QString texForInlineMathSpan(const QVector<InlineNode>& inlines, const InlineProjectionSpan& span) const;
-  void buildTextLayout(const RenderTheme& theme, qreal width, const QFont& baseFont);
+  void prepareTextLayout(const RenderTheme& theme, const QFont& baseFont);
   QString shapingText() const;
   // Map a display-space offset to a composed-text offset, accounting for the spliced preedit
   // (offsets strictly after the splice point advance by the preedit length; the splice point itself

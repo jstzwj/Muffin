@@ -407,6 +407,7 @@ void EditorView::advanceLayoutBuild(quint64 generation, quint64 revision) {
   if (selection_.focus.isValid()) {
     cursorHit_ = editor_geometry::hitForCursorPosition(*layout_, theme_, selection_.focus);
     cursorVisible_ = cursorHit_.isValid();
+    ensureHorizontalCursorVisible();
   }
   setLoading(false);
   updateCodeControls();
@@ -471,7 +472,7 @@ bool EditorView::refreshBlock(NodeId blockId, const MarkdownDocument& document) 
   // Typing in a wrap-OFF code fence grows the line at its natural width; once the caret crosses the
   // visible window's right edge it would otherwise scroll off-screen. setCursorHit/rebuildLayout
   // already follow, but the per-keystroke refresh path needs the same horizontal keep-visible.
-  ensureCodeFenceCursorVisible();
+  ensureHorizontalCursorVisible();
   updateTableToolbar();
   QRect dirty;
   addRebuildDirtyRect(dirty, result, documentViewportRect(), scrollY(), viewport()->size());
@@ -647,7 +648,7 @@ void EditorView::adoptSelection(SelectionRange selection, bool hitIsFresh) {
   resetCaretBlink();
   refreshInlineProjectionForSelectionChange(previousSelection);
   if (hitIsFresh) {
-    ensureCodeFenceCursorVisible();
+    ensureHorizontalCursorVisible();
   }
   ensureCursorVisible();
   updateTableToolbar();
@@ -982,11 +983,9 @@ void EditorView::refreshViewportEstimates() {
 }
 
 void EditorView::wheelEvent(QWheelEvent* event) {
-  const bool horizontal = qAbs(event->angleDelta().x()) >= qAbs(event->angleDelta().y());
-  // Shift+wheel or a trackpad horizontal gesture scrolls the code fence under the cursor; plain
-  // vertical wheel always scrolls the document (unchanged).
-  if ((event->modifiers().testFlag(Qt::ShiftModifier) || horizontal) &&
-      scrollCodeFenceHorizontally(event, horizontal)) {
+  const QPoint delta = event->pixelDelta().isNull() ? event->angleDelta() : event->pixelDelta();
+  const bool horizontal = qAbs(delta.x()) > qAbs(delta.y());
+  if ((event->modifiers().testFlag(Qt::ShiftModifier) || horizontal) && scrollBlockHorizontally(event, horizontal)) {
     stopScrollAnimation();
     event->accept();
     updateCodeControls();
@@ -1068,10 +1067,10 @@ void EditorView::mousePressEvent(QMouseEvent* event) {
       event->accept();
       return;
     }
-    if (hit.isValid() && hit.zone == HitTestResult::Zone::CodeHorizontalBar) {
-      // Dragging the code-fence horizontal scrollbar: jump to the click and track the drag.
-      codeFenceScrollDragId_ = hit.blockId;
-      dragCodeFenceScrollBarTo(hit.blockId, event->position());
+    if (hit.isValid() &&
+        (hit.zone == HitTestResult::Zone::CodeHorizontalBar || hit.zone == HitTestResult::Zone::TableHorizontalBar)) {
+      horizontalScrollDragId_ = hit.blockId;
+      dragHorizontalScrollBarTo(hit.blockId, event->position());
       event->accept();
       return;
     }
@@ -1115,8 +1114,8 @@ void EditorView::mouseMoveEvent(QMouseEvent* event) {
   updateCodeCopyButton();
   diag::updateViewport(viewport());
   PerfTimer perf("view.mouseMove");
-  if (codeFenceScrollDragId_.isValid() && (event->buttons() & Qt::LeftButton)) {
-    dragCodeFenceScrollBarTo(codeFenceScrollDragId_, event->position());
+  if (horizontalScrollDragId_.isValid() && (event->buttons() & Qt::LeftButton)) {
+    dragHorizontalScrollBarTo(horizontalScrollDragId_, event->position());
     event->accept();
     return;
   }
@@ -1151,8 +1150,8 @@ void EditorView::mouseReleaseEvent(QMouseEvent* event) {
   cssPaintContext_.pressed = false;
   updateCodeCopyButton();
   diag::updateViewport(viewport());
-  if (event->button() == Qt::LeftButton && codeFenceScrollDragId_.isValid()) {
-    codeFenceScrollDragId_ = NodeId();
+  if (event->button() == Qt::LeftButton && horizontalScrollDragId_.isValid()) {
+    horizontalScrollDragId_ = NodeId();
     event->accept();
     return;
   }
@@ -1384,7 +1383,9 @@ bool EditorView::selectionContainsViewportPoint(const HitTestResult& hit, QPoint
     }
   }
 
-  const QPointF documentPos(viewportPos.x(), viewportPos.y() + scrollY());
+  QPointF documentPos(viewportPos.x(), viewportPos.y() + scrollY());
+  if (selection_.isSingleBlock() && codeFenceScroll_ && !block->horizontalScrollRect(theme_).isEmpty())
+    documentPos.rx() += codeFenceScroll_->offsetFor(block->nodeId());
   for (const QRectF& r : rects) {
     if (r.contains(documentPos)) {
       return true;
@@ -1440,7 +1441,7 @@ void EditorView::inputMethodEvent(QInputMethodEvent* event) {
       layout_->setPreedit(preedit_, preeditFormats_, preeditCursor_);
       blockBuiltAt_.remove(selection_.focus.blockId);
       refreshBlocks({selection_.focus.blockId}, *document_);
-      ensureCodeFenceCursorVisible();
+      ensureHorizontalCursorVisible();
     } else {
       QRect dirty = uniteDocumentRectDirty({}, lastPaintedCaretDocumentRect_, scrollY(), viewport()->size());
       dirty = uniteDocumentRectDirty(dirty, effectiveCursorRect(), scrollY(), viewport()->size());
@@ -1565,7 +1566,7 @@ void EditorView::rebuildLayout(bool preserveViewport) {
     if (selection_.focus.isValid()) {
       // Like ensureCursorVisible below, the typewriter follow stays out of a preserved viewport.
       updateCursorHitFromPosition(preserveViewport ? std::nullopt : caretRow);
-      ensureCodeFenceCursorVisible();
+      ensureHorizontalCursorVisible();
     }
   } else {
     layout_ = std::make_unique<DocumentLayout>();
@@ -1631,6 +1632,8 @@ void EditorView::updateCursorHitFromPosition(std::optional<TypewriterCaretRow> c
   inputMethodState_.schedule();
   cursorHit_ = editor_geometry::hitForCursorPosition(*layout_, theme_, selection_.focus);
   cursorVisible_ = cursorHit_.isValid();
+  if (cursorHit_.zone == HitTestResult::Zone::TableCell)
+    ensureHorizontalCursorVisible();
   updateCodeControls();
   updateTableToolbar();
   // A new paragraph, a line that wrapped or a relayout gives the caret its place only once the

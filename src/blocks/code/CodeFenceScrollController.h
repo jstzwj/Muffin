@@ -8,17 +8,17 @@
 
 namespace muffin {
 
-// Per-code-fence horizontal scroll state, keyed by NodeId. Lives outside BlockLayout because
+// Horizontal scroll state for code fences and tables, keyed by NodeId. Lives outside BlockLayout because
 // BlockLayout is rebuilt on every edit; this survives those rebuilds. The typing path uses
 // CloneMode::PreserveIds, so an offset persists while the user edits the block it belongs to.
 // BlockLayout reads offset/contentWidth at paint/hit time (as a const*); EditorView mutates the
-// offset on wheel/drag; BlockLayoutBuilder writes contentWidth (the longest source line's width)
+// offset on wheel/drag; BlockLayoutBuilder writes contentWidth (the longest line or the table grid)
 // so the scrollbar thumb geometry and the scroll clamp all agree on the same number.
 class CodeFenceScrollController final {
 public:
   struct Entry {
     qreal offset = 0.0;
-    qreal contentWidth = 0.0; // pixel width of the longest source line; 0 until the builder measures it
+    qreal contentWidth = 0.0; // unscrolled content width in pixels
   };
 
   qreal offsetFor(NodeId id) const;
