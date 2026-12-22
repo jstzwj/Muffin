@@ -11,11 +11,9 @@
 #include "render/RenderMetrics.h"
 #include "theme/ChromeStyleSheet.h"
 
-#include <QEasingCurve>
 #include "render/TextLayout.h"
 #include <QLoggingCategory>
 #include <QPair>
-#include <QPropertyAnimation>
 #include <QScrollBar>
 #include <QWheelEvent>
 
@@ -69,12 +67,48 @@ void EditorView::scrollToNode(NodeId id) {
   if (idx < 0) {
     return;
   }
+  stopScrollAnimation();
   viewportScrollRemainder_ = 0.0;
   layout_->ensureBuilt(idx, idx, theme_);
   const qreal targetTop = layout_->slotTop(idx);
   QScrollBar* scrollBar = verticalScrollBar();
   const int target = qBound(scrollBar->minimum(), qRound(targetTop - 24.0), scrollBar->maximum());
   scrollBar->setValue(target);
+  resolveCaretAfterPromotion();
+}
+
+void EditorView::scrollToNodeAnimated(NodeId id) {
+  if (!smoothAnimationsEnabled_) {
+    scrollToNode(id);
+    return;
+  }
+  if (!layout_ || isLayoutPending()) {
+    return;
+  }
+  const qsizetype idx = layout_->topLevelIndexFor(id);
+  if (idx < 0) {
+    return;
+  }
+  stopScrollAnimation();
+  viewportScrollRemainder_ = 0.0;
+  layout_->ensureBuilt(idx, idx, theme_);
+  const qreal targetTop = layout_->slotTop(idx);
+  QScrollBar* scrollBar = verticalScrollBar();
+  const int target = qBound(scrollBar->minimum(), qRound(targetTop - 24.0), scrollBar->maximum());
+  smoothScrollIsTypewriter_ = false;
+  smoothScroll_.scrollTo(
+      target,
+      [this, id]() -> std::optional<int> {
+        if (!layout_ || isLayoutPending()) {
+          return std::nullopt;
+        }
+        const qsizetype slot = layout_->topLevelIndexFor(id);
+        if (slot < 0) {
+          return std::nullopt;
+        }
+        return qRound(layout_->slotTop(slot) - 24.0);
+      },
+      140, 280);
   resolveCaretAfterPromotion();
 }
 
@@ -308,17 +342,9 @@ void EditorView::setTypewriterCursorMiddle(bool enabled) {
   }
 }
 
-void EditorView::ensureScrollAnimation() {
-  if (!scrollAnimation_) {
-    scrollAnimation_ = new QPropertyAnimation(verticalScrollBar(), QByteArrayLiteral("value"), this);
-    scrollAnimation_->setEasingCurve(QEasingCurve(QEasingCurve::OutCubic));
-  }
-}
-
 void EditorView::stopScrollAnimation() {
-  if (scrollAnimation_ && scrollAnimation_->state() == QAbstractAnimation::Running) {
-    scrollAnimation_->stop();
-  }
+  smoothScroll_.stop();
+  smoothScrollIsTypewriter_ = false;
 }
 
 void EditorView::scrollToCursorCenteredAnimated() {
@@ -341,16 +367,20 @@ void EditorView::scrollToCursorCenteredAnimated() {
     return;
   }
 
-  ensureScrollAnimation();
   stopScrollAnimation();
+  if (!smoothAnimationsEnabled_) {
+    scrollBar->setValue(*target);
+    return;
+  }
 
-  const int delta = qAbs(*target - current);
-  const int duration = qBound(100, delta / 2, 300);
-
-  scrollAnimation_->setDuration(duration);
-  scrollAnimation_->setStartValue(current);
-  scrollAnimation_->setEndValue(*target);
-  scrollAnimation_->start();
+  smoothScrollIsTypewriter_ = typewriterMode_;
+  smoothScroll_.scrollTo(
+      *target,
+      [this]() -> std::optional<int> {
+        const QRectF c = effectiveCursorRect();
+        return c.isEmpty() ? std::nullopt : typewriterScrollTarget(c);
+      },
+      110, 280);
 }
 
 const BlockLayout* EditorView::blockAtViewportPos(QPointF viewportPos) const {
@@ -441,8 +471,7 @@ void EditorView::ensureVisibleBuilt() {
   }
   // A typewriter follow that is still scrolling aims at where the estimates put the caret. Once the
   // caret has been resolved against the measured blocks, it is aimed again.
-  const bool following =
-      typewriterMode_ && scrollAnimation_ && scrollAnimation_->state() == QAbstractAnimation::Running;
+  const bool following = typewriterMode_ && smoothScroll_.isAnimating() && smoothScrollIsTypewriter_;
   bool moved = false;
   {
     // Promoting estimated slots to measured ones changes totalHeight; pin the topmost visible block
@@ -470,6 +499,10 @@ bool EditorView::resolveCaretAfterPromotion() {
     return false;
   }
   QRect dirty = uniteDocumentRectDirty({}, effectiveCursorRect(), scrollY(), viewport()->size());
+  const QPointF blockShift = block->rect().topLeft() - cursorHit_.blockRect.topLeft();
+  if (hasVisualCaret_ && !blockShift.isNull()) {
+    visualCaretDocumentRect_.translate(blockShift);
+  }
   updateCursorHitFromPosition();
   dirty = uniteDocumentRectDirty(dirty, effectiveCursorRect(), scrollY(), viewport()->size());
   diag::updateViewport(viewport(), dirty.isEmpty() ? viewport()->rect() : dirty);
@@ -559,6 +592,7 @@ bool EditorView::restoreViewportAnchor(const ViewportAnchor& anchor) {
   }
   QScrollBar* bar = verticalScrollBar();
   const qreal previousScroll = scrollY();
+  const int oldBarValue = bar->value();
   const int target = qBound(bar->minimum(), qRound(logicalScroll), bar->maximum());
   // Keep the fraction even if the integer value does not change. A clamped
   // boundary cannot preserve the anchor, so discard its unreachable remainder.
@@ -569,6 +603,7 @@ bool EditorView::restoreViewportAnchor(const ViewportAnchor& anchor) {
   const bool prev = inScrollBuild_;
   inScrollBuild_ = true;
   bar->setValue(target);
+  smoothScroll_.adjustForLayoutShift(static_cast<qreal>(target - oldBarValue));
   inScrollBuild_ = prev;
   if (scrollY() == previousScroll)
     return false;

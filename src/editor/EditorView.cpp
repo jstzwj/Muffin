@@ -42,7 +42,6 @@
 #include <QLoggingCategory>
 #include <QScrollBar>
 #include <QScopedValueRollback>
-#include <QPropertyAnimation>
 #include <QTimer>
 #include <QVector>
 #include <QWheelEvent>
@@ -52,6 +51,7 @@
 #include <QUrl>
 #include <QKeyEvent>
 #include <algorithm>
+#include <cmath>
 
 namespace muffin {
 
@@ -129,13 +129,18 @@ EditorView::EditorView(QWidget* parent) : QAbstractScrollArea(parent), layout_(s
   cursorTimer_ = new QTimer(this);
   cursorTimer_->setObjectName(QStringLiteral("caretBlink"));
   cursorTimer_->setInterval(qMax(0, QApplication::cursorFlashTime() / 2));
-  QObject::connect(cursorTimer_, &QTimer::timeout, this, [this] {
-    caretBlinkOn_ = !caretBlinkOn_;
-    QRect dirty = uniteDocumentRectDirty({}, lastPaintedCaretDocumentRect_, scrollY(), viewport()->size());
-    dirty = uniteDocumentRectDirty(dirty, effectiveCursorRect(), scrollY(), viewport()->size());
-    if (!dirty.isEmpty()) {
-      diag::updateViewport(viewport(), dirty);
-    }
+  QObject::connect(cursorTimer_, &QTimer::timeout, this, &EditorView::onCaretTimerTick);
+  caretResetClock_.start();
+  caretFrameClock_.start();
+
+  focusOpacityTimer_ = new QTimer(this);
+  focusOpacityTimer_->setObjectName(QStringLiteral("focusOpacity"));
+  focusOpacityTimer_->setTimerType(Qt::PreciseTimer);
+  QObject::connect(focusOpacityTimer_, &QTimer::timeout, this, &EditorView::onFocusOpacityTick);
+
+  smoothScroll_.setAfterStepCallback([this] {
+    updateCodeControls();
+    updateTableToolbar();
   });
 
   codeCopyButton_ = new CodeCopyButton(viewport());
@@ -146,6 +151,7 @@ EditorView::EditorView(QWidget* parent) : QAbstractScrollArea(parent), layout_(s
       codeCopyButton_->showCopied();
   });
   codeLanguageEditor_ = new CodeLanguageEditor(viewport(), this);
+  codeLanguageEditor_->setTheme(theme_);
   codeLanguageEditor_->setSuggestions({
       QStringLiteral("bash"),        QStringLiteral("c"),          QStringLiteral("cpp"),
       QStringLiteral("csharp"),      QStringLiteral("css"),        QStringLiteral("go"),
@@ -163,6 +169,7 @@ EditorView::EditorView(QWidget* parent) : QAbstractScrollArea(parent), layout_(s
   connect(codeLanguageEditor_, &CodeLanguageEditor::languageCommitted, this, &EditorView::codeLanguageCommitted);
 
   tableToolbar_ = new TableToolbar(viewport(), this);
+  tableToolbar_->setTheme(theme_);
   connect(tableToolbar_, &TableToolbar::columnAlignmentRequested, this, &EditorView::tableColumnAlignmentRequested);
   connect(tableToolbar_, &TableToolbar::moreActionsRequested, this, &EditorView::tableMoreActionsRequested);
   connect(tableToolbar_, &TableToolbar::deleteRequested, this, &EditorView::tableDeleteRequested);
@@ -246,6 +253,12 @@ void EditorView::setDocument(const MarkdownDocument& document, QString documentP
     layoutReadingPosition_.reset();
     previewFrame_ = {};
     previewFramePosition_ = {};
+    stopScrollAnimation();
+    resetVisualCaret();
+    focusBlockOpacity_.clear();
+    if (focusOpacityTimer_)
+      focusOpacityTimer_->stop();
+    lastFocusActiveBlock_ = {};
   }
   if (livePreview_ && !layoutReadingPosition_)
     layoutReadingPosition_ = qMakePair(previewFramePosition_, CursorPosition{});
@@ -630,8 +643,13 @@ void EditorView::setTheme(RenderTheme theme) {
   theme_.setFontSizePx(fontSize);
   theme_.setContentWidthPx(contentWidth);
   applyScrollBarStyle();
+  if (codeLanguageEditor_)
+    codeLanguageEditor_->setTheme(theme_);
+  if (tableToolbar_)
+    tableToolbar_->setTheme(theme_);
   syncViewportBackground();
   rebuildLayout();
+  emit themeChanged(theme_);
 }
 
 // Stores the selection and does what follows a change of the caret or the selection, always in
@@ -647,6 +665,8 @@ void EditorView::adoptSelection(SelectionRange selection, bool hitIsFresh) {
   selection_ = selection;
   resetCaretBlink();
   refreshInlineProjectionForSelectionChange(previousSelection);
+  updateVisualCaretTarget();
+  syncFocusOpacityTransitions();
   if (hitIsFresh) {
     ensureHorizontalCursorVisible();
   }
@@ -751,6 +771,8 @@ void EditorView::setEditingLocked(bool locked) {
     // Hide editing controls while keeping selection and copying available.
     cursorVisible_ = false;
     caretBlinkOn_ = false;
+    caretOpacity_ = 0.0;
+    resetVisualCaret();
     if (cursorTimer_) {
       cursorTimer_->stop();
     }
@@ -772,19 +794,172 @@ void EditorView::requestInitialCursor() {
     emit initialCursorRequested();
 }
 
+void EditorView::setSmoothAnimationsEnabled(bool enabled) {
+  if (smoothAnimationsEnabled_ == enabled) {
+    return;
+  }
+  smoothAnimationsEnabled_ = enabled;
+  smoothScroll_.setEnabled(enabled);
+  if (!enabled) {
+    resetVisualCaret();
+    focusBlockOpacity_.clear();
+    if (focusOpacityTimer_) {
+      focusOpacityTimer_->stop();
+    }
+    caretOpacity_ = caretBlinkOn_ ? 1.0 : 0.0;
+  }
+  resetCaretBlink();
+  diag::updateViewport(viewport());
+}
+
+void EditorView::resetVisualCaret() {
+  visualCaretDocumentRect_ = {};
+  hasVisualCaret_ = false;
+  caretGliding_ = false;
+}
+
+void EditorView::updateVisualCaretTarget() {
+  if (!cursorVisible_ || !cursorHit_.isValid()) {
+    resetVisualCaret();
+    return;
+  }
+  const QRectF raw = effectiveCursorRect();
+  if (raw.isEmpty()) {
+    resetVisualCaret();
+    return;
+  }
+  const QRectF target(raw.left(), raw.top(), 1.8, qBound<qreal>(14.0, raw.height(), 96.0));
+  if (!smoothAnimationsEnabled_ || !hasVisualCaret_ || !preedit_.isEmpty() || !isVisible() || !hasFocus()) {
+    visualCaretDocumentRect_ = target;
+    hasVisualCaret_ = true;
+    caretGliding_ = false;
+    return;
+  }
+  const qreal dx = target.left() - visualCaretDocumentRect_.left();
+  const qreal dy = target.top() - visualCaretDocumentRect_.top();
+  const qreal dist = std::hypot(dx, dy);
+  if (dist < 0.5 || dist > 260.0 || std::abs(dy) > qMax<qreal>(120.0, viewport()->height() * 0.45)) {
+    visualCaretDocumentRect_ = target;
+    caretGliding_ = false;
+    return;
+  }
+  caretGliding_ = true;
+  caretFrameClock_.start();
+  if (cursorTimer_) {
+    cursorTimer_->setTimerType(Qt::PreciseTimer);
+    cursorTimer_->setInterval(screenAnimationIntervalMs(this));
+    if (!cursorTimer_->isActive()) {
+      cursorTimer_->start();
+    }
+  }
+}
+
+void EditorView::onCaretTimerTick() {
+  if (!smoothAnimationsEnabled_) {
+    caretBlinkOn_ = !caretBlinkOn_;
+    caretOpacity_ = caretBlinkOn_ ? 1.0 : 0.0;
+    QRect dirty = uniteDocumentRectDirty({}, lastPaintedCaretDocumentRect_, scrollY(), viewport()->size());
+    dirty = uniteDocumentRectDirty(dirty, effectiveCursorRect(), scrollY(), viewport()->size());
+    if (!dirty.isEmpty()) {
+      diag::updateViewport(viewport(), dirty);
+    }
+    return;
+  }
+
+  const qreal dtMs = qBound<qreal>(1.0, static_cast<qreal>(caretFrameClock_.restart()), 50.0);
+  bool needsRepaint = false;
+
+  if (caretGliding_) {
+    const QRectF raw = effectiveCursorRect();
+    if (!cursorVisible_ || !cursorHit_.isValid() || raw.isEmpty()) {
+      resetVisualCaret();
+    } else {
+      const QRectF target(raw.left(), raw.top(), 1.8, qBound<qreal>(14.0, raw.height(), 96.0));
+      constexpr qreal kGlideTauMs = 22.0;
+      const qreal alpha = 1.0 - std::exp(-dtMs / kGlideTauMs);
+      const qreal nextX = visualCaretDocumentRect_.left() + (target.left() - visualCaretDocumentRect_.left()) * alpha;
+      const qreal nextY = visualCaretDocumentRect_.top() + (target.top() - visualCaretDocumentRect_.top()) * alpha;
+      const qreal nextH =
+          visualCaretDocumentRect_.height() + (target.height() - visualCaretDocumentRect_.height()) * alpha;
+      if (std::abs(target.left() - nextX) < 0.35 && std::abs(target.top() - nextY) < 0.35 &&
+          std::abs(target.height() - nextH) < 0.5) {
+        visualCaretDocumentRect_ = target;
+        caretGliding_ = false;
+      } else {
+        visualCaretDocumentRect_ = QRectF(nextX, nextY, 1.8, nextH);
+      }
+      needsRepaint = true;
+    }
+  }
+
+  const int flashMs = QApplication::cursorFlashTime();
+  qreal nextOpacity = 1.0;
+  if (flashMs <= 0 || !hasFocus() || !preedit_.isEmpty() || editingLocked_) {
+    nextOpacity = 1.0;
+    if (!caretGliding_ && cursorTimer_) {
+      cursorTimer_->stop();
+    }
+  } else {
+    const qreal periodMs = static_cast<qreal>(qMax(400, flashMs));
+    const qreal holdMs = qMin<qreal>(360.0, periodMs * 0.34);
+    const qreal elapsed = static_cast<qreal>(caretResetClock_.elapsed());
+    if (elapsed <= holdMs) {
+      nextOpacity = 1.0;
+    } else {
+      const qreal cycle = std::fmod(elapsed - holdMs, periodMs) / periodMs;
+      constexpr qreal kTwoPi = 6.28318530717958647692;
+      const qreal wave = 0.5 * (1.0 + std::cos(cycle * kTwoPi));
+      nextOpacity = wave < 0.04 ? 0.0 : std::pow(wave, 1.15);
+    }
+  }
+
+  if (std::abs(nextOpacity - caretOpacity_) > 0.008) {
+    caretOpacity_ = nextOpacity;
+    caretBlinkOn_ = caretOpacity_ > 0.01;
+    needsRepaint = true;
+  }
+
+  if (needsRepaint) {
+    QRect dirty = uniteDocumentRectDirty({}, lastPaintedCaretDocumentRect_, scrollY(), viewport()->size());
+    dirty = uniteDocumentRectDirty(dirty, caretGliding_ ? visualCaretDocumentRect_ : effectiveCursorRect(), scrollY(),
+                                   viewport()->size());
+    if (!dirty.isEmpty()) {
+      diag::updateViewport(viewport(), dirty);
+    }
+  }
+}
+
 void EditorView::resetCaretBlink() {
   inputMethodState_.schedule();
+  caretResetClock_.start();
+  caretFrameClock_.start();
   caretBlinkOn_ = true;
+  caretOpacity_ = 1.0;
   if (editingLocked_) {
     cursorTimer_->stop(); // 锁定编辑: the caret stays hidden even when the view has focus
     return;
   }
   // Flash time 0 means "no blinking" (accessibility); no focus means no blink (offscreen tests
   // stay deterministic); an active composition replaces the caret entirely.
-  if (hasFocus() && QApplication::cursorFlashTime() > 0 && preedit_.isEmpty()) {
-    cursorTimer_->start();
+  const int flashMs = QApplication::cursorFlashTime();
+  if (smoothAnimationsEnabled_) {
+    cursorTimer_->setTimerType(Qt::PreciseTimer);
+    cursorTimer_->setInterval(screenAnimationIntervalMs(this));
+    if (hasFocus() && preedit_.isEmpty() && (flashMs > 0 || caretGliding_)) {
+      if (!cursorTimer_->isActive()) {
+        cursorTimer_->start();
+      }
+    } else {
+      cursorTimer_->stop();
+    }
   } else {
-    cursorTimer_->stop();
+    cursorTimer_->setTimerType(Qt::CoarseTimer);
+    cursorTimer_->setInterval(qMax(0, flashMs / 2));
+    if (hasFocus() && flashMs > 0 && preedit_.isEmpty()) {
+      cursorTimer_->start();
+    } else {
+      cursorTimer_->stop();
+    }
   }
 }
 
@@ -796,6 +971,8 @@ void EditorView::clearCursor() {
   cursorVisible_ = false;
   cursorTimer_->stop();
   lastPaintedCaretDocumentRect_ = {};
+  resetVisualCaret();
+  syncFocusOpacityTransitions();
   resetSelectionDrag();
   updateCodeControls();
   updateTableToolbar();
@@ -809,8 +986,108 @@ void EditorView::setCodeLanguageSuggestions(QStringList languages) {
 }
 
 void EditorView::setFocusMode(bool enabled) {
+  if (focusMode_ == enabled) {
+    return;
+  }
   focusMode_ = enabled;
+  syncFocusOpacityTransitions();
+  if (!smoothAnimationsEnabled_) {
+    diag::updateViewport(viewport());
+  }
+}
+
+void EditorView::syncFocusOpacityTransitions() {
+  constexpr qreal kDimmedOpacity = 0.35;
+  const NodeId activeTopLevel =
+      (focusMode_ && selection_.focus.isValid() && layout_) ? layout_->topLevelBlockIdFor(selection_.focus.blockId)
+                                                            : NodeId();
+  if (activeTopLevel == lastFocusActiveBlock_ && focusMode_ == lastFocusModeEnabled_) {
+    return;
+  }
+  const NodeId prevActive = lastFocusActiveBlock_;
+  const bool prevEnabled = lastFocusModeEnabled_;
+  lastFocusActiveBlock_ = activeTopLevel;
+  lastFocusModeEnabled_ = focusMode_;
+
+  if (!smoothAnimationsEnabled_ || !layout_ || !isVisible()) {
+    focusBlockOpacity_.clear();
+    if (focusOpacityTimer_) {
+      focusOpacityTimer_->stop();
+    }
+    diag::updateViewport(viewport());
+    return;
+  }
+
+  const QVector<const BlockLayout*> visible =
+      layout_->visibleBlocks(documentViewportRect().adjusted(0, -120, 0, 120), theme_);
+  for (const BlockLayout* block : visible) {
+    if (!block) {
+      continue;
+    }
+    const NodeId id = block->nodeId();
+    const qreal prevOpacity =
+        focusBlockOpacity_.contains(id)
+            ? focusBlockOpacity_.value(id)
+            : ((prevEnabled && prevActive.isValid() && id != prevActive) ? kDimmedOpacity : 1.0);
+    const qreal targetOpacity = (focusMode_ && activeTopLevel.isValid() && id != activeTopLevel) ? kDimmedOpacity : 1.0;
+    if (std::abs(prevOpacity - targetOpacity) > 0.005) {
+      focusBlockOpacity_.insert(id, prevOpacity);
+    } else {
+      focusBlockOpacity_.remove(id);
+    }
+  }
+
+  if (!focusBlockOpacity_.isEmpty() && focusOpacityTimer_) {
+    focusOpacityClock_.start();
+    focusOpacityTimer_->setInterval(screenAnimationIntervalMs(this));
+    if (!focusOpacityTimer_->isActive()) {
+      focusOpacityTimer_->start();
+    }
+  } else if (focusOpacityTimer_) {
+    focusOpacityTimer_->stop();
+  }
   diag::updateViewport(viewport());
+}
+
+void EditorView::onFocusOpacityTick() {
+  constexpr qreal kDimmedOpacity = 0.35;
+  if (!layout_ || !isVisible() || focusBlockOpacity_.isEmpty()) {
+    focusBlockOpacity_.clear();
+    if (focusOpacityTimer_) {
+      focusOpacityTimer_->stop();
+    }
+    return;
+  }
+  const qreal dtMs = qBound<qreal>(1.0, static_cast<qreal>(focusOpacityClock_.restart()), 50.0);
+  constexpr qreal kFocusTauMs = 55.0;
+  const qreal alpha = 1.0 - std::exp(-dtMs / kFocusTauMs);
+  const NodeId activeTopLevel =
+      (focusMode_ && selection_.focus.isValid()) ? layout_->topLevelBlockIdFor(selection_.focus.blockId) : NodeId();
+
+  QRect dirty;
+  for (auto it = focusBlockOpacity_.begin(); it != focusBlockOpacity_.end();) {
+    const qreal target = (focusMode_ && activeTopLevel.isValid() && it.key() != activeTopLevel) ? kDimmedOpacity : 1.0;
+    const qreal next = it.value() + (target - it.value()) * alpha;
+    if (const BlockLayout* block = layout_->blockIfPromoted(it.key())) {
+      const QRect viewRect = block->rect().translated(0, -scrollY()).adjusted(-4, -4, 4, 4).toAlignedRect() &
+                             viewport()->rect();
+      if (!viewRect.isEmpty()) {
+        dirty = dirty.united(viewRect);
+      }
+    }
+    if (std::abs(target - next) < 0.006) {
+      it = focusBlockOpacity_.erase(it);
+    } else {
+      it.value() = next;
+      ++it;
+    }
+  }
+  if (!dirty.isEmpty()) {
+    diag::updateViewport(viewport(), dirty);
+  }
+  if (focusBlockOpacity_.isEmpty() && focusOpacityTimer_) {
+    focusOpacityTimer_->stop();
+  }
 }
 
 void EditorView::retranslateAccessibility() {
@@ -836,6 +1113,12 @@ bool EditorView::event(QEvent* event) {
     scheduleResourceRefresh();
   if (event->type() == QEvent::Hide && cssPaintTimer_)
     cssPaintTimer_->stop();
+  if (event->type() == QEvent::Hide && focusOpacityTimer_) {
+    focusOpacityTimer_->stop();
+    focusBlockOpacity_.clear();
+  }
+  if (event->type() == QEvent::Hide)
+    stopScrollAnimation();
   if (event->type() == QEvent::Hide && viewportPrefetchTimer_)
     viewportPrefetchTimer_->stop();
   if (event->type() == QEvent::Hide)
@@ -990,6 +1273,11 @@ void EditorView::wheelEvent(QWheelEvent* event) {
     event->accept();
     updateCodeControls();
     updateTableToolbar();
+    return;
+  }
+  smoothScrollIsTypewriter_ = false;
+  if (smoothScroll_.handleWheel(event)) {
+    event->accept();
     return;
   }
   stopScrollAnimation();
@@ -1310,6 +1598,8 @@ void EditorView::focusOutEvent(QFocusEvent* event) {
   }
   cursorTimer_->stop();
   caretBlinkOn_ = true; // unfocused: steady caret, no blink
+  caretOpacity_ = 1.0;
+  caretGliding_ = false;
 }
 
 void EditorView::resetComposition() {
@@ -1632,6 +1922,8 @@ void EditorView::updateCursorHitFromPosition(std::optional<TypewriterCaretRow> c
   inputMethodState_.schedule();
   cursorHit_ = editor_geometry::hitForCursorPosition(*layout_, theme_, selection_.focus);
   cursorVisible_ = cursorHit_.isValid();
+  updateVisualCaretTarget();
+  syncFocusOpacityTransitions();
   if (cursorHit_.zone == HitTestResult::Zone::TableCell)
     ensureHorizontalCursorVisible();
   updateCodeControls();

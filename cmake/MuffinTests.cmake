@@ -489,6 +489,7 @@ muffin_add_test(NAME MuffinInputShiftTabDedentTest     SOURCE tests/editor/Input
 muffin_add_test(NAME MuffinInputAlignIndentTest        SOURCE tests/editor/InputAlignIndentTest.cpp        LINK MuffinUi RESOURCE_LOCK)
 muffin_add_test(NAME MuffinInputAutoPairTest           SOURCE tests/editor/InputAutoPairTest.cpp          LINK MuffinUi RESOURCE_LOCK)
 muffin_add_test(NAME MuffinEmojiTriggerTest            SOURCE tests/editor/EmojiTriggerTest.cpp           LINK MuffinUi RESOURCE_LOCK)
+muffin_add_test(NAME MuffinSmoothPolishTest            SOURCE tests/editor/SmoothPolishTest.cpp           LINK MuffinUi EXTRA_LINK Qt6::Test EXTRA_SOURCES ${MUFFIN_THEMES_QRC} RESOURCE_LOCK)
 muffin_add_test(NAME MuffinOrderedListMarkerCursorTest SOURCE tests/editor/OrderedListMarkerCursorTest.cpp LINK MuffinUi RESOURCE_LOCK)
 muffin_add_test(NAME MuffinInputLazyBlockTest          SOURCE tests/editor/InputLazyBlockTest.cpp          LINK MuffinUi RESOURCE_LOCK)
 muffin_add_test(NAME MuffinBackspaceEmptyListItemTest  SOURCE tests/editor/BackspaceEmptyListItemTest.cpp  LINK MuffinUi RESOURCE_LOCK)

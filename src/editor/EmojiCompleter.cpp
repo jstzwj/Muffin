@@ -1,5 +1,8 @@
 #include "editor/EmojiCompleter.h"
 
+#include "theme/ChromeStyleSheet.h"
+#include "theme/RenderTheme.h"
+
 #include <QFile>
 #include <QGraphicsDropShadowEffect>
 #include <QListView>
@@ -7,6 +10,21 @@
 #include <QTextStream>
 
 namespace muffin {
+
+namespace {
+
+QColor blendEmojiColor(const QColor& from, const QColor& to, qreal amount) {
+  if (!from.isValid())
+    return to;
+  if (!to.isValid())
+    return from;
+  const qreal t = qBound<qreal>(0.0, amount, 1.0);
+  const qreal inv = 1.0 - t;
+  return QColor::fromRgbF(from.redF() * inv + to.redF() * t, from.greenF() * inv + to.greenF() * t,
+                          from.blueF() * inv + to.blueF() * t, 1.0);
+}
+
+} // namespace
 
 QVector<EmojiEntry> BundledEmojiProvider::matches(const QString& prefix, int max) const {
   load();
@@ -64,6 +82,62 @@ EmojiCompleter::~EmojiCompleter() {
   delete popup_.data();
 }
 
+void EmojiCompleter::setTheme(const RenderTheme& theme) {
+  const QColor pageBg = theme.pageBackgroundColor().isValid() ? theme.pageBackgroundColor() : theme.backgroundColor();
+  const QColor bg = pageBg.isValid() ? pageBg : QColor(Qt::white);
+  const QColor text = theme.textColor().isValid() ? theme.textColor() : QColor(51, 51, 51);
+  const bool isDark = bg.lightness() < 128;
+
+  const QColor surface = isDark ? blendEmojiColor(bg, QColor(Qt::white), 0.07) : bg;
+  QColor border = theme.codeBorderColor().isValid() ? theme.codeBorderColor() : blendEmojiColor(surface, text, 0.16);
+  border.setAlpha(255);
+  if (isDark)
+    border = blendEmojiColor(surface, text, 0.22);
+
+  const QColor accent = theme.linkColor().isValid() ? theme.linkColor() : QColor(47, 128, 237);
+  palette_.background = surface;
+  palette_.text = text;
+  palette_.border = border;
+  palette_.hover = blendEmojiColor(surface, text, isDark ? 0.08 : 0.05);
+  palette_.selected = blendEmojiColor(surface, accent, isDark ? 0.28 : 0.14);
+  palette_.shadow = isDark ? QColor(0, 0, 0, 115) : QColor(15, 23, 42, 35);
+  applyTheme();
+}
+
+void EmojiCompleter::applyTheme() {
+  if (!popup_) {
+    return;
+  }
+  popup_->setStyleSheet(QStringLiteral("QListView#emojiPopup {"
+                                       "  background:%1;"
+                                       "  color:%2;"
+                                       "  border:1px solid %3;"
+                                       "  border-radius:6px;"
+                                       "  padding:4px 0;"
+                                       "  outline:0;"
+                                       "  font-size:13px;"
+                                       "}"
+                                       "QListView#emojiPopup::item {"
+                                       "  min-height:26px;"
+                                       "  padding:3px 12px;"
+                                       "}"
+                                       "QListView#emojiPopup::item:hover {"
+                                       "  background:%4;"
+                                       "  color:%2;"
+                                       "}"
+                                       "QListView#emojiPopup::item:selected {"
+                                       "  background:%5;"
+                                       "  color:%2;"
+                                       "}")
+                            .arg(palette_.background.name(QColor::HexRgb), palette_.text.name(QColor::HexRgb),
+                                 palette_.border.name(QColor::HexRgb), palette_.hover.name(QColor::HexRgb),
+                                 palette_.selected.name(QColor::HexRgb)) +
+                        scrollBarStyleSheet(palette_.background, palette_.text));
+  if (auto* shadow = qobject_cast<QGraphicsDropShadowEffect*>(popup_->graphicsEffect())) {
+    shadow->setColor(palette_.shadow);
+  }
+}
+
 void EmojiCompleter::ensurePopup() {
   if (popup_) {
     return;
@@ -75,28 +149,12 @@ void EmojiCompleter::ensurePopup() {
   popup_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   popup_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
   popup_->setFocusPolicy(Qt::NoFocus);
-  popup_->setStyleSheet(QStringLiteral("QListView#emojiPopup {"
-                                       "  background:#ffffff;"
-                                       "  color:#333333;"
-                                       "  border:1px solid #e1e4e8;"
-                                       "  border-radius:6px;"
-                                       "  padding:4px 0;"
-                                       "  outline:0;"
-                                       "  font-size:13px;"
-                                       "}"
-                                       "QListView#emojiPopup::item {"
-                                       "  min-height:26px;"
-                                       "  padding:3px 12px;"
-                                       "}"
-                                       "QListView#emojiPopup::item:selected {"
-                                       "  background:#f1f6ff;"
-                                       "  color:#111111;"
-                                       "}"));
   auto* shadow = new QGraphicsDropShadowEffect(popup_);
   shadow->setBlurRadius(14.0);
   shadow->setOffset(0.0, 3.0);
-  shadow->setColor(QColor(15, 23, 42, 35));
+  shadow->setColor(palette_.shadow);
   popup_->setGraphicsEffect(shadow);
+  applyTheme();
 
   model_ = new QStringListModel(popup_);
   popup_->setModel(model_);

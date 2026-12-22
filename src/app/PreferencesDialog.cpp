@@ -1,4 +1,5 @@
 #include "app/PreferencesDialog.h"
+#include "app/DwmPopupBorderFilter.h"
 
 #include "theme/ChromeStyleSheet.h"
 
@@ -185,6 +186,8 @@ void muffin::PreferencesDialog::setThemeDefinition(const ThemeDefinition& defini
     appearancePage_->setPreviewTheme(definition);
   setPalette(dialogPalette(themeDefinition_));
   setStyleSheet(dialogStyleSheet(themeDefinition_));
+  DwmPopupBorderFilter::applyNativeTitleBarTheme(this, themeDefinition_.colors.canvas,
+                                                 themeDefinition_.colors.chromeText, themeDefinition_.colors.isDark);
 }
 
 void muffin::PreferencesDialog::setStatusBarVisible(bool visible) {
@@ -216,6 +219,12 @@ void muffin::PreferencesDialog::changeEvent(QEvent* event) {
     retranslateUi();
   }
   QDialog::changeEvent(event);
+}
+
+void muffin::PreferencesDialog::showEvent(QShowEvent* event) {
+  QDialog::showEvent(event);
+  DwmPopupBorderFilter::applyNativeTitleBarTheme(this, themeDefinition_.colors.canvas,
+                                                 themeDefinition_.colors.chromeText, themeDefinition_.colors.isDark);
 }
 
 void muffin::PreferencesDialog::retranslateUi() {

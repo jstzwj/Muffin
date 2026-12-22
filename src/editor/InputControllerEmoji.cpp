@@ -30,6 +30,8 @@ EmojiCompleter* InputController::ensureEmojiCompleter() {
     return emojiCompleter_;
   }
   emojiCompleter_ = new EmojiCompleter(ctx_.view->viewport(), emojiProvider_, this);
+  emojiCompleter_->setTheme(ctx_.view->theme());
+  connect(ctx_.view, &EditorView::themeChanged, emojiCompleter_, &EmojiCompleter::setTheme);
   connect(emojiCompleter_, &EmojiCompleter::accepted, this, [this](const QString& glyph) { insertEmoji(glyph); });
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, emojiCompleter_, [this](Qt::ApplicationState state) {
     if (state != Qt::ApplicationActive)
@@ -127,6 +129,7 @@ void InputController::maybeUpdateEmojiPopup() {
     return;
   }
   EmojiCompleter* completer = ensureEmojiCompleter();
+  completer->setTheme(ctx_.view->theme());
   completer->present(code, anchor);
   emojiColonStart_ = completer->isVisible() ? colon : -1;
 }

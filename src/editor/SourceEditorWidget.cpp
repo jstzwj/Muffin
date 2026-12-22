@@ -156,6 +156,18 @@ void muffin::SourceEditorWidget::centerCursor() {
   editor_->centerCursor();
 }
 
+void muffin::SourceEditorWidget::centerCursorAnimated() {
+  editor_->centerCursorAnimated();
+}
+
+void muffin::SourceEditorWidget::setSmoothAnimationsEnabled(bool enabled) {
+  editor_->setSmoothAnimationsEnabled(enabled);
+}
+
+bool muffin::SourceEditorWidget::smoothAnimationsEnabled() const {
+  return editor_->smoothAnimationsEnabled();
+}
+
 void muffin::SourceEditorWidget::setFocusMode(bool enabled) {
   editor_->setFocusMode(enabled);
 }

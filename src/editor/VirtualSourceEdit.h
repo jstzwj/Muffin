@@ -2,6 +2,7 @@
 
 #include "editor/InputMethodState.h"
 #include "editor/SelectionAutoScroll.h"
+#include "editor/SmoothScrollController.h"
 
 #include "document/PieceTable.h"
 #include "editor/SourceLineHeightIndex.h"
@@ -10,11 +11,13 @@
 
 #include <QAbstractScrollArea>
 #include <QColor>
+#include <QElapsedTimer>
 #include <QFont>
 #include <QHash>
 #include <QList>
 #include <QPoint>
 #include <QRect>
+#include <QRectF>
 #include <QString>
 #include <QTextLayout>
 #include <QVector>
@@ -126,6 +129,9 @@ public:
 
   void ensureCursorVisible();
   void centerCursor();
+  void centerCursorAnimated();
+  void setSmoothAnimationsEnabled(bool enabled);
+  bool smoothAnimationsEnabled() const { return smoothAnimationsEnabled_; }
   void setFocusMode(bool enabled);
   void setTypewriterMode(bool enabled, bool cursorMiddle);
   ViewportPosition viewportPosition() const;
@@ -154,6 +160,7 @@ protected:
   void changeEvent(QEvent* event) override;
   void paintEvent(QPaintEvent* event) override;
   void resizeEvent(QResizeEvent* event) override;
+  void wheelEvent(QWheelEvent* event) override;
   void keyPressEvent(QKeyEvent* event) override;
   void mousePressEvent(QMouseEvent* event) override;
   void mouseMoveEvent(QMouseEvent* event) override;
@@ -213,6 +220,11 @@ private:
   void moveCursorTo(qsizetype position, bool keepAnchor);
   std::pair<qsizetype, qsizetype> wordRangeAt(qsizetype position) const;
   void resetCursorBlink();
+  void onCaretTimerTick();
+  void updateVisualCaretTarget();
+  void resetVisualCaret();
+  void syncFocusOpacityTransitions();
+  void onFocusOpacityTick();
   void updateReadOnlyState();
   void emitCursorPosition();
   void updateHistorySelection();
@@ -251,6 +263,8 @@ private:
   bool focusMode_ = false;
   bool typewriterMode_ = false;
   bool typewriterCursorMiddle_ = true;
+  bool smoothAnimationsEnabled_ = false;
+  SmoothScrollController smoothScroll_{this};
   bool draggingSelection_ = false;
   SelectionAutoScroll selectionScroll_{this, [this](QPointF point) { updateDragSelection(point); }};
   bool selectionDragPending_ = false;
@@ -267,6 +281,17 @@ private:
   bool applyingEdit_ = false;
   bool readOnly_ = false;
   bool cursorVisible_ = true;
+  qreal caretOpacity_ = 1.0;
+  QElapsedTimer caretResetClock_;
+  QElapsedTimer caretFrameClock_;
+  QRectF visualCaretDocRect_;
+  bool hasVisualCaret_ = false;
+  bool caretGliding_ = false;
+  QHash<int, qreal> focusLineOpacity_;
+  QTimer* focusOpacityTimer_ = nullptr;
+  QElapsedTimer focusOpacityClock_;
+  int lastFocusLine_ = -1;
+  bool lastFocusMode_ = false;
   QTimer* cursorTimer_ = nullptr;
   QVector<EditRecord> undoStack_;
   QVector<EditRecord> redoStack_;

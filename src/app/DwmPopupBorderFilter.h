@@ -1,8 +1,12 @@
 #pragma once
 
+#include "Export.h"
+
+#include <QColor>
 #include <QObject>
 
 class QApplication;
+class QWidget;
 
 namespace muffin {
 
@@ -23,13 +27,18 @@ namespace muffin {
 // is Qt::Popup and clears their border colour. QEvent::WinIdChange is too
 // early (same reason QWindows11Style waits for Show), and Show re-fires on
 // every open, which also re-applies the attribute if DWM reset it.
-class DwmPopupBorderFilter : public QObject {
+class MUFFIN_UI_EXPORT DwmPopupBorderFilter : public QObject {
   Q_OBJECT
 
 public:
   // Installs the filter on the application. No-op on non-Windows platforms
   // and on Windows versions without DWMWA_BORDER_COLOR (pre-Windows 11).
   static void install(QApplication& app);
+
+  // Syncs the OS-drawn title bar (dark mode + Windows 11 caption/text color)
+  // to match the active theme. Safe to call on any platform (no-op off Windows)
+  // and safe before native window creation (no-op until WA_WState_Created).
+  static void applyNativeTitleBarTheme(QWidget* window, const QColor& captionColor, const QColor& textColor, bool dark);
 
 protected:
   bool eventFilter(QObject* watched, QEvent* event) override;

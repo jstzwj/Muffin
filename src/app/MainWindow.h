@@ -120,6 +120,7 @@ protected:
   void closeEvent(QCloseEvent* event) override;
   void changeEvent(QEvent* event) override;
   void showEvent(QShowEvent* event) override;
+  void resizeEvent(QResizeEvent* event) override;
 
 private:
   bool confirmWindowClose();
@@ -252,6 +253,7 @@ private:
   bool reducedMotion() const;
   void animateSidebarWidth(int from, int to);
   void showViewSwitchOverlay(const QPixmap& snapshot);
+  void showThemeSwitchOverlay(const QPixmap& snapshot);
   int zoomPercent() const;
   void setZoomPercent(int percent);
   int fontSizePx() const;
@@ -283,9 +285,9 @@ private:
   void redoEdit();
   void applyTheme(QString name);
   // Toggle the OS-drawn title bar (Windows caption + system buttons) to match
-  // the theme brightness. Style sheets can't reach it; on Windows this calls
-  // DwmSetWindowAttribute, elsewhere it's a no-op.
-  void applyNativeTitleBarDarkMode(bool dark);
+  // the active theme's brightness and caption colors. Style sheets can't reach it;
+  // on Windows this calls DwmSetWindowAttribute, elsewhere it's a no-op.
+  void applyNativeTitleBarTheme(const ThemeColors& colors);
   // Theme menu is enumerated from ThemeManager::themes() (built-ins +
   // imported custom themes), so it is rebuilt rather than a fixed command list.
   void rebuildThemesMenu();
@@ -450,6 +452,9 @@ private:
   // Sidebar width transition; per-document view transitions live with their tab.
   QVariantAnimation* sidebarAnimation_ = nullptr;
   int sidebarTargetWidth_ = 260;
+  QLabel* themeSwitchOverlay_ = nullptr;
+  QPropertyAnimation* themeOverlayAnimation_ = nullptr;
+  QString lastAppliedThemeName_;
   QTimer* wordCountTimer_ = nullptr;
   QTimer* outlineTimer_ = nullptr;
   QTimer* sessionSaveTimer_ = nullptr;

@@ -30,11 +30,17 @@ void showMatch(DocumentTab* tab, const SearchResults& results) {
   tab->lastFindLength = match.length;
   if (tab->hasSourcePane()) {
     tab->editor->setSelection(match.start, match.start + match.length);
-    tab->editor->ensureCursorVisible();
+    if (tab->editor->smoothAnimationsEnabled())
+      tab->editor->centerCursorAnimated();
+    else
+      tab->editor->ensureCursorVisible();
     tab->synchronizeViewports(true);
   } else {
     tab->editorController.selectSourceRange(match.start, match.start + match.length);
-    tab->renderView->scrollToCursorCentered();
+    if (tab->renderView->smoothAnimationsEnabled())
+      tab->renderView->scrollToCursorCenteredAnimated();
+    else
+      tab->renderView->scrollToCursorCentered();
   }
   tab->findBar->setResultInfo(results.selectedIndex, results.totalMatches);
 }

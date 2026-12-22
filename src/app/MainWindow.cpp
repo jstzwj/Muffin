@@ -1,5 +1,6 @@
 #include "app/MainWindow.h"
 #include "app/ChromeIconButton.h"
+#include "app/DwmPopupBorderFilter.h"
 #include "editor/ShortcutSettings.h"
 #include "app/FileOpenConfirmation.h"
 #include "diagnostics/ScopedPerfProbe.h"
@@ -55,21 +56,6 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
-
-#if defined(Q_OS_WIN)
-// Dark-mode title bar: the OS draws the caption (title text + min/max/close
-// buttons), so Qt style sheets cannot reach it. Toggling the DWM attribute
-// below makes that caption follow the theme's brightness. NOMINMAX /
-// WIN32_LEAN_AND_MEAN keep <windows.h> from clashing with Qt/std symbols.
-#define WIN32_LEAN_AND_MEAN
-#define NOMINMAX
-#include <windows.h>
-#include <dwmapi.h>
-#pragma comment(lib, "dwmapi")
-#ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
-#define DWMWA_USE_IMMERSIVE_DARK_MODE 20
-#endif
-#endif
 
 namespace {
 
@@ -295,21 +281,25 @@ void muffin::MainWindow::changeEvent(QEvent* event) {
 
 void muffin::MainWindow::showEvent(QShowEvent* event) {
   QMainWindow::showEvent(event);
-  // DWM dark-mode often only takes hold once the window is actually shown, so
-  // re-apply on reveal (cheap; one Win32 call) to cover the startup path.
-  applyNativeTitleBarDarkMode(themeManager_.currentDefinition().colors.isDark);
+  // DWM dark-mode and caption color often only take hold once the window is
+  // actually shown, so re-apply on reveal to cover the startup path.
+  applyNativeTitleBarTheme(themeManager_.currentDefinition().colors);
   QTimer::singleShot(0, this, [this] { restoreTabViewState(tab_); });
 }
 
-void muffin::MainWindow::applyNativeTitleBarDarkMode(bool dark) {
-#if defined(Q_OS_WIN)
-  if (HWND hwnd = reinterpret_cast<HWND>(winId())) {
-    const BOOL value = dark ? TRUE : FALSE;
-    DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &value, sizeof(value));
+void muffin::MainWindow::resizeEvent(QResizeEvent* event) {
+  QMainWindow::resizeEvent(event);
+  if (themeSwitchOverlay_ && themeSwitchOverlay_->isVisible()) {
+    if (themeOverlayAnimation_) {
+      themeOverlayAnimation_->stop();
+    }
+    themeSwitchOverlay_->hide();
+    themeSwitchOverlay_->setPixmap(QPixmap());
   }
-#else
-  Q_UNUSED(dark);
-#endif
+}
+
+void muffin::MainWindow::applyNativeTitleBarTheme(const ThemeColors& colors) {
+  DwmPopupBorderFilter::applyNativeTitleBarTheme(this, colors.chromeBackground, colors.chromeText, colors.isDark);
 }
 
 void muffin::MainWindow::setupUi() {
@@ -707,11 +697,11 @@ void muffin::MainWindow::activateOutlineNode(NodeId nodeId, SourceRange sourceRa
   if (tab_->backend->isSourceMode()) {
     syncSourceEditorIfNeeded();
     tab_->editor->setCursorPosition(sourceRange.byteStart);
-    tab_->editor->centerCursor();
+    tab_->editor->centerCursorAnimated();
     tab_->editor->setFocus(Qt::OtherFocusReason);
     return;
   }
-  tab_->renderView->scrollToNode(nodeId);
+  tab_->renderView->scrollToNodeAnimated(nodeId);
   tab_->renderView->setFocus(Qt::OtherFocusReason);
 }
 
@@ -806,14 +796,17 @@ void muffin::MainWindow::showViewSwitchOverlay(const QPixmap& snapshot) {
   if (!tab_->viewSwitchOverlay) {
     tab_->viewSwitchOverlay = new QLabel(tab_->viewStack);
     tab_->viewSwitchOverlay->setAlignment(Qt::AlignCenter);
+    tab_->viewSwitchOverlay->setAttribute(Qt::WA_TransparentForMouseEvents);
     auto* opacity = new QGraphicsOpacityEffect(tab_->viewSwitchOverlay);
     opacity->setOpacity(1.0);
     tab_->viewSwitchOverlay->setGraphicsEffect(opacity);
     tab_->overlayOpacityAnimation = new QPropertyAnimation(opacity, QByteArrayLiteral("opacity"), tab_);
     tab_->overlayOpacityAnimation->setDuration(120);
     tab_->overlayOpacityAnimation->setEasingCurve(QEasingCurve::OutCubic);
-    connect(tab_->overlayOpacityAnimation, &QPropertyAnimation::finished, tab_,
-            [document = tab_] { document->viewSwitchOverlay->hide(); });
+    connect(tab_->overlayOpacityAnimation, &QPropertyAnimation::finished, tab_, [document = tab_] {
+      document->viewSwitchOverlay->hide();
+      document->viewSwitchOverlay->setPixmap(QPixmap());
+    });
   }
   tab_->viewSwitchOverlay->setPixmap(snapshot);
   tab_->viewSwitchOverlay->setGeometry(tab_->viewStack->rect());
@@ -823,6 +816,38 @@ void muffin::MainWindow::showViewSwitchOverlay(const QPixmap& snapshot) {
   tab_->overlayOpacityAnimation->setStartValue(1.0);
   tab_->overlayOpacityAnimation->setEndValue(0.0);
   tab_->overlayOpacityAnimation->start();
+}
+
+void muffin::MainWindow::showThemeSwitchOverlay(const QPixmap& snapshot) {
+  if (snapshot.isNull()) {
+    return;
+  }
+  if (!themeSwitchOverlay_) {
+    themeSwitchOverlay_ = new QLabel(this);
+    themeSwitchOverlay_->setObjectName(QStringLiteral("ThemeSwitchOverlay"));
+    themeSwitchOverlay_->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    themeSwitchOverlay_->setAttribute(Qt::WA_TransparentForMouseEvents);
+    auto* opacity = new QGraphicsOpacityEffect(themeSwitchOverlay_);
+    opacity->setOpacity(1.0);
+    themeSwitchOverlay_->setGraphicsEffect(opacity);
+    themeOverlayAnimation_ = new QPropertyAnimation(opacity, QByteArrayLiteral("opacity"), this);
+    themeOverlayAnimation_->setDuration(160);
+    themeOverlayAnimation_->setEasingCurve(QEasingCurve::OutCubic);
+    connect(themeOverlayAnimation_, &QPropertyAnimation::finished, this, [this] {
+      if (themeSwitchOverlay_) {
+        themeSwitchOverlay_->hide();
+        themeSwitchOverlay_->setPixmap(QPixmap());
+      }
+    });
+  }
+  themeSwitchOverlay_->setPixmap(snapshot);
+  themeSwitchOverlay_->setGeometry(rect());
+  themeSwitchOverlay_->raise();
+  themeSwitchOverlay_->show();
+  themeOverlayAnimation_->stop();
+  themeOverlayAnimation_->setStartValue(1.0);
+  themeOverlayAnimation_->setEndValue(0.0);
+  themeOverlayAnimation_->start();
 }
 
 void muffin::MainWindow::printDocument() {
@@ -1001,6 +1026,11 @@ void muffin::MainWindow::loadAppearanceSettings() {
   setContentWidthPx(settings.value(QStringLiteral("appearance/contentWidthPx"), 0).toInt());
 
   restorePersistentActionStates();
+  const bool smooth = !reducedMotion();
+  for (DocumentTab* document : documentTabs()) {
+    document->renderView->setSmoothAnimationsEnabled(smooth);
+    document->editor->setSmoothAnimationsEnabled(smooth);
+  }
   setFocusMode(settings.value(QStringLiteral("appearance/focusMode"), false).toBool());
 
   if (QAction* action = commands_.action(QStringLiteral("view.word_wrap")); action && !action->isChecked()) {
@@ -1062,6 +1092,18 @@ void muffin::MainWindow::saveAppearanceTypewriterMode(bool enabled) const {
 void muffin::MainWindow::applyTheme(QString name) {
   static const QLoggingCategory themePerf("muffin.perf.detail", QtWarningMsg);
   muffin::diag::ScopedPerfProbe perf("theme.apply", themePerf);
+  QPixmap outgoingSnapshot;
+  if (isVisible() && !reducedMotion() && !lastAppliedThemeName_.isEmpty() && lastAppliedThemeName_ != name &&
+      width() > 0 && height() > 0) {
+    if (themeOverlayAnimation_) {
+      themeOverlayAnimation_->stop();
+    }
+    if (themeSwitchOverlay_) {
+      themeSwitchOverlay_->hide();
+      themeSwitchOverlay_->setPixmap(QPixmap());
+    }
+    outgoingSnapshot = grab();
+  }
   const RenderTheme theme = [&] {
     muffin::diag::ScopedPerfProbe snapshotPerf("theme.snapshot", themePerf);
     return themeManager_.currentTheme(zoomPercent_, fontSizePx_, TypographyOverrides::load());
@@ -1103,5 +1145,9 @@ void muffin::MainWindow::applyTheme(QString name) {
     statusBar_->applyThemeColors(theme.backgroundColor(), theme.textColor(), theme.mutedTextColor(), def.colors.border);
   }
 
-  applyNativeTitleBarDarkMode(def.colors.isDark);
+  applyNativeTitleBarTheme(def.colors);
+  lastAppliedThemeName_ = name;
+  if (!outgoingSnapshot.isNull()) {
+    showThemeSwitchOverlay(outgoingSnapshot);
+  }
 }

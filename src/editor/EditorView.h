@@ -3,6 +3,7 @@
 #include "editor/InputMethodState.h"
 #include "blocks/code/CodeFenceScrollController.h"
 #include "editor/SelectionAutoScroll.h"
+#include "editor/SmoothScrollController.h"
 
 #include "document/TopLevelRangeChange.h"
 #include "document/BlockStructure.h"
@@ -29,7 +30,6 @@
 #include <functional>
 #include <optional>
 
-class QPropertyAnimation;
 class QTimer;
 class QWidget;
 
@@ -114,6 +114,7 @@ public:
     return themeViewport_ ? themeViewport_->contentsRect().size() : viewport()->size();
   }
   void scrollToNode(NodeId id);
+  void scrollToNodeAnimated(NodeId id);
   CursorPosition specialAnchorTarget(const QString& href) const;
   ViewportPosition viewportPosition() const;
   // Resolve textPosition through the owner's source/cursor mapper after parsing.
@@ -121,6 +122,8 @@ public:
   void ensureCursorVisible();
   void scrollToCursorCentered();
   void scrollToCursorCenteredAnimated();
+  void setSmoothAnimationsEnabled(bool enabled);
+  bool smoothAnimationsEnabled() const { return smoothAnimationsEnabled_; }
   void setTypewriterMode(bool enabled);
   // editor/typewriterCursorMiddle: when typewriter mode is on, keep the cursor centered (on) or
   // only scroll when it leaves the comfort margins (off).
@@ -147,6 +150,7 @@ public:
   QRectF effectiveCursorRect() const;
 
 signals:
+  void themeChanged(const RenderTheme& theme);
   // Finish queued model changes before resolving a pointer against layout IDs
   // and source ranges. Painting may be deferred; editing targets may not.
   void hitTestAboutToStart() const;
@@ -305,6 +309,11 @@ private:
   // Restart the caret blink phase (visible + timer armed when focused, not flashing-disabled,
   // and no active composition). Called from every caret-moving entry point.
   void resetCaretBlink();
+  void onCaretTimerTick();
+  void updateVisualCaretTarget();
+  void resetVisualCaret();
+  void syncFocusOpacityTransitions();
+  void onFocusOpacityTick();
   void requestInitialCursor();
   // Manual multi-click counter (Qt has no triple-click event): press→1, dblclick→2, press→3
   // within doubleClickInterval() and ~4px of the last click. Count 3 selects the block's text.
@@ -376,7 +385,6 @@ private:
   void finishSelectionDrag();
   void resetSelectionDrag();
   void updateMouseCursor(QPointF viewportPos);
-  void ensureScrollAnimation();
   void stopScrollAnimation();
   // Horizontal scrolling within a table or code fence.
   bool scrollBlockHorizontally(QWheelEvent* event, bool horizontal);
@@ -434,7 +442,9 @@ private:
   bool typewriterCursorMiddle_ = true;
   bool focusMode_ = false;
   bool editingLocked_ = false; // 锁定编辑: no caret, no inline popups, no text input
-  QPropertyAnimation* scrollAnimation_ = nullptr;
+  bool smoothAnimationsEnabled_ = false;
+  bool smoothScrollIsTypewriter_ = false;
+  SmoothScrollController smoothScroll_{this};
   NodeId editingHtmlBlockId_;
   // Per-block coalesce of the per-keystroke double-refresh (immediate selection refresh + deferred
   // BrushQueue edit refresh both rebuild the same block). A block is skipped only if it was last
@@ -476,9 +486,20 @@ private:
   bool togglingTaskCheckbox_ = false;
   bool loading_ = false;           // set by setLoading; paintEvent shows a loading hint while true
   QTimer* loadingTimer_ = nullptr; // idle-gated: runs only while loading_, advancing loadingPhase_
-  QTimer* cursorTimer_ = nullptr;  // caret blink; runs only while focused with a caret, no preedit
+  QTimer* cursorTimer_ = nullptr;  // caret blink (and smooth breathe/glide when animations enabled)
   bool caretBlinkOn_ = true;       // blink phase; stays true unfocused/offscreen (steady caret)
-  qreal loadingPhase_ = 0.0;       // 0..1 head position of the bright wave around the dot ring
+  qreal caretOpacity_ = 1.0;       // continuous caret alpha for smooth breathing
+  QElapsedTimer caretResetClock_;  // tracks solid-hold + smooth breathing cycle
+  QElapsedTimer caretFrameClock_;  // frame-to-frame dt for caret glide
+  QRectF visualCaretDocumentRect_; // smoothly interpolated document-space caret rect
+  bool hasVisualCaret_ = false;
+  bool caretGliding_ = false;
+  QHash<NodeId, qreal> focusBlockOpacity_; // transitioning per-block opacities for Focus Mode
+  QTimer* focusOpacityTimer_ = nullptr;
+  QElapsedTimer focusOpacityClock_;
+  NodeId lastFocusActiveBlock_;
+  bool lastFocusModeEnabled_ = false;
+  qreal loadingPhase_ = 0.0; // 0..1 head position of the bright wave around the dot ring
 };
 
 } // namespace muffin

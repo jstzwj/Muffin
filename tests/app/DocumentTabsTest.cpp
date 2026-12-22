@@ -5369,6 +5369,20 @@ void sessionRestoresNestedAndLiteralCoordinates() {
   }
 }
 
+void themeSwitchCrossfadesWhenMotionEnabled() {
+  SettingsOverride motion("appearance/reducedMotion", false);
+  SettingsOverride initialTheme("appearance/themeName", QStringLiteral("github"));
+  Fixture f;
+  auto* tab = f.current();
+  require(tab && tab->renderView->smoothAnimationsEnabled() && tab->editor->smoothAnimationsEnabled(),
+          "tabs enable smooth animations when reducedMotion is false");
+  action(f.window, "Night")->trigger();
+  auto* overlay = f.window.findChild<QLabel*>(QStringLiteral("ThemeSwitchOverlay"));
+  require(overlay && overlay->isVisible(), "switching themes shows the crossfade overlay when motion is enabled");
+  waitUntil([&] { return !overlay->isVisible(); }, "theme crossfade overlay finishes and hides");
+  require(overlay->pixmap().isNull(), "finished theme crossfade releases its snapshot pixmap");
+}
+
 } // namespace
 
 void runWindowsUpdateTests();
@@ -5658,5 +5672,6 @@ int main(int argc, char** argv) {
   runTest("renameFolderAndTranslateTabs", renameFolderAndTranslateTabs);
   runTest("hiddenTabsDeferThemeChanges", hiddenTabsDeferThemeChanges);
   runTest("hiddenTabsMergeThemeAndResourceChanges", hiddenTabsMergeThemeAndResourceChanges);
+  runTest("themeSwitchCrossfadesWhenMotionEnabled", themeSwitchCrossfadesWhenMotionEnabled);
   return 0;
 }

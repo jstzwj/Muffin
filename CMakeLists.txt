@@ -1162,8 +1162,6 @@ add_executable(Muffin
   src/app/PrefsFilesPage.h
   src/app/WindowsIntegration.cpp
   src/app/WindowsIntegration.h
-  src/app/DwmPopupBorderFilter.cpp
-  src/app/DwmPopupBorderFilter.h
   src/app/PrefsEditorPage.cpp
   src/app/PrefsEditorPage.h
   src/app/PrefsImagePage.cpp
@@ -1201,6 +1199,8 @@ set(MUFFIN_UI_SOURCES
   src/app/SearchPanelWidget.h
   src/app/QuickOpenDialog.cpp
   src/app/QuickOpenDialog.h
+  src/app/DwmPopupBorderFilter.cpp
+  src/app/DwmPopupBorderFilter.h
   src/app/WorkspaceFiles.cpp
   src/app/WorkspaceFiles.h
   src/app/SearchSettings.cpp
@@ -1329,6 +1329,7 @@ set(MUFFIN_UI_SOURCES
   src/editor/EditorViewPaint.cpp
   src/editor/EditorViewViewport.cpp
   src/editor/EditorView.h
+  src/editor/SmoothScrollController.h
   src/editor/EditorAccessibility.cpp
   src/editor/EditorAccessibility.h
   src/editor/EditorViewGeometry.cpp

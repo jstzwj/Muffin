@@ -3,6 +3,7 @@
 #include "editor/EmojiProvider.h"
 #include "Export.h"
 
+#include <QColor>
 #include <QObject>
 #include <QPointer>
 #include <QRect>
@@ -14,6 +15,8 @@ class QStringListModel;
 class QWidget;
 
 namespace muffin {
+
+class RenderTheme;
 
 // GitHub-style ":shortcode:" emoji completion popup. A floating list positioned at the caret that
 // filters the provider's dataset by the shortcode prefix typed so far. Keyboard navigation
@@ -30,6 +33,7 @@ public:
   ~EmojiCompleter() override;
 
   // The caret rectangle and popup both use viewport coordinates.
+  void setTheme(const RenderTheme& theme);
   void present(const QString& prefix, const QRect& caret);
   void reposition(const QRect& caret);
   bool isVisible() const;
@@ -42,13 +46,24 @@ signals:
 
 private:
   void ensurePopup();
+  void applyTheme();
   bool placeAtCaret(const QRect& caret);
+
+  struct ThemePalette {
+    QColor background{255, 255, 255};
+    QColor text{51, 51, 51};
+    QColor border{225, 228, 232};
+    QColor hover{244, 246, 248};
+    QColor selected{241, 246, 255};
+    QColor shadow{15, 23, 42, 35};
+  };
 
   QPointer<QWidget> viewport_;
   const EmojiProvider* provider_;
   QPointer<QListView> popup_;
   QStringListModel* model_ = nullptr;
   QVector<EmojiEntry> entries_; // parallel to model rows
+  ThemePalette palette_;
 };
 
 } // namespace muffin

@@ -70,6 +70,9 @@ public:
   qsizetype findTextBackward(QStringView text, qsizetype from = -1) const;
   void ensureCursorVisible();
   void centerCursor();
+  void centerCursorAnimated();
+  void setSmoothAnimationsEnabled(bool enabled);
+  bool smoothAnimationsEnabled() const;
   void setFocusMode(bool enabled);
   void setTypewriterMode(bool enabled, bool cursorMiddle);
   ViewportPosition viewportPosition() const;

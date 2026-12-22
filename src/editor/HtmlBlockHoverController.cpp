@@ -45,27 +45,47 @@ void HtmlBlockHoverController::paint(QPainter& painter, const Inputs& inputs, co
   const QRectF buttonRect = buttonViewportRect(inputs);
 
   painter.save();
+  painter.setRenderHint(QPainter::Antialiasing, true);
 
-  // Only paint the gray overlay and "HTML" label in rendered (non-editing) mode.
+  const QColor bg = inputs.theme && inputs.theme->backgroundColor().isValid() ? inputs.theme->backgroundColor()
+                                                                              : QColor(Qt::white);
+  const QColor text =
+      inputs.theme && inputs.theme->textColor().isValid() ? inputs.theme->textColor() : QColor(87, 96, 110);
+  const QColor muted =
+      inputs.theme && inputs.theme->mutedTextColor().isValid() ? inputs.theme->mutedTextColor() : QColor(132, 138, 148);
+  const bool isDark = bg.lightness() < 128;
+
+  // Only paint the subtle wash and "HTML" badge in rendered (non-editing) mode.
   // In editing mode, the overlay would obscure the syntax-highlighted source.
   if (!inputs.editingHtmlBlockId.isValid()) {
     const QRectF labelRect(overlay.right() - 76.0, overlay.top(), 70.0, 20.0);
 
+    QColor wash = text;
+    wash.setAlpha(isDark ? 20 : 14);
     painter.setPen(Qt::NoPen);
-    painter.setBrush(QColor(240, 242, 245, 96));
-    painter.drawRect(overlay.adjusted(0, 0, 0, 0));
+    painter.setBrush(wash);
+    painter.drawRoundedRect(overlay, 3.0, 3.0);
 
-    painter.setBrush(inputs.theme ? inputs.theme->backgroundColor() : QColor());
-    painter.drawRect(labelRect.adjusted(-2, 0, 2, 0));
+    const qreal lift = isDark ? 0.08 : 0.04;
+    const QColor pillBg = QColor::fromRgbF(bg.redF() * (1.0 - lift) + text.redF() * lift,
+                                           bg.greenF() * (1.0 - lift) + text.greenF() * lift,
+                                           bg.blueF() * (1.0 - lift) + text.blueF() * lift);
+    QColor pillBorder = text;
+    pillBorder.setAlpha(isDark ? 48 : 34);
+    painter.setPen(QPen(pillBorder, 1.0));
+    painter.setBrush(pillBg);
+    painter.drawRoundedRect(labelRect.adjusted(-2.0, 0.5, 2.0, -0.5), 4.0, 4.0);
 
     QFont badgeFont = inputs.theme ? inputs.theme->paragraphFont() : QFont();
     badgeFont.setPointSizeF(qMax<qreal>(8.0, badgeFont.pointSizeF() * 0.75));
     painter.setFont(badgeFont);
-    painter.setPen(QColor(132, 138, 148));
+    painter.setPen(muted);
     painter.drawText(labelRect.adjusted(4, 0, -28, 0), Qt::AlignVCenter | Qt::AlignRight, QStringLiteral("HTML"));
   }
 
-  painter.setPen(QColor(87, 96, 110));
+  QColor buttonInk = text;
+  buttonInk.setAlpha(210);
+  painter.setPen(buttonInk);
   painter.drawText(buttonRect, Qt::AlignCenter, QStringLiteral("</>"));
   painter.restore();
 }

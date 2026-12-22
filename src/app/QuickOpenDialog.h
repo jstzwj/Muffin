@@ -8,6 +8,7 @@
 // helpers, no namespace muffin {} wrapper) so translations land under the
 // muffin::QuickOpenDialog context.
 
+#include <QColor>
 #include <QDialog>
 #include <QString>
 #include <QStringList>
@@ -38,6 +39,7 @@ protected:
   // the list, so the picker is fully keyboard-driven without losing typing focus.
   bool eventFilter(QObject* watched, QEvent* event) override;
   void changeEvent(QEvent* event) override;
+  void showEvent(QShowEvent* event) override;
 
 private:
   void applyFilter(const QString& text);
@@ -56,6 +58,9 @@ private:
   bool scanning_ = false;
   bool truncated_ = false;
   int unreadable_ = 0;
+  QColor captionColor_;
+  QColor captionTextColor_;
+  bool captionDark_ = false;
 };
 
 } // namespace muffin

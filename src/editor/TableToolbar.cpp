@@ -3,6 +3,7 @@
 #include "editor/CursorPosition.h"
 #include "render/BlockLayout.h"
 #include "render/DocumentLayout.h"
+#include "theme/RenderTheme.h"
 
 #include <QBoxLayout>
 #include <QCoreApplication>
@@ -29,10 +30,19 @@ enum class IconKind {
   Delete,
 };
 
-QIcon toolbarIcon(IconKind kind) {
+QColor blendColor(const QColor& from, const QColor& to, qreal amount) {
+  if (!from.isValid())
+    return to;
+  if (!to.isValid())
+    return from;
+  const qreal t = qBound<qreal>(0.0, amount, 1.0);
+  const qreal inv = 1.0 - t;
+  return QColor::fromRgbF(from.redF() * inv + to.redF() * t, from.greenF() * inv + to.greenF() * t,
+                          from.blueF() * inv + to.blueF() * t, from.alphaF() * inv + to.alphaF() * t);
+}
+
+QIcon toolbarIcon(IconKind kind, const QColor& ink, const QColor& mutedInk) {
   constexpr int iconSize = 16;
-  const QColor ink(17, 24, 39);
-  const QColor mutedInk(17, 24, 39, 150);
   // DPR-aware backing store: a bare QPixmap(16,16) rasterizes at 1× and is upscaled (blurry) on
   // HiDPI. Render at physical pixels (iconSize*dpr) and tag the devicePixelRatio so Qt composites
   // it at the right logical size — the painter coordinates below stay in logical space.
@@ -131,31 +141,44 @@ public:
 
   void setResizeCallback(std::function<void(int, int)> callback) { callback_ = std::move(callback); }
 
+  void setThemeColors(const QColor& bg, const QColor& border, const QColor& ink, const QColor& accent, bool isDark) {
+    bg_ = bg;
+    border_ = border;
+    ink_ = ink;
+    accent_ = accent;
+    isDark_ = isDark;
+    update();
+  }
+
 protected:
   void paintEvent(QPaintEvent*) override {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.fillRect(rect(), QColor(255, 255, 255));
-    painter.setPen(QPen(QColor(215, 220, 226)));
+    painter.fillRect(rect(), bg_);
+    painter.setPen(QPen(border_, 1));
     painter.setBrush(Qt::NoBrush);
-    painter.drawRoundedRect(rect().adjusted(0, 0, -1, -1), 5, 5);
+    painter.drawRoundedRect(QRectF(0.5, 0.5, width() - 1.0, height() - 1.0), 6.0, 6.0);
 
-    const QColor selectedFill(79, 143, 247, 64);
-    const QColor currentBorder(150, 150, 150);
+    QColor selectedFill = accent_;
+    selectedFill.setAlpha(isDark_ ? 96 : 64);
+    const QColor cellFill = blendColor(bg_, ink_, isDark_ ? 0.06 : 0.03);
+    const QColor cellBorder = blendColor(bg_, ink_, isDark_ ? 0.18 : 0.14);
+    const QColor currentBorder = blendColor(bg_, ink_, isDark_ ? 0.50 : 0.42);
     const int left = 12;
     const int top = 12;
     for (int row = 0; row < gridRows_; ++row) {
       for (int column = 0; column < gridColumns_; ++column) {
-        const QRect cell(left + column * cellSize_, top + row * cellSize_, cellSize_ - 2, cellSize_ - 2);
+        const QRectF cell(left + column * cellSize_ + 0.5, top + row * cellSize_ + 0.5, cellSize_ - 3.0,
+                          cellSize_ - 3.0);
         const bool selected = row < hoverRows_ && column < hoverColumns_;
         const bool current = row < currentRows_ && column < currentColumns_;
-        painter.setPen(current ? QPen(currentBorder) : QPen(QColor(206, 211, 217)));
-        painter.setBrush(selected ? selectedFill : QColor(248, 249, 250));
-        painter.drawRect(cell);
+        painter.setPen(selected ? QPen(accent_, 1.0) : current ? QPen(currentBorder, 1.0) : QPen(cellBorder, 1.0));
+        painter.setBrush(selected ? selectedFill : cellFill);
+        painter.drawRoundedRect(cell, 2.0, 2.0);
       }
     }
 
-    painter.setPen(QColor(68, 68, 68));
+    painter.setPen(ink_);
     painter.drawText(QRect(0, height() - 34, width(), 24), Qt::AlignCenter,
                      QStringLiteral("%1 x %2").arg(hoverColumns_).arg(hoverRows_));
   }
@@ -204,6 +227,11 @@ private:
   int gridRows_ = 10;
   int gridColumns_ = 10;
   const int cellSize_ = 15;
+  QColor bg_{255, 255, 255};
+  QColor border_{215, 220, 226};
+  QColor ink_{68, 68, 68};
+  QColor accent_{79, 143, 247};
+  bool isDark_ = false;
   std::function<void(int, int)> callback_;
 };
 
@@ -226,6 +254,89 @@ void TableToolbar::update(const HitTestResult& hit, const DocumentLayout* layout
   cachedRows_ = rows;
   cachedColumns_ = cols;
   show(*table, scrollY, viewportRect);
+}
+
+void TableToolbar::setTheme(const RenderTheme& theme) {
+  const QColor pageBg = theme.pageBackgroundColor().isValid() ? theme.pageBackgroundColor() : theme.backgroundColor();
+  const QColor bg = pageBg.isValid() ? pageBg : QColor(Qt::white);
+  const QColor text = theme.textColor().isValid() ? theme.textColor() : QColor(17, 24, 39);
+  const bool isDark = bg.lightness() < 128;
+
+  QColor elevated = isDark ? blendColor(bg, QColor(Qt::white), 0.08) : blendColor(bg, text, 0.02);
+  elevated.setAlpha(255);
+  QColor surface = elevated;
+  surface.setAlpha(isDark ? 244 : 248);
+
+  QColor border = theme.tableBorderColor().isValid() ? theme.tableBorderColor() : blendColor(elevated, text, 0.18);
+  border.setAlpha(255);
+  if (isDark)
+    border = blendColor(elevated, text, 0.22);
+
+  const QColor accent = theme.linkColor().isValid() ? theme.linkColor() : QColor(59, 130, 246);
+  QColor mutedInk = text;
+  mutedInk.setAlpha(155);
+
+  QColor hover = accent;
+  hover.setAlpha(isDark ? 56 : 36);
+  QColor pressed = accent;
+  pressed.setAlpha(isDark ? 88 : 60);
+  QColor deleteHover(239, 68, 68, isDark ? 68 : 34);
+
+  palette_.surface = surface;
+  palette_.popupBg = elevated;
+  palette_.border = border;
+  palette_.ink = text;
+  palette_.mutedInk = mutedInk;
+  palette_.accent = accent;
+  palette_.hover = hover;
+  palette_.pressed = pressed;
+  palette_.deleteHover = deleteHover;
+  palette_.shadow = isDark ? QColor(0, 0, 0, 110) : QColor(15, 23, 42, 32);
+  palette_.isDark = isDark;
+  applyTheme();
+}
+
+void TableToolbar::applyTheme() {
+  if (toolbar_) {
+    resizeButton_->setIcon(toolbarIcon(IconKind::Resize, palette_.ink, palette_.mutedInk));
+    alignLeftButton_->setIcon(toolbarIcon(IconKind::AlignLeft, palette_.ink, palette_.mutedInk));
+    alignCenterButton_->setIcon(toolbarIcon(IconKind::AlignCenter, palette_.ink, palette_.mutedInk));
+    alignRightButton_->setIcon(toolbarIcon(IconKind::AlignRight, palette_.ink, palette_.mutedInk));
+    moreButton_->setIcon(toolbarIcon(IconKind::More, palette_.ink, palette_.mutedInk));
+    deleteButton_->setIcon(toolbarIcon(IconKind::Delete, palette_.ink, palette_.mutedInk));
+
+    toolbar_->setStyleSheet(QStringLiteral("QWidget#tableFloatingToolbar {"
+                                           "  background:%1;"
+                                           "  border:1px solid %2;"
+                                           "  border-radius:6px;"
+                                           "}"
+                                           "QToolButton {"
+                                           "  background:transparent;"
+                                           "  border:0;"
+                                           "  border-radius:4px;"
+                                           "  color:%3;"
+                                           "  font-size:13px;"
+                                           "}"
+                                           "QToolButton:hover {"
+                                           "  background:%4;"
+                                           "}"
+                                           "QToolButton:pressed {"
+                                           "  background:%5;"
+                                           "}"
+                                           "QToolButton#DeleteTableButton:hover {"
+                                           "  background:%6;"
+                                           "}")
+                                .arg(palette_.surface.name(QColor::HexArgb), palette_.border.name(QColor::HexRgb),
+                                     palette_.ink.name(QColor::HexRgb), palette_.hover.name(QColor::HexArgb),
+                                     palette_.pressed.name(QColor::HexArgb),
+                                     palette_.deleteHover.name(QColor::HexArgb)));
+    if (auto* shadow = qobject_cast<QGraphicsDropShadowEffect*>(toolbar_->graphicsEffect())) {
+      shadow->setColor(palette_.shadow);
+    }
+  }
+  if (auto* popup = static_cast<TableResizePopup*>(resizePopup_)) {
+    popup->setThemeColors(palette_.popupBg, palette_.border, palette_.ink, palette_.accent, palette_.isDark);
+  }
 }
 
 void TableToolbar::forceHide() {
@@ -254,7 +365,7 @@ void TableToolbar::ensureToolbar() {
   auto makeButton = [this, layout](IconKind iconKind, const char* name) {
     auto* button = new QToolButton(toolbar_);
     button->setObjectName(QString::fromLatin1(name));
-    button->setIcon(toolbarIcon(iconKind));
+    button->setIcon(toolbarIcon(iconKind, palette_.ink, palette_.mutedInk));
     button->setIconSize(QSize(16, 16));
     button->setAutoRaise(true);
     button->setFocusPolicy(Qt::NoFocus);
@@ -272,30 +383,12 @@ void TableToolbar::ensureToolbar() {
   deleteButton_ = makeButton(IconKind::Delete, "DeleteTableButton");
   retranslateUi();
 
-  toolbar_->setStyleSheet(QStringLiteral("QWidget#tableFloatingToolbar {"
-                                         "  background:rgba(244,246,248,248);"
-                                         "  border:1px solid #c9d0d8;"
-                                         "  border-radius:5px;"
-                                         "}"
-                                         "QToolButton {"
-                                         "  background:rgba(255,255,255,0);"
-                                         "  border:0;"
-                                         "  color:#111827;"
-                                         "  font-size:13px;"
-                                         "}"
-                                         "QToolButton:hover {"
-                                         "  background:#dbeafe;"
-                                         "  border-radius:3px;"
-                                         "}"
-                                         "QToolButton:pressed {"
-                                         "  background:#bfdbfe;"
-                                         "  border-radius:3px;"
-                                         "}"));
   auto* shadow = new QGraphicsDropShadowEffect(toolbar_);
-  shadow->setBlurRadius(12.0);
+  shadow->setBlurRadius(14.0);
   shadow->setOffset(0.0, 2.0);
-  shadow->setColor(QColor(15, 23, 42, 28));
+  shadow->setColor(palette_.shadow);
   toolbar_->setGraphicsEffect(shadow);
+  applyTheme();
 
   connect(resizeButton_, &QToolButton::clicked, this, &TableToolbar::showResizePopup);
   connect(alignLeftButton_, &QToolButton::clicked, this,
@@ -397,6 +490,7 @@ void TableToolbar::showResizePopup() {
 
   if (!resizePopup_) {
     auto* popup = new TableResizePopup(viewport_->parentWidget());
+    popup->setThemeColors(palette_.popupBg, palette_.border, palette_.ink, palette_.accent, palette_.isDark);
     popup->setResizeCallback([this](int rows, int columns) { emit resizeRequested(rows, columns); });
     resizePopup_ = popup;
   }

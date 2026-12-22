@@ -225,9 +225,12 @@ void EditorView::paintDocument(QPainter& painter, const QRegion& dirtyRegion) {
     blockState.focusSourceOffset = selection_.focus.text.sourceOffset;
     blockState.mermaidAnimationTimeSeconds = block->hasAnimatedMermaid() ? mermaidAnimationTime : -1;
     blockState.openSequenceMenus = openMenus;
-    if (focusMode_ && activeTopLevel.isValid() && block->nodeId() != activeTopLevel) {
+    const qreal targetOpacity =
+        (focusMode_ && activeTopLevel.isValid() && block->nodeId() != activeTopLevel) ? 0.35 : 1.0;
+    const qreal opacity = focusBlockOpacity_.value(block->nodeId(), targetOpacity);
+    if (opacity < 0.999) {
       painter.save();
-      painter.setOpacity(0.35);
+      painter.setOpacity(opacity);
       block->paint(painter, theme_, scrollY(), codeFenceScroll_, blockState);
       painter.restore();
     } else {
@@ -494,27 +497,32 @@ void EditorView::paintInsertionCursor(QPainter& painter) const {
   // use their natural line height, or the caret is clipped short and looks
   // vertically offset from the glyphs.
   const qreal height = qBound<qreal>(14.0, cursor.height(), 96.0);
+  QRectF drawDocRect(cursor.left(), cursor.top(), 1.8, height);
+  if (smoothAnimationsEnabled_ && hasVisualCaret_ && caretGliding_) {
+    drawDocRect = visualCaretDocumentRect_;
+  }
   // Record exactly what is drawn (clamped height, document space, before the viewport translate so
-  // off-screen carets still erase on scroll): erase coverage must match the drawn pixels. The old
-  // un-clamped record under-covered short lines (drawn bottom top+14 vs recorded +4px margin when
-  // h<10 — a ghost tail) and over-dirtied capped image lines.
-  lastPaintedCaretDocumentRect_ = QRectF(cursor.left(), cursor.top(), 1.5, height);
+  // off-screen carets still erase on scroll): erase coverage must match the drawn pixels.
+  lastPaintedCaretDocumentRect_ = drawDocRect.adjusted(-1.0, -1.0, 1.0, 1.0);
   // Blink phase gates only the DRAWING — the recorded rect must survive so the next move (or
   // blink-on) still erases the last painted position.
-  if (!caretBlinkOn_) {
+  const qreal opacity = smoothAnimationsEnabled_ ? caretOpacity_ : (caretBlinkOn_ ? 1.0 : 0.0);
+  if (opacity <= 0.01) {
     return;
   }
-  cursor.translate(0, -scrollY());
+  QRectF visibleCursor = drawDocRect.translated(0, -scrollY());
 
-  if (!viewport()->rect().adjusted(-4, -4, 4, 4).intersects(cursor.toAlignedRect())) {
+  if (!viewport()->rect().adjusted(-4, -4, 4, 4).intersects(visibleCursor.toAlignedRect())) {
     return;
   }
 
-  QRectF visibleCursor(cursor.left(), cursor.top(), 1.5, height);
+  QColor caretColor = theme_.linkColor();
+  caretColor.setAlphaF(caretColor.alphaF() * qBound<qreal>(0.0, opacity, 1.0));
   painter.save();
+  painter.setRenderHint(QPainter::Antialiasing, true);
   painter.setPen(Qt::NoPen);
-  painter.setBrush(theme_.linkColor());
-  painter.drawRect(visibleCursor);
+  painter.setBrush(caretColor);
+  painter.drawRoundedRect(visibleCursor, 0.9, 0.9);
   painter.restore();
 }
 

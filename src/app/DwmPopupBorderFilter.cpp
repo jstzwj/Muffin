@@ -14,12 +14,22 @@
 
 #include <QOperatingSystemVersion>
 
+#ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
+#define DWMWA_USE_IMMERSIVE_DARK_MODE 20
+#endif
 #ifndef DWMWA_BORDER_COLOR
 #define DWMWA_BORDER_COLOR 34
+#endif
+#ifndef DWMWA_CAPTION_COLOR
+#define DWMWA_CAPTION_COLOR 35
+#endif
+#ifndef DWMWA_TEXT_COLOR
+#define DWMWA_TEXT_COLOR 36
 #endif
 #ifndef DWMWA_COLOR_NONE
 #define DWMWA_COLOR_NONE 0xFFFFFFFE
 #endif
+#pragma comment(lib, "dwmapi")
 #endif
 
 namespace muffin {
@@ -33,6 +43,36 @@ void muffin::DwmPopupBorderFilter::install(QApplication& app) {
   }
 #else
   Q_UNUSED(app);
+#endif
+}
+
+void muffin::DwmPopupBorderFilter::applyNativeTitleBarTheme(QWidget* window, const QColor& captionColor,
+                                                            const QColor& textColor, bool dark) {
+#if defined(Q_OS_WIN)
+  if (!window || !window->isWindow() || !window->testAttribute(Qt::WA_WState_Created)) {
+    return;
+  }
+  HWND hwnd = reinterpret_cast<HWND>(window->winId());
+  if (!hwnd) {
+    return;
+  }
+  const BOOL darkValue = dark ? TRUE : FALSE;
+  DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &darkValue, sizeof(darkValue));
+  if (QOperatingSystemVersion::current() >= QOperatingSystemVersion::Windows11_21H2) {
+    if (captionColor.isValid()) {
+      const COLORREF bg = RGB(captionColor.red(), captionColor.green(), captionColor.blue());
+      DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &bg, sizeof(bg));
+    }
+    if (textColor.isValid()) {
+      const COLORREF fg = RGB(textColor.red(), textColor.green(), textColor.blue());
+      DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, &fg, sizeof(fg));
+    }
+  }
+#else
+  Q_UNUSED(window);
+  Q_UNUSED(captionColor);
+  Q_UNUSED(textColor);
+  Q_UNUSED(dark);
 #endif
 }
 

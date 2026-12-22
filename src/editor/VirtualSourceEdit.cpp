@@ -273,6 +273,11 @@ VirtualSourceEdit::VirtualSourceEdit(QWidget* parent)
   lineNumberFont_.setPointSizeF(10.0);
   cursorTimer_ = new QTimer(this);
   cursorTimer_->setInterval(QApplication::cursorFlashTime() / 2);
+  caretResetClock_.start();
+  caretFrameClock_.start();
+  focusOpacityTimer_ = new QTimer(this);
+  focusOpacityTimer_->setTimerType(Qt::PreciseTimer);
+  connect(focusOpacityTimer_, &QTimer::timeout, this, &VirtualSourceEdit::onFocusOpacityTick);
   dragScrollTimer_ = new QTimer(this);
   dragScrollTimer_->setInterval(40);
   connect(dragScrollTimer_, &QTimer::timeout, this, [this] {
@@ -294,10 +299,7 @@ VirtualSourceEdit::VirtualSourceEdit(QWidget* parent)
                                       step(dropPoint_.x(), kGutterWidth + kTextInset, viewport()->width()));
     updateDropPosition(dropPoint_);
   });
-  connect(cursorTimer_, &QTimer::timeout, this, [this] {
-    cursorVisible_ = !cursorVisible_;
-    viewport()->update(cursorRectForOffset(cursor_).adjusted(-2, -2, 2, 2));
-  });
+  connect(cursorTimer_, &QTimer::timeout, this, &VirtualSourceEdit::onCaretTimerTick);
   connect(verticalScrollBar(), &QScrollBar::valueChanged, viewport(), qOverload<>(&QWidget::update));
   connect(horizontalScrollBar(), &QScrollBar::valueChanged, viewport(), qOverload<>(&QWidget::update));
   connect(&SpellChecker::instance(), &SpellChecker::enabledChanged, this, [this] {
@@ -975,9 +977,13 @@ void VirtualSourceEdit::paintEvent(QPaintEvent* event) {
     }
 
     painter.save();
-    if (focusMode_ && line != currentLine &&
-        !(selStart < lineLayout->sourceStart + lineLayout->length && selEnd > lineLayout->sourceStart))
-      painter.setOpacity(0.35);
+    const bool dimmedLine =
+        focusMode_ && line != currentLine &&
+        !(selStart < lineLayout->sourceStart + lineLayout->length && selEnd > lineLayout->sourceStart);
+    const qreal targetOpacity = dimmedLine ? 0.35 : 1.0;
+    const qreal lineOpacity = focusLineOpacity_.value(line, targetOpacity);
+    if (lineOpacity < 0.999)
+      painter.setOpacity(lineOpacity);
     painter.setFont(lineNumberFont_);
     painter.setPen(colors_.lineNumber);
     painter.drawText(QRectF(0, y, kGutterWidth - 10, baseLineHeight()), Qt::AlignRight | Qt::AlignVCenter,
@@ -1109,9 +1115,23 @@ void VirtualSourceEdit::paintEvent(QPaintEvent* event) {
       restLayout.endLayout();
       restLayout.draw(&painter, QPointF(cursorRect.left() + preeditAdvance, cursorRect.top()));
     }
-  } else if (dropPosition_ < 0 && !isReadOnly() && hasFocus() && cursorVisible_) {
-    const QRect cursorRect = cursorRectForOffset(cursor_);
-    painter.fillRect(QRect(cursorRect.left(), cursorRect.top(), 2, cursorRect.height()), colors_.text);
+  } else if (dropPosition_ < 0 && !isReadOnly() && hasFocus()) {
+    const qreal opacity = smoothAnimationsEnabled_ ? caretOpacity_ : (cursorVisible_ ? 1.0 : 0.0);
+    if (opacity > 0.01) {
+      const QRect rawRect = cursorRectForOffset(cursor_);
+      QRectF drawRect(rawRect.left(), rawRect.top(), 2.0, qMax(1, rawRect.height()));
+      if (smoothAnimationsEnabled_ && hasVisualCaret_ && caretGliding_) {
+        drawRect = visualCaretDocRect_.translated(-horizontalScrollBar()->value(), -verticalScrollBar()->value());
+      }
+      QColor caretColor = colors_.text;
+      caretColor.setAlphaF(caretColor.alphaF() * qBound<qreal>(0.0, opacity, 1.0));
+      painter.save();
+      painter.setRenderHint(QPainter::Antialiasing, true);
+      painter.setPen(Qt::NoPen);
+      painter.setBrush(caretColor);
+      painter.drawRoundedRect(drawRect, 0.9, 0.9);
+      painter.restore();
+    }
   }
   if (dropPosition_ >= 0)
     painter.fillRect(cursorRectForOffset(dropPosition_), colors_.text);
@@ -1249,6 +1269,7 @@ void VirtualSourceEdit::ensureCursorVisible() {
 }
 
 void VirtualSourceEdit::centerCursor() {
+  smoothScroll_.stop();
   const int line = lineForOffset(cursor_);
   heights_.setHeight(line, measuredLineHeight(line));
   updateScrollBars();
@@ -1257,11 +1278,217 @@ void VirtualSourceEdit::centerCursor() {
                                 viewport()->height() / 2);
 }
 
+void VirtualSourceEdit::centerCursorAnimated() {
+  if (!smoothAnimationsEnabled_) {
+    centerCursor();
+    return;
+  }
+  const int line = lineForOffset(cursor_);
+  heights_.setHeight(line, measuredLineHeight(line));
+  updateScrollBars();
+  const auto rect = cursorRectForOffset(cursor_);
+  const int target = verticalScrollBar()->value() + rect.top() + rect.height() / 2 - viewport()->height() / 2;
+  smoothScroll_.scrollTo(target, {}, 140, 280);
+}
+
+void VirtualSourceEdit::setSmoothAnimationsEnabled(bool enabled) {
+  if (smoothAnimationsEnabled_ == enabled)
+    return;
+  smoothAnimationsEnabled_ = enabled;
+  smoothScroll_.setEnabled(enabled);
+  if (!enabled) {
+    resetVisualCaret();
+    focusLineOpacity_.clear();
+    if (focusOpacityTimer_)
+      focusOpacityTimer_->stop();
+    caretOpacity_ = cursorVisible_ ? 1.0 : 0.0;
+  }
+  resetCursorBlink();
+  viewport()->update();
+}
+
 void VirtualSourceEdit::setFocusMode(bool enabled) {
   if (focusMode_ == enabled)
     return;
   focusMode_ = enabled;
+  syncFocusOpacityTransitions();
+  if (!smoothAnimationsEnabled_)
+    viewport()->update();
+}
+
+void VirtualSourceEdit::resetVisualCaret() {
+  visualCaretDocRect_ = {};
+  hasVisualCaret_ = false;
+  caretGliding_ = false;
+}
+
+void VirtualSourceEdit::updateVisualCaretTarget() {
+  if (isReadOnly() || !hasFocus()) {
+    resetVisualCaret();
+    return;
+  }
+  const QRect raw = cursorRectForOffset(cursor_);
+  const QRectF target(raw.left() + horizontalScrollBar()->value(), raw.top() + verticalScrollBar()->value(), 2.0,
+                      qMax(1, raw.height()));
+  if (!smoothAnimationsEnabled_ || !hasVisualCaret_ || !preedit_.isEmpty() || !isVisible()) {
+    visualCaretDocRect_ = target;
+    hasVisualCaret_ = true;
+    caretGliding_ = false;
+    return;
+  }
+  const qreal dx = target.left() - visualCaretDocRect_.left();
+  const qreal dy = target.top() - visualCaretDocRect_.top();
+  const qreal dist = std::hypot(dx, dy);
+  if (dist < 0.5 || dist > 260.0 || std::abs(dy) > qMax<qreal>(120.0, viewport()->height() * 0.45)) {
+    visualCaretDocRect_ = target;
+    caretGliding_ = false;
+    return;
+  }
+  caretGliding_ = true;
+  caretFrameClock_.start();
+  if (cursorTimer_) {
+    cursorTimer_->setTimerType(Qt::PreciseTimer);
+    cursorTimer_->setInterval(screenAnimationIntervalMs(this));
+    if (!cursorTimer_->isActive())
+      cursorTimer_->start();
+  }
+}
+
+void VirtualSourceEdit::onCaretTimerTick() {
+  if (!smoothAnimationsEnabled_) {
+    cursorVisible_ = !cursorVisible_;
+    caretOpacity_ = cursorVisible_ ? 1.0 : 0.0;
+    viewport()->update(cursorRectForOffset(cursor_).adjusted(-2, -2, 2, 2));
+    return;
+  }
+
+  const qreal dtMs = qBound<qreal>(1.0, static_cast<qreal>(caretFrameClock_.restart()), 50.0);
+  bool needsRepaint = false;
+  QRect dirty;
+
+  if (caretGliding_) {
+    const QRect raw = cursorRectForOffset(cursor_);
+    const QRectF target(raw.left() + horizontalScrollBar()->value(), raw.top() + verticalScrollBar()->value(), 2.0,
+                        qMax(1, raw.height()));
+    dirty = dirty.united(visualCaretDocRect_.translated(-horizontalScrollBar()->value(), -verticalScrollBar()->value())
+                             .adjusted(-3, -3, 3, 3)
+                             .toAlignedRect());
+    constexpr qreal kGlideTauMs = 22.0;
+    const qreal alpha = 1.0 - std::exp(-dtMs / kGlideTauMs);
+    const qreal nextX = visualCaretDocRect_.left() + (target.left() - visualCaretDocRect_.left()) * alpha;
+    const qreal nextY = visualCaretDocRect_.top() + (target.top() - visualCaretDocRect_.top()) * alpha;
+    const qreal nextH = visualCaretDocRect_.height() + (target.height() - visualCaretDocRect_.height()) * alpha;
+    if (std::abs(target.left() - nextX) < 0.35 && std::abs(target.top() - nextY) < 0.35) {
+      visualCaretDocRect_ = target;
+      caretGliding_ = false;
+    } else {
+      visualCaretDocRect_ = QRectF(nextX, nextY, 2.0, nextH);
+    }
+    dirty = dirty.united(visualCaretDocRect_.translated(-horizontalScrollBar()->value(), -verticalScrollBar()->value())
+                             .adjusted(-3, -3, 3, 3)
+                             .toAlignedRect());
+    needsRepaint = true;
+  }
+
+  const int flashMs = QApplication::cursorFlashTime();
+  qreal nextOpacity = 1.0;
+  if (flashMs <= 0 || !hasFocus() || !preedit_.isEmpty() || isReadOnly()) {
+    nextOpacity = 1.0;
+    if (!caretGliding_ && cursorTimer_)
+      cursorTimer_->stop();
+  } else {
+    const qreal periodMs = static_cast<qreal>(qMax(400, flashMs));
+    const qreal holdMs = qMin<qreal>(360.0, periodMs * 0.34);
+    const qreal elapsed = static_cast<qreal>(caretResetClock_.elapsed());
+    if (elapsed <= holdMs) {
+      nextOpacity = 1.0;
+    } else {
+      const qreal cycle = std::fmod(elapsed - holdMs, periodMs) / periodMs;
+      constexpr qreal kTwoPi = 6.28318530717958647692;
+      const qreal wave = 0.5 * (1.0 + std::cos(cycle * kTwoPi));
+      nextOpacity = wave < 0.04 ? 0.0 : std::pow(wave, 1.15);
+    }
+  }
+
+  if (std::abs(nextOpacity - caretOpacity_) > 0.008) {
+    caretOpacity_ = nextOpacity;
+    cursorVisible_ = caretOpacity_ > 0.01;
+    needsRepaint = true;
+  }
+
+  if (needsRepaint) {
+    dirty = dirty.united(cursorRectForOffset(cursor_).adjusted(-3, -3, 3, 3));
+    viewport()->update(dirty);
+  }
+}
+
+void VirtualSourceEdit::syncFocusOpacityTransitions() {
+  constexpr qreal kDimmedOpacity = 0.35;
+  const int currentLine = lineForOffset(cursor_);
+  if (currentLine == lastFocusLine_ && focusMode_ == lastFocusMode_)
+    return;
+  const int prevLine = lastFocusLine_;
+  const bool prevEnabled = lastFocusMode_;
+  lastFocusLine_ = currentLine;
+  lastFocusMode_ = focusMode_;
+
+  if (!smoothAnimationsEnabled_ || !isVisible()) {
+    focusLineOpacity_.clear();
+    if (focusOpacityTimer_)
+      focusOpacityTimer_->stop();
+    viewport()->update();
+    return;
+  }
+
+  const qint64 scrollY = verticalScrollBar()->value();
+  const int firstLine = qMax(0, static_cast<int>(heights_.lineAtY(scrollY)) - 2);
+  const int lastLine = qMin(source().lineCount() - 1, static_cast<int>(heights_.lineAtY(scrollY + viewport()->height())) + 2);
+  for (int l = firstLine; l <= lastLine; ++l) {
+    const qreal prevOpacity =
+        focusLineOpacity_.contains(l) ? focusLineOpacity_.value(l) : ((prevEnabled && l != prevLine) ? kDimmedOpacity : 1.0);
+    const qreal targetOpacity = (focusMode_ && l != currentLine) ? kDimmedOpacity : 1.0;
+    if (std::abs(prevOpacity - targetOpacity) > 0.005)
+      focusLineOpacity_.insert(l, prevOpacity);
+    else
+      focusLineOpacity_.remove(l);
+  }
+
+  if (!focusLineOpacity_.isEmpty() && focusOpacityTimer_) {
+    focusOpacityClock_.start();
+    focusOpacityTimer_->setInterval(screenAnimationIntervalMs(this));
+    if (!focusOpacityTimer_->isActive())
+      focusOpacityTimer_->start();
+  } else if (focusOpacityTimer_) {
+    focusOpacityTimer_->stop();
+  }
   viewport()->update();
+}
+
+void VirtualSourceEdit::onFocusOpacityTick() {
+  constexpr qreal kDimmedOpacity = 0.35;
+  if (!isVisible() || focusLineOpacity_.isEmpty()) {
+    focusLineOpacity_.clear();
+    if (focusOpacityTimer_)
+      focusOpacityTimer_->stop();
+    return;
+  }
+  const qreal dtMs = qBound<qreal>(1.0, static_cast<qreal>(focusOpacityClock_.restart()), 50.0);
+  constexpr qreal kFocusTauMs = 55.0;
+  const qreal alpha = 1.0 - std::exp(-dtMs / kFocusTauMs);
+  const int currentLine = lineForOffset(cursor_);
+  for (auto it = focusLineOpacity_.begin(); it != focusLineOpacity_.end();) {
+    const qreal target = (focusMode_ && it.key() != currentLine) ? kDimmedOpacity : 1.0;
+    const qreal next = it.value() + (target - it.value()) * alpha;
+    if (std::abs(target - next) < 0.006)
+      it = focusLineOpacity_.erase(it);
+    else {
+      it.value() = next;
+      ++it;
+    }
+  }
+  viewport()->update();
+  if (focusLineOpacity_.isEmpty() && focusOpacityTimer_)
+    focusOpacityTimer_->stop();
 }
 
 void VirtualSourceEdit::setTypewriterMode(bool enabled, bool cursorMiddle) {
@@ -1357,6 +1584,7 @@ ViewportPosition VirtualSourceEdit::viewportPosition() const {
 void VirtualSourceEdit::restoreViewportPosition(const ViewportPosition& position) {
   if (position.sourceOffset < 0)
     return;
+  smoothScroll_.stop();
   const auto offset = boundedOffset(position.sourceOffset);
   const int line = lineForOffset(offset);
   const auto measured = buildLineLayout(line);
@@ -1392,6 +1620,12 @@ void VirtualSourceEdit::resizeEvent(QResizeEvent* event) {
 }
 
 bool VirtualSourceEdit::event(QEvent* event) {
+  if (event->type() == QEvent::Hide) {
+    smoothScroll_.stop();
+    focusLineOpacity_.clear();
+    if (focusOpacityTimer_)
+      focusOpacityTimer_->stop();
+  }
   if (event->type() == QEvent::Hide || event->type() == QEvent::WindowDeactivate)
     resetSelectionDrag();
   if (event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride) {
@@ -1523,7 +1757,17 @@ void VirtualSourceEdit::keyPressEvent(QKeyEvent* event) {
   event->accept();
 }
 
+void VirtualSourceEdit::wheelEvent(QWheelEvent* event) {
+  if (smoothScroll_.handleWheel(event)) {
+    event->accept();
+    return;
+  }
+  smoothScroll_.stop();
+  QAbstractScrollArea::wheelEvent(event);
+}
+
 void VirtualSourceEdit::mousePressEvent(QMouseEvent* event) {
+  smoothScroll_.stop();
   if (event->button() != Qt::LeftButton)
     return;
   resetSelectionDrag();
@@ -1613,6 +1857,8 @@ void VirtualSourceEdit::focusOutEvent(QFocusEvent* event) {
   resetSelectionDrag();
   cursorTimer_->stop();
   cursorVisible_ = false;
+  caretOpacity_ = 0.0;
+  resetVisualCaret();
   if (!preedit_.isEmpty()) {
     // Reset the composition on focus loss instead of waiting for the platform's reset — a stale
     // preedit painted at a caret that has since moved is worse than dropping it here.
@@ -1624,11 +1870,30 @@ void VirtualSourceEdit::focusOutEvent(QFocusEvent* event) {
 
 void VirtualSourceEdit::resetCursorBlink() {
   inputMethodState_.schedule();
+  caretResetClock_.start();
+  caretFrameClock_.start();
   cursorVisible_ = !isReadOnly();
-  if (!isReadOnly() && hasFocus() && QApplication::cursorFlashTime() > 0)
-    cursorTimer_->start();
-  else
-    cursorTimer_->stop();
+  caretOpacity_ = cursorVisible_ ? 1.0 : 0.0;
+  updateVisualCaretTarget();
+  syncFocusOpacityTransitions();
+  const int flashMs = QApplication::cursorFlashTime();
+  if (smoothAnimationsEnabled_) {
+    cursorTimer_->setTimerType(Qt::PreciseTimer);
+    cursorTimer_->setInterval(screenAnimationIntervalMs(this));
+    if (!isReadOnly() && hasFocus() && preedit_.isEmpty() && (flashMs > 0 || caretGliding_)) {
+      if (!cursorTimer_->isActive())
+        cursorTimer_->start();
+    } else {
+      cursorTimer_->stop();
+    }
+  } else {
+    cursorTimer_->setTimerType(Qt::CoarseTimer);
+    cursorTimer_->setInterval(qMax(0, flashMs / 2));
+    if (!isReadOnly() && hasFocus() && flashMs > 0)
+      cursorTimer_->start();
+    else
+      cursorTimer_->stop();
+  }
   viewport()->update();
 }
 

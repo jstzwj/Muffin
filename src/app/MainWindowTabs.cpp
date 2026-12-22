@@ -160,6 +160,9 @@ void muffin::MainWindow::configureTab(DocumentTab* document) {
   document->renderView->setBlockHandlesEnabled(
       QSettings().value(QStringLiteral("editor/blockHandlesEnabled"), false).toBool());
   document->renderView->setContentWidthPx(contentWidthPx_);
+  const bool smooth = !reducedMotion();
+  document->renderView->setSmoothAnimationsEnabled(smooth);
+  document->editor->setSmoothAnimationsEnabled(smooth);
   document->setFocusMode(focusMode_);
   applyEditingLockedTo(document); // a tab opened while 锁定编辑 starts locked too
   document->setTypewriterMode(typewriterMode_,

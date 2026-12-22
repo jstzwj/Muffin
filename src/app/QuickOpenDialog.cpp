@@ -6,6 +6,7 @@
 // anonymous namespace at file scope (which the rule permits).
 
 #include "app/QuickOpenDialog.h"
+#include "app/DwmPopupBorderFilter.h"
 #include "app/SearchSettings.h"
 #include "theme/ThemeDefinition.h"
 #include "theme/ChromeStyleSheet.h"
@@ -220,6 +221,11 @@ void muffin::QuickOpenDialog::changeEvent(QEvent* event) {
   }
 }
 
+void muffin::QuickOpenDialog::showEvent(QShowEvent* event) {
+  QDialog::showEvent(event);
+  DwmPopupBorderFilter::applyNativeTitleBarTheme(this, captionColor_, captionTextColor_, captionDark_);
+}
+
 void muffin::QuickOpenDialog::applyFilter(const QString& text) {
   const QString selected = text == lastFilter_ ? selectedPath() : QString();
   lastFilter_ = text;
@@ -288,6 +294,10 @@ void muffin::QuickOpenDialog::setThemeDefinition(const ThemeDefinition& definiti
   setStyleSheet(quickOpenStyleSheet(definition));
   // A stylesheet can resolve the view's palette independently of its parent.
   list_->setPalette(palette);
+  captionColor_ = colors.canvas;
+  captionTextColor_ = colors.chromeText;
+  captionDark_ = colors.isDark;
+  DwmPopupBorderFilter::applyNativeTitleBarTheme(this, captionColor_, captionTextColor_, captionDark_);
 }
 
 void muffin::QuickOpenDialog::retranslateUi() {
