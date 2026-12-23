@@ -202,12 +202,13 @@ int borderPixels(const QImage& image, QPointF point, bool vertical, QColor color
 
 void testSharedTableEdges() {
   DocumentSession session;
-  session.setMarkdownText("| Header | Value |\n| --- | --- |\n| First | 42 |\n| Second | 99 |\n", false);
+  // Give both columns identical intrinsic widths. Otherwise platform font metrics
+  // can put the separate borders on a half pixel, blending both strokes at DPR 1.
+  session.setMarkdownText("| Header | Header |\n| --- | --- |\n| First | Second |\n| Second | First |\n", false);
   const auto* node = findFirstBlock(session.document().root(), BlockType::Table);
   require(node, "expected a Markdown table");
   for (bool separate : {false, true}) {
     // The document base selects collapse. An explicit theme override must still select separate.
-    // Align the independent strokes too so the DPR=1 reference has exact pixel colours.
     const QString css = QStringLiteral("table { width:400px; } th, td { height:40px; box-sizing:border-box; }"
                                        "th, td, tr { border:1px solid #dfe2e5; }") +
                         (separate ? QStringLiteral("table { border-collapse:separate; }") : QString());

@@ -47,8 +47,8 @@ void HtmlBlockHoverController::paint(QPainter& painter, const Inputs& inputs, co
   painter.save();
   painter.setRenderHint(QPainter::Antialiasing, true);
 
-  const QColor bg = inputs.theme && inputs.theme->backgroundColor().isValid() ? inputs.theme->backgroundColor()
-                                                                              : QColor(Qt::white);
+  const QColor bg =
+      inputs.theme && inputs.theme->backgroundColor().isValid() ? inputs.theme->backgroundColor() : QColor(Qt::white);
   const QColor text =
       inputs.theme && inputs.theme->textColor().isValid() ? inputs.theme->textColor() : QColor(87, 96, 110);
   const QColor muted =

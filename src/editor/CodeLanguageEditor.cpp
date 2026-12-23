@@ -41,8 +41,9 @@ void CodeLanguageEditor::setTheme(const RenderTheme& theme) {
   const bool isDark = bg.lightness() < 128;
 
   const QColor popupBg = isDark ? blendCodeColor(bg, QColor(Qt::white), 0.07) : bg;
-  QColor editorBg =
-      theme.codeBlockBackgroundColor().isValid() ? blendCodeColor(theme.codeBlockBackgroundColor(), popupBg, 0.55) : popupBg;
+  QColor editorBg = theme.codeBlockBackgroundColor().isValid()
+                        ? blendCodeColor(theme.codeBlockBackgroundColor(), popupBg, 0.55)
+                        : popupBg;
   editorBg.setAlpha(isDark ? 240 : 238);
 
   QColor border = theme.codeBorderColor().isValid() ? theme.codeBorderColor() : blendCodeColor(popupBg, text, 0.18);

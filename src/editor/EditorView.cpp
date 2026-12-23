@@ -998,9 +998,9 @@ void EditorView::setFocusMode(bool enabled) {
 
 void EditorView::syncFocusOpacityTransitions() {
   constexpr qreal kDimmedOpacity = 0.35;
-  const NodeId activeTopLevel =
-      (focusMode_ && selection_.focus.isValid() && layout_) ? layout_->topLevelBlockIdFor(selection_.focus.blockId)
-                                                            : NodeId();
+  const NodeId activeTopLevel = (focusMode_ && selection_.focus.isValid() && layout_)
+                                    ? layout_->topLevelBlockIdFor(selection_.focus.blockId)
+                                    : NodeId();
   if (activeTopLevel == lastFocusActiveBlock_ && focusMode_ == lastFocusModeEnabled_) {
     return;
   }
@@ -1025,10 +1025,9 @@ void EditorView::syncFocusOpacityTransitions() {
       continue;
     }
     const NodeId id = block->nodeId();
-    const qreal prevOpacity =
-        focusBlockOpacity_.contains(id)
-            ? focusBlockOpacity_.value(id)
-            : ((prevEnabled && prevActive.isValid() && id != prevActive) ? kDimmedOpacity : 1.0);
+    const qreal prevOpacity = focusBlockOpacity_.contains(id)
+                                  ? focusBlockOpacity_.value(id)
+                                  : ((prevEnabled && prevActive.isValid() && id != prevActive) ? kDimmedOpacity : 1.0);
     const qreal targetOpacity = (focusMode_ && activeTopLevel.isValid() && id != activeTopLevel) ? kDimmedOpacity : 1.0;
     if (std::abs(prevOpacity - targetOpacity) > 0.005) {
       focusBlockOpacity_.insert(id, prevOpacity);
@@ -1069,8 +1068,8 @@ void EditorView::onFocusOpacityTick() {
     const qreal target = (focusMode_ && activeTopLevel.isValid() && it.key() != activeTopLevel) ? kDimmedOpacity : 1.0;
     const qreal next = it.value() + (target - it.value()) * alpha;
     if (const BlockLayout* block = layout_->blockIfPromoted(it.key())) {
-      const QRect viewRect = block->rect().translated(0, -scrollY()).adjusted(-4, -4, 4, 4).toAlignedRect() &
-                             viewport()->rect();
+      const QRect viewRect =
+          block->rect().translated(0, -scrollY()).adjusted(-4, -4, 4, 4).toAlignedRect() & viewport()->rect();
       if (!viewRect.isEmpty()) {
         dirty = dirty.united(viewRect);
       }

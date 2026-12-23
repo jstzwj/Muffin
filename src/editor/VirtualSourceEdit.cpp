@@ -1442,10 +1442,11 @@ void VirtualSourceEdit::syncFocusOpacityTransitions() {
 
   const qint64 scrollY = verticalScrollBar()->value();
   const int firstLine = qMax(0, static_cast<int>(heights_.lineAtY(scrollY)) - 2);
-  const int lastLine = qMin(source().lineCount() - 1, static_cast<int>(heights_.lineAtY(scrollY + viewport()->height())) + 2);
+  const int lastLine =
+      qMin(source().lineCount() - 1, static_cast<int>(heights_.lineAtY(scrollY + viewport()->height())) + 2);
   for (int l = firstLine; l <= lastLine; ++l) {
-    const qreal prevOpacity =
-        focusLineOpacity_.contains(l) ? focusLineOpacity_.value(l) : ((prevEnabled && l != prevLine) ? kDimmedOpacity : 1.0);
+    const qreal prevOpacity = focusLineOpacity_.contains(l) ? focusLineOpacity_.value(l)
+                                                            : ((prevEnabled && l != prevLine) ? kDimmedOpacity : 1.0);
     const qreal targetOpacity = (focusMode_ && l != currentLine) ? kDimmedOpacity : 1.0;
     if (std::abs(prevOpacity - targetOpacity) > 0.005)
       focusLineOpacity_.insert(l, prevOpacity);
