@@ -21,15 +21,18 @@ class QWidget;
 namespace muffin {
 
 class MainWindow;
+class MacUpdate;
 
-// Windows installed copies only. All other distributions keep their download-page flow.
-class WindowsUpdater final : public QObject {
+// Signed downloads, save prompts and session restoration are shared by the
+// Windows installer handoff and macOS bundle exchange.
+class AppUpdater final : public QObject {
   Q_OBJECT
-  friend struct WindowsUpdaterTestAccess;
+  friend struct AppUpdaterTestAccess;
 
 public:
   enum class State { Available, Downloading, Ready, Preparing, Installing, Exiting, Failed };
-  static WindowsUpdater& instance();
+  static AppUpdater& instance();
+  static bool canInstall(const std::optional<UpdateRelease>& release);
   static bool installedCopy();
   static bool anotherProcessRunning();
   static MainWindow* restoreAfterUpdate();
@@ -39,13 +42,16 @@ public:
   void interruptRestart();
   void showUpdate(const UpdateRelease& release, QWidget* parent = nullptr);
   bool showExisting();
+#ifdef Q_OS_MACOS
+  bool finishMacUpdate();
+#endif
 
 signals:
   void preparingRestart();
 
 private:
-  WindowsUpdater();
-  ~WindowsUpdater() override;
+  AppUpdater();
+  ~AppUpdater() override;
   void refresh();
   void download();
   void downloadInstaller();
@@ -53,6 +59,8 @@ private:
   void fail(const QString& message);
   void failRestart(const QString& message);
   void restart();
+  bool prepareSession(QList<QPointer<MainWindow>>& windows);
+  void exitForUpdate(const QList<QPointer<MainWindow>>& windows);
   void awaitInstaller(const QString& ready, const QList<QPointer<MainWindow>>& windows,
                       std::shared_ptr<void> packageLock);
   void get(const QUrl& url, qint64 limit, const std::function<void(const QByteArray&)>& completed,
@@ -62,6 +70,9 @@ private:
   UpdateRelease release_;
   std::optional<UpdatePackage> package_;
   std::unique_ptr<QTemporaryDir> staging_;
+#ifdef Q_OS_MACOS
+  std::shared_ptr<MacUpdate> pendingMacUpdate_;
+#endif
   std::unique_ptr<QFile> file_;
   QCryptographicHash hash_{QCryptographicHash::Sha256};
   qint64 written_ = 0;

@@ -6,7 +6,7 @@
 #include "app/FileOpenDispatcher.h"
 #include "app/LanguageManager.h"
 #include "app/WindowsIntegration.h"
-#include "app/WindowsUpdater.h"
+#include "app/AppUpdater.h"
 #include "diagnostics/PerfFileLogger.h"
 #include "io/ApplicationPaths.h"
 #include "editor/EditorAccessibility.h"
@@ -51,6 +51,8 @@ void installPerfFileLogger() {
 
 } // namespace
 
+static int runEditor(QApplication& app);
+
 int main(int argc, char* argv[]) {
   muffin::initializeBundledQtPlugins();
   // Qt 6 defaults to PassThrough (fractional) scaling and Per-Monitor V2 DPI
@@ -59,6 +61,15 @@ int main(int argc, char* argv[]) {
   QGuiApplication::setHighDpiScaleFactorRoundingPolicy(Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
 
   QApplication app(argc, argv);
+  const int result = runEditor(app);
+#ifdef Q_OS_MACOS
+  if (!muffin::AppUpdater::instance().finishMacUpdate())
+    return 1;
+#endif
+  return result;
+}
+
+static int runEditor(QApplication& app) {
   QApplication::setApplicationName("Muffin");
   QApplication::setOrganizationName("Muffin");
   QApplication::setApplicationVersion(QStringLiteral(MUFFIN_VERSION));
@@ -146,10 +157,10 @@ int main(int argc, char* argv[]) {
     hasFolder = hasFolder || info.isDir();
   }
   muffin::ApplicationInstance instance(muffin::ApplicationInstance::profileIdentity(), &app);
-  auto& updater = muffin::WindowsUpdater::instance();
+  auto& updater = muffin::AppUpdater::instance();
   QObject::connect(&instance, &muffin::ApplicationInstance::acceptingFileRequest, &updater,
-                   &muffin::WindowsUpdater::interruptRestart);
-  QObject::connect(&updater, &muffin::WindowsUpdater::preparingRestart, &instance, [&instance, &updater] {
+                   &muffin::AppUpdater::interruptRestart);
+  QObject::connect(&updater, &muffin::AppUpdater::preparingRestart, &instance, [&instance, &updater] {
     if (instance.hasPendingFileRequests())
       updater.interruptRestart();
   });
@@ -173,16 +184,16 @@ int main(int argc, char* argv[]) {
     if (valid && code != 0 && code != 3010 && code != 1641) {
       QTimer::singleShot(0, &app, [code] {
         QMessageBox::warning(
-            QApplication::activeWindow(), QCoreApplication::translate("muffin::WindowsUpdater", "Update Muffin"),
+            QApplication::activeWindow(), QCoreApplication::translate("muffin::AppUpdater", "Update Muffin"),
             QCoreApplication::translate(
-                "muffin::WindowsUpdater",
+                "muffin::AppUpdater",
                 "The update was canceled or could not be installed (code %1). Your session has been restored. You can try again from Help > Check for Updates.")
                 .arg(code));
       });
     }
   }
   if (positionalArguments.isEmpty() && folderArg.isEmpty()) {
-    if (auto* restored = muffin::WindowsUpdater::restoreAfterUpdate()) {
+    if (auto* restored = muffin::AppUpdater::restoreAfterUpdate()) {
       fileOpenDispatcher.setInitialWindow(restored);
       return QApplication::exec();
     }

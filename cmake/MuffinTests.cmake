@@ -573,6 +573,9 @@ muffin_add_test(NAME MuffinBlockCodeFrontMatterTest SOURCE tests/blocks/BlockCod
 muffin_add_test(NAME MuffinPerfFileLoggerTest SOURCE tests/diagnostics/PerfFileLoggerTest.cpp LINK MuffinCore)
 
 # --- app ---
+if(APPLE)
+  muffin_add_test(NAME MuffinMacUpdateTest SOURCE tests/app/MacUpdateTest.cpp LINK MuffinUi)
+endif()
 muffin_add_test(NAME MuffinApplicationPathsTest SOURCE tests/app/ApplicationPathsTest.cpp LINK MuffinCore)
 add_test(NAME MuffinPortablePackagingTest COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/test_portable_packaging.py")
 muffin_add_test(NAME MuffinApplicationInstanceTest SOURCE tests/app/ApplicationInstanceTest.cpp LINK MuffinCore EXTRA_LINK Qt6::Network

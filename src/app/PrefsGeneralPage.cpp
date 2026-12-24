@@ -2,7 +2,7 @@
 
 #include "app/LanguageManager.h"
 #include "app/UpdateChecker.h"
-#include "app/WindowsUpdater.h"
+#include "app/AppUpdater.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -74,8 +74,8 @@ muffin::PrefsGeneralPage::PrefsGeneralPage(QWidget* parent) : PreferencesPage(pa
             checkUpdateButton_->setEnabled(true);
             retranslateUi();
             const auto& package = UpdateChecker::instance().latestPackage();
-            if (WindowsUpdater::installedCopy() && package) {
-              WindowsUpdater::instance().showUpdate(*package, window());
+            if (AppUpdater::canInstall(package)) {
+              AppUpdater::instance().showUpdate(*package, window());
               // The updater is independent of the modal Preferences lifetime.
               // End its nested event loop so the update dialog and editor can
               // both receive input while a download is in progress.
@@ -105,7 +105,7 @@ muffin::PrefsGeneralPage::PrefsGeneralPage(QWidget* parent) : PreferencesPage(pa
 
   // --- Update check button ---
   connect(checkUpdateButton_, &QPushButton::clicked, this, [this] {
-    if (WindowsUpdater::instance().showExisting()) {
+    if (AppUpdater::instance().showExisting()) {
       if (auto* preferences = qobject_cast<QDialog*>(window()))
         preferences->accept();
       return;

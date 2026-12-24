@@ -6571,11 +6571,11 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
     </message>
 </context>
 <context>
-    <name>muffin::WindowsUpdater</name>
+    <name>muffin::AppUpdater</name>
     <message>
         <location filename="../src/main.cpp" line="176"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="200"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="453"/>
+        <location filename="../src/app/AppUpdater.cpp" line="200"/>
+        <location filename="../src/app/AppUpdater.cpp" line="453"/>
         <source>Update Muffin</source>
         <translation>Обновить Muffin</translation>
     </message>
@@ -6585,104 +6585,116 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>Обновление отменено или его не удалось установить (код %1). Сеанс восстановлен. Можно повторить попытку через Справка &gt; Проверить обновления.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="211"/>
+        <location filename="../src/app/AppUpdater.cpp" line="211"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="249"/>
+        <location filename="../src/app/AppUpdater.cpp" line="249"/>
         <source>Downloading Muffin %1… You can continue writing.</source>
         <translation>Загрузка Muffin %1… Вы можете продолжать писать.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="255"/>
+        <location filename="../src/app/AppUpdater.cpp" line="255"/>
         <source>Muffin %1 is ready. Your documents will be checked for unsaved changes before restarting. Windows may ask for administrator permission.</source>
         <translation>Muffin %1 готов к установке. Перед перезапуском документы будут проверены на наличие несохранённых изменений. Windows может запросить права администратора.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="259"/>
+        <location filename="../src/app/AppUpdater.cpp" line="259"/>
         <source>Preparing to restart…</source>
         <translation>Подготовка к перезапуску…</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="263"/>
+        <location filename="../src/app/AppUpdater.cpp" line="263"/>
         <source>Muffin %1 is available. Download the update now?</source>
         <translation>Доступен Muffin %1. Загрузить обновление сейчас?</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="265"/>
+        <location filename="../src/app/AppUpdater.cpp" line="265"/>
         <source>Restart and Update</source>
         <translation>Перезапустить и обновить</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="265"/>
+        <location filename="../src/app/AppUpdater.cpp" line="265"/>
         <source>Download Update</source>
         <translation>Загрузить обновление</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="268"/>
+        <location filename="../src/app/AppUpdater.cpp" line="268"/>
         <source>Cancel Download</source>
         <translation>Отменить загрузку</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="268"/>
+        <location filename="../src/app/AppUpdater.cpp" line="268"/>
         <source>Later</source>
         <translation>Позже</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="294"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="320"/>
+        <location filename="../src/app/AppUpdater.cpp" line="294"/>
+        <location filename="../src/app/AppUpdater.cpp" line="320"/>
         <source>The update download could not be saved or exceeded its expected size.</source>
         <translation>Не удалось сохранить загружаемое обновление либо его размер превысил ожидаемый.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="302"/>
+        <location filename="../src/app/AppUpdater.cpp" line="302"/>
         <source>The update manifest is too large.</source>
         <translation>Манифест обновления слишком большой.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="328"/>
+        <location filename="../src/app/AppUpdater.cpp" line="328"/>
         <source>Could not download the update: %1</source>
         <translation>Не удалось загрузить обновление: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="351"/>
+        <location filename="../src/app/AppUpdater.cpp" line="351"/>
         <source>The update signature is invalid or the package does not match this version of Windows. Nothing was installed.</source>
         <translation>Подпись обновления недействительна либо пакет не соответствует этой версии Windows. Ничего не установлено.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="363"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="368"/>
+        <location filename="../src/app/AppUpdater.cpp" line="363"/>
+        <location filename="../src/app/AppUpdater.cpp" line="368"/>
         <source>Could not create the update download folder.</source>
         <translation>Не удалось создать папку для загрузки обновления.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="377"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="467"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="476"/>
+        <location filename="../src/app/AppUpdater.cpp" line="377"/>
+        <location filename="../src/app/AppUpdater.cpp" line="467"/>
+        <location filename="../src/app/AppUpdater.cpp" line="476"/>
         <source>The downloaded update is incomplete or has been modified. Nothing was installed.</source>
         <translation>Загруженное обновление неполное либо было изменено. Ничего не установлено.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="454"/>
+        <location filename="../src/app/AppUpdater.cpp" line="454"/>
         <source>Close other running Muffin instances before updating. Only installed copies can be updated in the app.</source>
         <translation>Перед обновлением закройте другие запущенные экземпляры Muffin. Обновление из приложения доступно только для установленных версий.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="525"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="581"/>
+        <location filename="../src/app/AppUpdater.cpp" line="525"/>
+        <location filename="../src/app/AppUpdater.cpp" line="581"/>
         <source>Could not save the session before updating.</source>
         <translation>Не удалось сохранить сеанс перед обновлением.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="545"/>
+        <location filename="../src/app/AppUpdater.cpp" line="545"/>
         <source>Could not start the update installer. Your current version is unchanged.</source>
         <translation>Не удалось запустить установщик обновления. Текущая версия не изменена.</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="603"/>
+        <location filename="../src/app/AppUpdater.cpp" line="603"/>
         <source>The installer did not become ready. Muffin will stay open; please try again.</source>
         <translation>Установщик не был готов к работе. Muffin останется открытым; повторите попытку.</translation>
+    </message>
+    <message>
+        <source>Muffin %1 is ready. Your documents will be checked for unsaved changes before restarting.</source>
+        <translation>Muffin %1 готов к установке. Перед перезапуском документы будут проверены на наличие несохранённых изменений.</translation>
+    </message>
+    <message>
+        <source>The update signature is invalid or the package does not match this Mac. Nothing was installed.</source>
+        <translation>Подпись обновления недействительна или пакет не подходит для этого Mac. Ничего не установлено.</translation>
+    </message>
+    <message>
+        <source>Could not prepare the update. Check available disk space and write access to the Applications folder, then try again.</source>
+        <translation>Не удалось подготовить обновление. Проверьте свободное место на диске и права на запись в папку «Программы», затем повторите попытку.</translation>
     </message>
 </context>
 <context>

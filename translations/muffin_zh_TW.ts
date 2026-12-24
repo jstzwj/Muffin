@@ -6575,11 +6575,11 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
     </message>
 </context>
 <context>
-    <name>muffin::WindowsUpdater</name>
+    <name>muffin::AppUpdater</name>
     <message>
         <location filename="../src/main.cpp" line="176"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="200"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="453"/>
+        <location filename="../src/app/AppUpdater.cpp" line="200"/>
+        <location filename="../src/app/AppUpdater.cpp" line="453"/>
         <source>Update Muffin</source>
         <translation>更新 Muffin</translation>
     </message>
@@ -6589,104 +6589,116 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>更新已取消或無法安裝（代碼 %1）。工作階段已還原。您可以從「說明 &gt; 檢查更新」重試。</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="211"/>
+        <location filename="../src/app/AppUpdater.cpp" line="211"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="249"/>
+        <location filename="../src/app/AppUpdater.cpp" line="249"/>
         <source>Downloading Muffin %1… You can continue writing.</source>
         <translation>正在下載 Muffin %1… 您可以繼續寫作。</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="255"/>
+        <location filename="../src/app/AppUpdater.cpp" line="255"/>
         <source>Muffin %1 is ready. Your documents will be checked for unsaved changes before restarting. Windows may ask for administrator permission.</source>
         <translation>Muffin %1 已準備就緒。重新啟動前將檢查文件中是否有未儲存的變更。Windows 可能會要求系統管理員權限。</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="259"/>
+        <location filename="../src/app/AppUpdater.cpp" line="259"/>
         <source>Preparing to restart…</source>
         <translation>正在準備重新啟動…</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="263"/>
+        <location filename="../src/app/AppUpdater.cpp" line="263"/>
         <source>Muffin %1 is available. Download the update now?</source>
         <translation>Muffin %1 已推出。要立即下載更新嗎？</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="265"/>
+        <location filename="../src/app/AppUpdater.cpp" line="265"/>
         <source>Restart and Update</source>
         <translation>重新啟動並更新</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="265"/>
+        <location filename="../src/app/AppUpdater.cpp" line="265"/>
         <source>Download Update</source>
         <translation>下載更新</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="268"/>
+        <location filename="../src/app/AppUpdater.cpp" line="268"/>
         <source>Cancel Download</source>
         <translation>取消下載</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="268"/>
+        <location filename="../src/app/AppUpdater.cpp" line="268"/>
         <source>Later</source>
         <translation>稍後</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="294"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="320"/>
+        <location filename="../src/app/AppUpdater.cpp" line="294"/>
+        <location filename="../src/app/AppUpdater.cpp" line="320"/>
         <source>The update download could not be saved or exceeded its expected size.</source>
         <translation>無法儲存下載的更新，或下載大小超出預期。</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="302"/>
+        <location filename="../src/app/AppUpdater.cpp" line="302"/>
         <source>The update manifest is too large.</source>
         <translation>更新資訊清單過大。</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="328"/>
+        <location filename="../src/app/AppUpdater.cpp" line="328"/>
         <source>Could not download the update: %1</source>
         <translation>無法下載更新：%1</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="351"/>
+        <location filename="../src/app/AppUpdater.cpp" line="351"/>
         <source>The update signature is invalid or the package does not match this version of Windows. Nothing was installed.</source>
         <translation>更新簽章無效，或安裝套件與此 Windows 版本不相容。未安裝任何內容。</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="363"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="368"/>
+        <location filename="../src/app/AppUpdater.cpp" line="363"/>
+        <location filename="../src/app/AppUpdater.cpp" line="368"/>
         <source>Could not create the update download folder.</source>
         <translation>無法建立更新下載資料夾。</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="377"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="467"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="476"/>
+        <location filename="../src/app/AppUpdater.cpp" line="377"/>
+        <location filename="../src/app/AppUpdater.cpp" line="467"/>
+        <location filename="../src/app/AppUpdater.cpp" line="476"/>
         <source>The downloaded update is incomplete or has been modified. Nothing was installed.</source>
         <translation>下載的更新不完整或已被修改。未安裝任何內容。</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="454"/>
+        <location filename="../src/app/AppUpdater.cpp" line="454"/>
         <source>Close other running Muffin instances before updating. Only installed copies can be updated in the app.</source>
         <translation>更新前請關閉其他正在執行的 Muffin 執行個體。只有已安裝的版本才能在應用程式內更新。</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="525"/>
-        <location filename="../src/app/WindowsUpdater.cpp" line="581"/>
+        <location filename="../src/app/AppUpdater.cpp" line="525"/>
+        <location filename="../src/app/AppUpdater.cpp" line="581"/>
         <source>Could not save the session before updating.</source>
         <translation>無法在更新前儲存工作階段。</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="545"/>
+        <location filename="../src/app/AppUpdater.cpp" line="545"/>
         <source>Could not start the update installer. Your current version is unchanged.</source>
         <translation>無法啟動更新安裝程式。目前版本未變更。</translation>
     </message>
     <message>
-        <location filename="../src/app/WindowsUpdater.cpp" line="603"/>
+        <location filename="../src/app/AppUpdater.cpp" line="603"/>
         <source>The installer did not become ready. Muffin will stay open; please try again.</source>
         <translation>安裝程式未能準備就緒。Muffin 將保持開啟，請重試。</translation>
+    </message>
+    <message>
+        <source>Muffin %1 is ready. Your documents will be checked for unsaved changes before restarting.</source>
+        <translation>Muffin %1 已準備就緒。重新啟動前將檢查文件中是否有未儲存的變更。</translation>
+    </message>
+    <message>
+        <source>The update signature is invalid or the package does not match this Mac. Nothing was installed.</source>
+        <translation>更新簽章無效，或安裝套件與這台 Mac 不相容。未安裝任何內容。</translation>
+    </message>
+    <message>
+        <source>Could not prepare the update. Check available disk space and write access to the Applications folder, then try again.</source>
+        <translation>無法準備更新。請檢查可用磁碟空間和「應用程式」檔案夾的寫入權限，然後再試一次。</translation>
     </message>
 </context>
 <context>

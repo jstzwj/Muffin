@@ -54,7 +54,7 @@ class PublicationTests(unittest.TestCase):
         self.catalog = publisher.write_catalog(self.root / "catalog", publisher.catalog(self.files, "v1.2.3", "cnb"))
 
     def test_signed_packages_remain_identical_across_sources(self):
-        publisher.verify_windows_packages(self.files, "v1.2.3", self.public_key)
+        publisher.verify_packages(self.files, "v1.2.3", self.public_key)
         cnb = publisher.catalog(self.files, "v1.2.3", "cnb")
         github = publisher.catalog(self.files, "v1.2.3", "github")
         self.assertEqual(cnb["tag_name"], github["tag_name"])
@@ -65,13 +65,43 @@ class PublicationTests(unittest.TestCase):
                 path.write_bytes(b"modified")
                 break
         with self.assertRaises(publisher.PublishError):
-            publisher.verify_windows_packages(self.files, "v1.2.3", self.public_key)
+            publisher.verify_packages(self.files, "v1.2.3", self.public_key)
 
     def test_signature_from_another_publisher_is_rejected(self):
         wrong_key = ec.generate_private_key(ec.SECP256R1()).public_key().public_numbers()
         self.public_key.write_text((bytes.fromhex("4543533120000000") + wrong_key.x.to_bytes(32, "big") + wrong_key.y.to_bytes(32, "big")).hex())
         with self.assertRaises(publisher.PublishError):
-            publisher.verify_windows_packages(self.files, "v1.2.3", self.public_key)
+            publisher.verify_packages(self.files, "v1.2.3", self.public_key)
+
+    def test_mac_archive_signed_once_and_verified_on_both_mirrors(self):
+        archive = self.assets / "Muffin-v1.2.3-macos-arm64.tar.gz"
+        archive.write_bytes(b"macOS fixture")
+        self.files[archive.name] = archive
+        public = bytes.fromhex(self.public_key.read_text())
+        blob = b"ECS2" + public[4:] + self.key.private_numbers().private_value.to_bytes(32, "big")
+        with patch.dict("os.environ", MUFFIN_UPDATE_SIGNING_KEY=base64.b64encode(blob).decode()):
+            publisher.sign_macos_package(self.files, "v1.2.3", self.public_key)
+        files = publisher.artifact_files(self.assets, "v1.2.3")
+        publisher.verify_packages(files, "v1.2.3", self.public_key)
+        for mirror in ("github", "cnb"):
+            names = [item["name"] for item in publisher.catalog(files, "v1.2.3", mirror)["assets"]]
+            self.assertIn(archive.name, names)
+            self.assertIn("Muffin-v1.2.3-macos-arm64.update.json", names)
+        archive.write_bytes(b"tampered")
+        with self.assertRaises(publisher.PublishError):
+            publisher.verify_packages(files, "v1.2.3", self.public_key)
+
+    def test_mac_signing_requires_the_release_key(self):
+        archive = self.assets / "Muffin-v1.2.3-macos-arm64.tar.gz"
+        archive.write_bytes(b"macOS fixture")
+        self.files[archive.name] = archive
+        other = ec.generate_private_key(ec.SECP256R1()).private_numbers()
+        blob = (b"ECS2" + (32).to_bytes(4, "little") + other.public_numbers.x.to_bytes(32, "big")
+                + other.public_numbers.y.to_bytes(32, "big") + other.private_value.to_bytes(32, "big"))
+        for value in ("", base64.b64encode(blob).decode()):
+            with patch.dict("os.environ", MUFFIN_UPDATE_SIGNING_KEY=value), self.assertRaises(publisher.PublishError):
+                publisher.sign_macos_package(self.files, "v1.2.3", self.public_key)
+        self.assertFalse((self.assets / "Muffin-v1.2.3-macos-arm64.update.json").exists())
 
     def test_no_feed_promotion_before_all_anonymous_downloads_match(self):
         client = FakeCnb()
