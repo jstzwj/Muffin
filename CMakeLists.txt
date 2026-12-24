@@ -494,9 +494,15 @@ endif()
 # under <target>_autogen/<token>/ with a .cpp.obj suffix, and the symbol scan
 # aborts with "Couldn't open file ... qrc_katex_fonts.obj" (MSB3073). Regular
 # sources are enumerated correctly. Registration (:/... paths) is identical.
+if(APPLE)
+  # The default rcc threshold leaves the large CJK font uncompressed.
+  # Let Qt choose the codec supported by the target and keep every glyph.
+  set(MUFFIN_RESOURCE_COMPRESSION OPTIONS --compress 9 --threshold 5)
+endif()
 qt_add_resources(MUFFIN_CORE_QRC_SOURCES
   src/katex_fonts.qrc
   src/mermaid_fonts.qrc
+  ${MUFFIN_RESOURCE_COMPRESSION}
 )
 
 set(MUFFIN_CORE_SOURCES
@@ -1101,7 +1107,7 @@ if(NOT MUFFIN_EMOJI_QRC_EXISTING STREQUAL "${MUFFIN_EMOJI_QRC_CONTENT}")
 endif()
 
 # Compile and register the same resources in the app and the UI tests.
-qt_add_resources(MUFFIN_TRANSLATION_QRC_SOURCES src/translations.qrc)
+qt_add_resources(MUFFIN_TRANSLATION_QRC_SOURCES src/translations.qrc ${MUFFIN_RESOURCE_COMPRESSION})
 add_library(MuffinTranslations OBJECT ${MUFFIN_TRANSLATION_QRC_SOURCES})
 target_link_libraries(MuffinTranslations PRIVATE Qt6::Core)
 if(TARGET release_translations)
