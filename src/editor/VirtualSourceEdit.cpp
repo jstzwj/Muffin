@@ -232,7 +232,7 @@ SourceEditorColors SourceEditorColors::fromTheme(const RenderTheme& theme) {
   // background cannot change the selection's contrast.
   const QColor accent = theme.selectionColor().isValid() ? theme.selectionColor() : theme.linkColor();
   colors.selection =
-      mixColor(colors.background, QColor::fromRgb(accent.rgb()), qMin<qreal>(accent.alphaF(), dark ? 0.30 : 0.24));
+      mixColor(colors.background, QColor::fromRgb(accent.rgb()), qMin<qreal>(accent.alphaF(), dark ? 0.26 : 0.24));
   colors.selection.setAlpha(255);
   colors.selectionText = ensureContrast(colors.text, colors.selection, 4.5, colorLuminance(colors.selection) < 0.179);
   colors.inlineCodeText = theme.textColor();

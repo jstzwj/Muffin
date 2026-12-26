@@ -3,10 +3,12 @@
 #include "Export.h"
 
 #include <QColor>
+#include <QElapsedTimer>
 #include <QString>
 #include <QStatusBar>
 
 class QMenu;
+class QTimer;
 class QToolButton;
 
 namespace muffin {
@@ -94,11 +96,15 @@ private:
                        int flags = Qt::AlignVCenter | Qt::AlignRight) const;
   void ensureSpellMenu();
   void rebuildSpellMenu();
+  void startHoverFade();
+  void onHoverTick();
 
   QToolButton* sidebarButton_ = nullptr;
   QToolButton* sourceModeButton_ = nullptr;
   QToolButton* splitViewButton_ = nullptr;
   QMenu* spellMenu_ = nullptr;
+  QTimer* hoverTimer_ = nullptr;
+  QElapsedTimer hoverClock_;
 
   QString cursorStatus_;
   QString wordCountText_;
@@ -116,6 +122,8 @@ private:
   QColor border_;
 
   Hover hover_ = Hover::None;
+  qreal statsHoverAlpha_ = 0.0;
+  qreal spellHoverAlpha_ = 0.0;
 };
 
 } // namespace muffin

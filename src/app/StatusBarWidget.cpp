@@ -1,5 +1,7 @@
 #include "app/StatusBarWidget.h"
 #include "app/ChromeIconButton.h"
+#include "editor/OverlayAnimator.h"
+#include "editor/SmoothScrollController.h"
 
 #include "app/UiMetrics.h"
 
@@ -18,11 +20,13 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QSvgRenderer>
+#include <QTimer>
 #include <QToolButton>
 #include <QFile>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QVector>
+#include <cmath>
 
 namespace {
 
@@ -115,7 +119,7 @@ protected:
     p.fillRect(rect(), bg_);
     p.setPen(QPen(border_, 1));
     p.setBrush(Qt::NoBrush);
-    p.drawRoundedRect(QRectF(0.5, 0.5, width() - 1, height() - 1), 6, 6);
+    p.drawRoundedRect(QRectF(0.5, 0.5, width() - 1, height() - 1), 8, 8);
 
     constexpr int kPadX = 18;
     constexpr int kPadY = 12;
@@ -143,6 +147,14 @@ private:
   QVector<Row> rows_;
   QColor bg_, text_, muted_, border_;
 };
+
+// Linearly interpolate two colors by `t` in [0, 1].
+QColor blendStatusColor(const QColor& from, const QColor& to, qreal t) {
+  const qreal clamped = qBound<qreal>(0.0, t, 1.0);
+  const qreal inv = 1.0 - clamped;
+  return QColor::fromRgbF(from.redF() * inv + to.redF() * clamped, from.greenF() * inv + to.greenF() * clamped,
+                          from.blueF() * inv + to.blueF() * clamped, from.alphaF() * inv + to.alphaF() * clamped);
+}
 
 // Draw a tiny downward chevron centered at (cx, cy).
 void drawChevron(QPainter& p, int cx, int cy, const QColor& color) {
@@ -197,9 +209,18 @@ muffin::StatusBarWidget::StatusBarWidget(QWidget* parent) : QStatusBar(parent) {
     for (auto* button : {sidebarButton_, sourceModeButton_, splitViewButton_})
       button->setVisible(message.isEmpty());
     hover_ = Hover::None;
+    statsHoverAlpha_ = 0.0;
+    spellHoverAlpha_ = 0.0;
+    if (hoverTimer_) {
+      hoverTimer_->stop();
+    }
     setCursor(Qt::ArrowCursor);
     update();
   });
+
+  hoverTimer_ = new QTimer(this);
+  hoverTimer_->setTimerType(Qt::PreciseTimer);
+  connect(hoverTimer_, &QTimer::timeout, this, &muffin::StatusBarWidget::onHoverTick);
 
   // Defaults until applyThemeColors() is called.
   bg_ = QColor(0xff, 0xff, 0xff);
@@ -442,16 +463,32 @@ void muffin::StatusBarWidget::paintEvent(QPaintEvent*) {
     drawSegmentText(p, encodingLineEnding_, r.encoding, muted_);
   }
 
-  // Stats trigger (clickable): word count + chevron, highlighted on hover.
-  const QColor statsColor = (hover_ == Hover::Stats) ? text_ : muted_;
+  // Stats trigger (clickable): smooth hover pill + interpolated ink + chevron.
+  if (statsHoverAlpha_ > 0.005) {
+    QColor pill = text_;
+    pill.setAlpha(qRound(18.0 * statsHoverAlpha_));
+    p.setPen(Qt::NoPen);
+    p.setBrush(pill);
+    p.drawRoundedRect(QRectF(r.stats).adjusted(-5.0, 3.0, 4.0, -3.0), 4.0, 4.0);
+  }
+  const QColor statsColor = blendStatusColor(muted_, text_, statsHoverAlpha_);
   drawSegmentText(p, wordCountText_, r.stats.adjusted(0, 0, -14, 0), statsColor);
   drawChevron(p, r.stats.right() - 7, cy, statsColor);
 
   // Cursor status (muted).
   drawSegmentText(p, cursorStatus_, r.cursor, muted_);
 
-  // Spell-language button (clickable): label + chevron.
-  const QColor spellColor = spellEnabled_ ? ((hover_ == Hover::Spell) ? text_ : muted_) : muted_.lighter(135);
+  // Spell-language button (clickable): smooth hover pill + label + chevron.
+  if (spellHoverAlpha_ > 0.005) {
+    QColor pill = text_;
+    pill.setAlpha(qRound(18.0 * spellHoverAlpha_));
+    p.setPen(Qt::NoPen);
+    p.setBrush(pill);
+    p.drawRoundedRect(QRectF(r.spell).adjusted(-5.0, 3.0, 4.0, -3.0), 4.0, 4.0);
+  }
+  const QColor spellBase = spellEnabled_ ? muted_ : muted_.lighter(135);
+  const QColor spellTarget = spellEnabled_ ? text_ : muted_;
+  const QColor spellColor = blendStatusColor(spellBase, spellTarget, spellHoverAlpha_);
   drawSegmentText(p, spellDisplayLabel_, r.spell.adjusted(0, 0, -14, 0), spellColor);
   drawChevron(p, r.spell.right() - 7, cy, spellColor);
 
@@ -487,7 +524,7 @@ void muffin::StatusBarWidget::mouseMoveEvent(QMouseEvent* event) {
   if (next != hover_) {
     hover_ = next;
     setCursor(next == Hover::None ? Qt::ArrowCursor : Qt::PointingHandCursor);
-    update();
+    startHoverFade();
   }
   QStatusBar::mouseMoveEvent(event);
 }
@@ -496,9 +533,41 @@ void muffin::StatusBarWidget::leaveEvent(QEvent* event) {
   if (hover_ != Hover::None) {
     hover_ = Hover::None;
     setCursor(Qt::ArrowCursor);
-    update();
+    startHoverFade();
   }
   QStatusBar::leaveEvent(event);
+}
+
+void muffin::StatusBarWidget::startHoverFade() {
+  if (!hoverTimer_) {
+    statsHoverAlpha_ = (hover_ == Hover::Stats) ? 1.0 : 0.0;
+    spellHoverAlpha_ = (hover_ == Hover::Spell) ? 1.0 : 0.0;
+    update();
+    return;
+  }
+  hoverClock_.start();
+  hoverTimer_->setInterval(screenAnimationIntervalMs(this));
+  if (!hoverTimer_->isActive()) {
+    hoverTimer_->start();
+  }
+}
+
+void muffin::StatusBarWidget::onHoverTick() {
+  const qreal dt = qBound<qreal>(1.0, static_cast<qreal>(hoverClock_.restart()), 50.0);
+  const auto stepAlpha = [dt](qreal current, qreal target) -> qreal {
+    const qreal tau = target > current ? 34.0 : 46.0;
+    const qreal alpha = 1.0 - std::exp(-dt / tau);
+    const qreal next = current + (target - current) * alpha;
+    return std::abs(target - next) < 0.01 ? target : next;
+  };
+  const qreal statsTarget = (hover_ == Hover::Stats) ? 1.0 : 0.0;
+  const qreal spellTarget = (hover_ == Hover::Spell) ? 1.0 : 0.0;
+  statsHoverAlpha_ = stepAlpha(statsHoverAlpha_, statsTarget);
+  spellHoverAlpha_ = stepAlpha(spellHoverAlpha_, spellTarget);
+  if (statsHoverAlpha_ == statsTarget && spellHoverAlpha_ == spellTarget) {
+    hoverTimer_->stop();
+  }
+  update();
 }
 
 void muffin::StatusBarWidget::mousePressEvent(QMouseEvent* event) {
@@ -581,8 +650,8 @@ void muffin::StatusBarWidget::showStatsPopup(const StatusBarStats& stats) {
     if (x < avail.left())
       x = avail.left();
   }
-  popup->move(x, y);
   popup->show();
+  animatePopupWindowIn(popup, QPoint(x, y), 6, 125);
 }
 
 void muffin::StatusBarWidget::retranslateUi() {

@@ -9,6 +9,7 @@
 
 class QCheckBox;
 class QComboBox;
+class QGridLayout;
 class QLabel;
 class QPushButton;
 
@@ -22,9 +23,10 @@ public:
 
   void retranslateUi() override;
 
-  // Populate the theme dropdown. Each entry is an (id, display-label) pair so
+  // Populate the theme dropdown and preview cards. Each entry is an (id, display-label) pair so
   // imported custom themes show their authored label rather than the raw id.
   void setAvailableThemes(const QVector<QPair<QString, QString>>& themes);
+  void setThemeDefinitions(const QVector<ThemeDefinition>& definitions);
   void setCurrentThemeName(const QString& name);
   void setStatusBarVisible(bool visible);
   void setZoomPercent(int percent);
@@ -49,9 +51,16 @@ private:
   void loadTypography();
   void saveTypography();
   void updateThemeFontSamples();
+  void rebuildThemeCards();
+  void syncThemeCardSelection(const QString& id);
 
   QLabel* themeLabel_ = nullptr;
   QComboBox* themeCombo_ = nullptr;
+  QWidget* themeCardsHost_ = nullptr;
+  QGridLayout* themeCardsLayout_ = nullptr;
+  QVector<QWidget*> themeCards_;
+  QVector<ThemeDefinition> themeDefinitions_;
+  QString currentThemeId_;
   QPushButton* importThemeButton_ = nullptr;
   QVector<QPair<QString, QString>> themes_; // (id, label) backing the dropdown
   QLabel* zoomLabel_ = nullptr;

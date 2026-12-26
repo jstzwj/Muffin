@@ -66,11 +66,21 @@ public:
       line.setLineWidth(width);
     layout.endLayout();
     painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
     painter->setClipRect(option.rect);
-    if (selected)
-      painter->fillRect(option.rect, option.palette.color(QPalette::Highlight));
+    if (selected) {
+      painter->setPen(Qt::NoPen);
+      painter->setBrush(option.palette.color(QPalette::Highlight));
+      painter->drawRoundedRect(QRectF(option.rect).adjusted(2.0, 1.0, -2.0, -1.0), 5.0, 5.0);
+    } else if (option.state & QStyle::State_MouseOver) {
+      QColor hoverTint = option.palette.color(QPalette::Text);
+      hoverTint.setAlpha(18);
+      painter->setPen(Qt::NoPen);
+      painter->setBrush(hoverTint);
+      painter->drawRoundedRect(QRectF(option.rect).adjusted(2.0, 1.0, -2.0, -1.0), 5.0, 5.0);
+    }
     painter->setPen(option.palette.color(selected ? QPalette::HighlightedText : QPalette::Text));
-    layout.draw(painter, QPointF(option.rect.left() + 4,
+    layout.draw(painter, QPointF(option.rect.left() + 6,
                                  option.rect.top() + (option.rect.height() - layout.boundingRect().height()) / 2));
     painter->restore();
   }
@@ -79,11 +89,13 @@ public:
 
 muffin::SearchPanelWidget::SearchPanelWidget(QWidget* parent) : QWidget(parent) {
   auto* layout = new QVBoxLayout(this);
-  layout->setContentsMargins(10, 12, 10, 8);
+  layout->setContentsMargins(10, 10, 10, 8);
+  layout->setSpacing(6);
   query_ = new QLineEdit(this);
   query_->setObjectName("WorkspaceSearchQuery");
   layout->addWidget(query_);
   auto* options = new QHBoxLayout;
+  options->setSpacing(10);
   case_ = new QCheckBox(this);
   regex_ = new QCheckBox(this);
   options->addWidget(case_);
@@ -96,6 +108,7 @@ muffin::SearchPanelWidget::SearchPanelWidget(QWidget* parent) : QWidget(parent) 
   replaceRow_ = new QWidget(this);
   auto* replaceLayout = new QVBoxLayout(replaceRow_);
   replaceLayout->setContentsMargins(0, 0, 0, 0);
+  replaceLayout->setSpacing(6);
   replacement_ = new QLineEdit(this);
   replacement_->setObjectName("WorkspaceReplacement");
   preview_ = new QPushButton(this);
@@ -105,6 +118,7 @@ muffin::SearchPanelWidget::SearchPanelWidget(QWidget* parent) : QWidget(parent) 
   layout->addWidget(replaceRow_);
   replaceRow_->hide();
   auto* actions = new QHBoxLayout;
+  actions->setSpacing(6);
   search_ = new QPushButton(this);
   search_->setObjectName("WorkspaceSearchRun");
   cancelButton_ = new QPushButton(this);
@@ -123,6 +137,8 @@ muffin::SearchPanelWidget::SearchPanelWidget(QWidget* parent) : QWidget(parent) 
   results_->setHeaderHidden(true);
   results_->setItemDelegate(new MatchDelegate(results_));
   results_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  results_->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+  results_->setMouseTracking(true);
   results_->setColumnCount(1);
   results_->setIndentation(12);
   layout->addWidget(results_, 1);

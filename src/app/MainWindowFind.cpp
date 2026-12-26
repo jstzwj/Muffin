@@ -101,13 +101,13 @@ void muffin::MainWindow::showFindBar() {
       tab_->findBar->setSearchText(selected);
   }
   tab_->lastFindOffset = -1;
-  tab_->findBar->setVisible(true);
+  tab_->showFindBar(false);
   tab_->findBar->activateFind();
 }
 
 void muffin::MainWindow::showReplaceBar() {
   showFindBar();
-  tab_->findBar->setReplaceVisible(true);
+  tab_->showFindBar(true);
   tab_->findBar->activateReplace();
 }
 

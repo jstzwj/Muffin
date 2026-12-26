@@ -1,4 +1,5 @@
 #include "editor/CodeLanguageEditor.h"
+#include "editor/OverlayAnimator.h"
 
 #include "document/MarkdownDocument.h"
 #include "document/MarkdownNode.h"
@@ -249,9 +250,21 @@ void CodeLanguageEditor::show(const BlockLayout& block, const MarkdownDocument& 
   if (y + editor_->height() + margin > viewportHeight) {
     y = qRound(blockRect.bottom()) - editor_->height() - margin;
   }
-  editor_->move(qMax(0, x), qMax(0, y));
-  editor_->show();
-  editor_->raise();
+  const QPoint targetPos(qMax(0, x), qMax(0, y));
+  const bool wasVisible = editor_->isVisible();
+  if (!wasVisible) {
+    editor_->show();
+    editor_->raise();
+    if (viewport_ && viewport_->property("muffinSmoothAnimations").toBool()) {
+      animateOverlaySlideIn(editor_, targetPos, QPoint(0, 4), 115);
+    } else {
+      editor_->move(targetPos);
+    }
+  } else {
+    stopOverlaySlide(editor_);
+    editor_->move(targetPos);
+    editor_->raise();
+  }
   updating_ = false;
 }
 

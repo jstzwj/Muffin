@@ -20,6 +20,9 @@
 #include <QFileInfo>
 #include <QFocusEvent>
 #include <QPainter>
+#include <QPainterPath>
+#include <QPropertyAnimation>
+#include <QResizeEvent>
 #include <QSvgRenderer>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -80,6 +83,194 @@ QToolButton* createFlatButton(const QString& text, QWidget* parent) {
   button->setCursor(Qt::PointingHandCursor);
   return button;
 }
+
+// QTreeView subclass that renders crisp HiDPI antialiased theme-tinted chevrons
+// in the branch column instead of platform-dependent native triangles/dotted lines.
+class StyledTreeView final : public QTreeView {
+public:
+  explicit StyledTreeView(QWidget* parent = nullptr) : QTreeView(parent) {}
+
+  void setChevronColor(const QColor& color) {
+    if (chevronColor_ != color) {
+      chevronColor_ = color;
+      viewport()->update();
+    }
+  }
+
+  void setShowChevrons(bool show) {
+    if (showChevrons_ != show) {
+      showChevrons_ = show;
+      viewport()->update();
+    }
+  }
+
+protected:
+  void drawBranches(QPainter* painter, const QRect& rect, const QModelIndex& index) const override {
+    if (!showChevrons_ || !rootIsDecorated() || !itemsExpandable() || !model() || !model()->hasChildren(index)) {
+      return;
+    }
+    const int ind = qMax(12, indentation());
+    if (rect.width() < 8) {
+      return;
+    }
+    const QRect cell(rect.right() - ind + 1, rect.top(), ind, rect.height());
+    const qreal cx = cell.center().x() + 0.5;
+    const qreal cy = cell.center().y() + 0.5;
+    const qreal r = 3.1;
+
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing, true);
+    QPen pen(chevronColor_.isValid() ? chevronColor_ : palette().color(QPalette::PlaceholderText), 1.35, Qt::SolidLine,
+             Qt::RoundCap, Qt::RoundJoin);
+    painter->setPen(pen);
+    painter->setBrush(Qt::NoBrush);
+    QPainterPath path;
+    if (isExpanded(index)) {
+      path.moveTo(cx - r, cy - r * 0.42);
+      path.lineTo(cx, cy + r * 0.58);
+      path.lineTo(cx + r, cy - r * 0.42);
+    } else {
+      path.moveTo(cx - r * 0.42, cy - r);
+      path.lineTo(cx + r * 0.58, cy);
+      path.lineTo(cx - r * 0.42, cy + r);
+    }
+    painter->drawPath(path);
+    painter->restore();
+  }
+
+private:
+  QColor chevronColor_;
+  bool showChevrons_ = true;
+};
+
+// Layered empty-state illustration shown above the "Open Folder" action when no folder is open.
+class EmptyFolderGlyph final : public QWidget {
+public:
+  explicit EmptyFolderGlyph(QWidget* parent = nullptr) : QWidget(parent) { setFixedSize(88, 62); }
+
+  void setColors(const QColor& ink, const QColor& accent) {
+    if (ink_ != ink || accent_ != accent) {
+      ink_ = ink;
+      accent_ = accent;
+      update();
+    }
+  }
+
+protected:
+  void paintEvent(QPaintEvent*) override {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing, true);
+
+    const QColor acc = accent_.isValid() ? accent_ : ink_;
+    QColor cardStroke = ink_;
+    cardStroke.setAlphaF(0.28);
+    QColor cardFill = ink_;
+    cardFill.setAlphaF(0.05);
+
+    // Subtle back note sheet peeking out of the folder.
+    p.save();
+    p.translate(44.0, 26.0);
+    p.rotate(-6.0);
+    p.setPen(QPen(cardStroke, 1.2));
+    p.setBrush(cardFill);
+    p.drawRoundedRect(QRectF(-22.0, -21.0, 32.0, 34.0), 4.0, 4.0);
+    p.setPen(QPen(cardStroke, 1.1, Qt::SolidLine, Qt::RoundCap));
+    p.drawLine(QPointF(-15.0, -11.0), QPointF(2.0, -11.0));
+    p.drawLine(QPointF(-15.0, -5.0), QPointF(-2.0, -5.0));
+    p.restore();
+
+    // Subtle accent spark dot.
+    QColor spark = acc;
+    spark.setAlphaF(0.45);
+    p.setPen(Qt::NoPen);
+    p.setBrush(spark);
+    p.drawEllipse(QPointF(68.0, 12.0), 3.0, 3.0);
+    spark.setAlphaF(0.22);
+    p.drawEllipse(QPointF(16.0, 16.0), 2.2, 2.2);
+
+    // Main folder silhouette.
+    QColor stroke = ink_;
+    stroke.setAlphaF(0.48);
+    QColor fill = acc;
+    fill.setAlphaF(0.10);
+    p.setPen(QPen(stroke, 1.45, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(fill);
+    QPainterPath folder;
+    folder.moveTo(20.0, 21.0);
+    folder.quadTo(20.0, 16.5, 24.5, 16.5);
+    folder.lineTo(36.0, 16.5);
+    folder.lineTo(40.5, 21.5);
+    folder.lineTo(63.5, 21.5);
+    folder.quadTo(68.0, 21.5, 68.0, 26.0);
+    folder.lineTo(68.0, 48.0);
+    folder.quadTo(68.0, 52.5, 63.5, 52.5);
+    folder.lineTo(24.5, 52.5);
+    folder.quadTo(20.0, 52.5, 20.0, 48.0);
+    folder.closeSubpath();
+    p.drawPath(folder);
+
+    // Inner crease line for subtle elevation.
+    QColor crease = stroke;
+    crease.setAlphaF(0.28);
+    p.setPen(QPen(crease, 1.1, Qt::SolidLine, Qt::RoundCap));
+    p.drawLine(QPointF(21.5, 29.0), QPointF(66.5, 29.0));
+  }
+
+private:
+  QColor ink_{128, 128, 128};
+  QColor accent_;
+};
+
+// Minimalist document-heading wireframe illustration for the empty Outline panel.
+class EmptyOutlineGlyph final : public QWidget {
+public:
+  explicit EmptyOutlineGlyph(QWidget* parent = nullptr) : QWidget(parent) { setFixedSize(88, 60); }
+
+  void setColors(const QColor& ink, const QColor& accent) {
+    if (ink_ != ink || accent_ != accent) {
+      ink_ = ink;
+      accent_ = accent;
+      update();
+    }
+  }
+
+protected:
+  void paintEvent(QPaintEvent*) override {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing, true);
+
+    const QColor acc = accent_.isValid() ? accent_ : ink_;
+    QColor stroke = ink_;
+    stroke.setAlphaF(0.32);
+    QColor fill = ink_;
+    fill.setAlphaF(0.05);
+
+    const QRectF card(22.0, 6.0, 44.0, 48.0);
+    p.setPen(QPen(stroke, 1.3));
+    p.setBrush(fill);
+    p.drawRoundedRect(card, 6.0, 6.0);
+
+    // Hierarchy bars representing H1, H2, H3 outline rows.
+    QColor h1 = acc;
+    h1.setAlphaF(0.60);
+    p.setPen(Qt::NoPen);
+    p.setBrush(h1);
+    p.drawRoundedRect(QRectF(30.0, 17.0, 26.0, 3.6), 1.8, 1.8);
+
+    QColor sub = ink_;
+    sub.setAlphaF(0.34);
+    p.setBrush(sub);
+    p.drawRoundedRect(QRectF(35.0, 26.0, 21.0, 3.0), 1.5, 1.5);
+    p.drawRoundedRect(QRectF(35.0, 34.0, 16.0, 3.0), 1.5, 1.5);
+    sub.setAlphaF(0.24);
+    p.setBrush(sub);
+    p.drawRoundedRect(QRectF(40.0, 42.0, 14.0, 2.8), 1.4, 1.4);
+  }
+
+private:
+  QColor ink_{128, 128, 128};
+  QColor accent_;
+};
 
 // Inline filename editor: a QLineEdit shown as a child of the file-tree viewport, positioned
 // over the row being renamed / created. It bypasses QAbstractItemView's edit machinery entirely
@@ -238,19 +429,24 @@ private:
 
 muffin::SidebarWidget::SidebarWidget(QWidget* parent) : QWidget(parent) {
   setObjectName(QStringLiteral("MuffinSidebar"));
+  setAttribute(Qt::WA_StyledBackground, true);
   setMinimumWidth(kMinimumWidth);
   setMaximumWidth(kMaximumWidth);
 
-  auto* rootLayout = new QVBoxLayout(this);
+  contentHost_ = new QWidget(this);
+  contentHost_->setObjectName(QStringLiteral("SidebarContentHost"));
+  contentHost_->setAutoFillBackground(false);
+
+  auto* rootLayout = new QVBoxLayout(contentHost_);
   rootLayout->setContentsMargins(0, 0, 0, 0);
   rootLayout->setSpacing(0);
 
   auto* tabLayout = new QHBoxLayout();
   tabLayout->setContentsMargins(16, 10, 16, 0);
   tabLayout->setSpacing(0);
-  filesTabButton_ = createFlatButton(QString(), this);
+  filesTabButton_ = createFlatButton(QString(), contentHost_);
   filesTabButton_->setObjectName(QStringLiteral("FilesTabButton"));
-  outlineTabButton_ = createFlatButton(QString(), this);
+  outlineTabButton_ = createFlatButton(QString(), contentHost_);
   outlineTabButton_->setObjectName(QStringLiteral("OutlineTabButton"));
   filesTabButton_->setCheckable(true);
   outlineTabButton_->setCheckable(true);
@@ -261,20 +457,28 @@ muffin::SidebarWidget::SidebarWidget(QWidget* parent) : QWidget(parent) {
   tabLayout->addStretch(1);
   rootLayout->addLayout(tabLayout);
 
-  stack_ = new QStackedWidget(this);
+  // Smooth sliding underline tracking the active Files / Outline tab.
+  tabIndicator_ = new QWidget(contentHost_);
+  tabIndicator_->setObjectName(QStringLiteral("SidebarTabIndicator"));
+  tabIndicator_->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+  tabIndicator_->setFixedHeight(2);
+  tabIndicator_->hide();
+
+  stack_ = new QStackedWidget(contentHost_);
   rootLayout->addWidget(stack_, 1);
 
   setupFilesPanel();
   // Keep the search toggle available while the file tree is replaced by results.
   rootLayout->insertWidget(1, folderToolbar_);
   setupOutlinePanel();
-  searchPanel_ = new SearchPanelWidget(this);
+  searchPanel_ = new SearchPanelWidget(contentHost_);
   stack_->addWidget(searchPanel_);
   retranslateUi();
   applyTheme(ThemeDefinition::builtIn(QStringLiteral("github")).value());
   if (QSettings().value(kSidebarPanel).toString() == QLatin1String("outline"))
     preferredPanel_ = Panel::Outline;
   setPanel(preferredPanel_);
+  updateContentHostGeometry();
   connect(&ShortcutSettings::instance(), &ShortcutSettings::changed, this, &SidebarWidget::updateTabButtons);
 
   connect(filesTabButton_, &QToolButton::clicked, this, [this] {
@@ -297,12 +501,12 @@ muffin::SidebarWidget::~SidebarWidget() {
 }
 
 void muffin::SidebarWidget::setupFilesPanel() {
-  filesPanel_ = new QWidget(this);
+  filesPanel_ = new QWidget(contentHost_);
   auto* layout = new QVBoxLayout(filesPanel_);
   layout->setContentsMargins(0, 0, 0, 0);
   layout->setSpacing(0);
 
-  auto* toolbar = folderToolbar_ = new QWidget(this);
+  auto* toolbar = folderToolbar_ = new QWidget(contentHost_);
   toolbar->setObjectName(QStringLiteral("FolderToolbar"));
   auto* tools = new QHBoxLayout(toolbar);
   tools->setContentsMargins(10, 12, 8, 4);
@@ -368,8 +572,11 @@ void muffin::SidebarWidget::setupFilesPanel() {
   filesEmptyState_ = new QWidget(filesPanel_);
   filesEmptyState_->setObjectName(QStringLiteral("FilesEmptyState"));
   auto* emptyLayout = new QVBoxLayout(filesEmptyState_);
-  emptyLayout->setContentsMargins(16, 24, 16, 16);
-  emptyLayout->setSpacing(0);
+  emptyLayout->setContentsMargins(16, 36, 16, 24);
+  emptyLayout->setSpacing(12);
+  auto* folderGlyph = new EmptyFolderGlyph(filesEmptyState_);
+  emptyFolderIcon_ = folderGlyph;
+  emptyLayout->addWidget(folderGlyph, 0, Qt::AlignHCenter);
   openFolderButton_ = new QPushButton(filesEmptyState_);
   openFolderButton_->setObjectName(QStringLiteral("OpenFolderButton"));
   openFolderButton_->setCursor(Qt::PointingHandCursor);
@@ -381,7 +588,7 @@ void muffin::SidebarWidget::setupFilesPanel() {
   fileModel_ = new FileTreeModel(this);
   updateFileSort();
 
-  fileTree_ = new QTreeView(filesPanel_);
+  fileTree_ = new StyledTreeView(filesPanel_);
   fileTree_->setAccessibleName(tr("Files"));
   fileTree_->setObjectName(QStringLiteral("FileTree"));
   fileTree_->setModel(fileModel_);
@@ -525,7 +732,7 @@ void muffin::SidebarWidget::setupOutlinePanel() {
   // preference later routes through setOutlineFoldable().
   outlineFoldable_ = QSettings().value(QStringLiteral("files/outlineFoldable"), false).toBool();
 
-  outlinePanel_ = new QWidget(this);
+  outlinePanel_ = new QWidget(contentHost_);
   auto* layout = new QVBoxLayout(outlinePanel_);
   layout->setContentsMargins(0, 12, 0, 0);
   layout->setSpacing(0);
@@ -534,9 +741,21 @@ void muffin::SidebarWidget::setupOutlinePanel() {
   outlineEmptyLabel_->setObjectName(QStringLiteral("OutlineEmptyLabel"));
   outlineEmptyLabel_->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
 
+  auto* outlineEmptyBox = new QWidget(outlinePanel_);
+  auto* emptyBoxLayout = new QVBoxLayout(outlineEmptyBox);
+  emptyBoxLayout->setContentsMargins(16, 28, 16, 16);
+  emptyBoxLayout->setSpacing(10);
+  auto* outlineGlyph = new EmptyOutlineGlyph(outlineEmptyBox);
+  emptyOutlineIcon_ = outlineGlyph;
+  emptyBoxLayout->addWidget(outlineGlyph, 0, Qt::AlignHCenter);
+  emptyBoxLayout->addWidget(outlineEmptyLabel_, 0, Qt::AlignHCenter);
+  emptyBoxLayout->addStretch(1);
+
   outlineModel_ = new muffin::OutlineModel(this);
   outlineModel_->setFoldable(outlineFoldable_);
-  outlineTree_ = new QTreeView(outlinePanel_);
+  auto* outlineTree = new StyledTreeView(outlinePanel_);
+  outlineTree->setShowChevrons(outlineFoldable_);
+  outlineTree_ = outlineTree;
   outlineTree_->setAccessibleName(tr("Outline"));
   outlineTree_->setObjectName(QStringLiteral("OutlineTree"));
   outlineTree_->setModel(outlineModel_);
@@ -553,7 +772,7 @@ void muffin::SidebarWidget::setupOutlinePanel() {
   outlineTree_->setEditTriggers(QAbstractItemView::NoEditTriggers);
   outlineTree_->setSelectionMode(QAbstractItemView::SingleSelection);
 
-  layout->addWidget(outlineEmptyLabel_, 1);
+  layout->addWidget(outlineEmptyBox, 1);
   layout->addWidget(outlineTree_, 1);
   outlineTree_->hide();
 
@@ -1163,6 +1382,9 @@ void muffin::SidebarWidget::setOutline(QVector<OutlineEntry> entries) {
     outlineTree_->expandAll();
   }
   outlineEmptyLabel_->setVisible(empty);
+  if (emptyOutlineIcon_) {
+    emptyOutlineIcon_->parentWidget()->setVisible(empty);
+  }
   outlineTree_->setVisible(!empty);
 }
 
@@ -1170,6 +1392,9 @@ void muffin::SidebarWidget::clearOutline() {
   outlineModel_->clear();
   outlineTree_->hide();
   outlineEmptyLabel_->show();
+  if (emptyOutlineIcon_) {
+    emptyOutlineIcon_->parentWidget()->show();
+  }
 }
 
 void muffin::SidebarWidget::setOutlineFoldable(bool foldable) {
@@ -1180,6 +1405,9 @@ void muffin::SidebarWidget::setOutlineFoldable(bool foldable) {
   outlineTree_->setIndentation(foldable ? 14 : 0);
   outlineTree_->setRootIsDecorated(foldable);
   outlineTree_->setItemsExpandable(foldable);
+  if (auto* styledOutline = dynamic_cast<StyledTreeView*>(outlineTree_)) {
+    styledOutline->setShowChevrons(foldable);
+  }
   outlineModel_->setFoldable(foldable);
   applyStyle(); // toggle the expand-arrow rule
   if (foldable) {
@@ -1237,6 +1465,88 @@ void muffin::SidebarWidget::changeEvent(QEvent* event) {
   QWidget::changeEvent(event);
 }
 
+void muffin::SidebarWidget::setSlideTransitionWidth(int lockedWidth) {
+  const int normalized = qMax(0, lockedWidth);
+  if (slideTransitionWidth_ == normalized) {
+    return;
+  }
+  slideTransitionWidth_ = normalized;
+  updateContentHostGeometry();
+}
+
+QSize muffin::SidebarWidget::sizeHint() const {
+  if (!contentHost_) {
+    return QSize(kMinimumWidth, 400);
+  }
+  const QSize hint = contentHost_->sizeHint();
+  return QSize(qMax(kMinimumWidth, hint.width() + 1), hint.height());
+}
+
+QSize muffin::SidebarWidget::minimumSizeHint() const {
+  return QSize(0, contentHost_ ? contentHost_->minimumSizeHint().height() : 0);
+}
+
+void muffin::SidebarWidget::resizeEvent(QResizeEvent* event) {
+  QWidget::resizeEvent(event);
+  updateContentHostGeometry();
+}
+
+void muffin::SidebarWidget::updateContentHostGeometry() {
+  if (!contentHost_) {
+    return;
+  }
+  // Reserve 1px on the right for #MuffinSidebar's border-right hairline.
+  const int visibleWidth = qMax(0, width() - 1);
+  if (slideTransitionWidth_ > 0) {
+    const int contentWidth = qMax(0, slideTransitionWidth_ - 1);
+    contentHost_->setGeometry(visibleWidth - contentWidth, 0, contentWidth, height());
+  } else {
+    contentHost_->setGeometry(0, 0, visibleWidth, height());
+  }
+  syncTabIndicator(false);
+}
+
+void muffin::SidebarWidget::syncTabIndicator(bool animate) {
+  if (!tabIndicator_ || !filesTabButton_ || !outlineTabButton_ || !contentHost_) {
+    return;
+  }
+  QToolButton* active = (panel_ == Panel::Outline) ? outlineTabButton_ : filesTabButton_;
+  const QPoint topLeft = active->mapTo(contentHost_, QPoint(0, active->height() - 2));
+  const int inset = 12;
+  const int targetW = qMax(24, active->width() - inset * 2);
+  const QRect target(topLeft.x() + inset, topLeft.y(), targetW, 2);
+  if (active->width() <= 0) {
+    return;
+  }
+  constexpr auto kAnimProp = "muffinTabIndicatorAnim";
+  if (auto* prev = tabIndicator_->property(kAnimProp).value<QPropertyAnimation*>()) {
+    prev->stop();
+    prev->deleteLater();
+    tabIndicator_->setProperty(kAnimProp, QVariant());
+  }
+  const bool motion = animate && isVisible() && tabIndicator_->isVisible() &&
+                      !QSettings().value(QStringLiteral("appearance/reducedMotion"), false).toBool();
+  tabIndicator_->show();
+  tabIndicator_->raise();
+  if (!motion) {
+    tabIndicator_->setGeometry(target);
+    return;
+  }
+  auto* anim = new QPropertyAnimation(tabIndicator_, "geometry", tabIndicator_);
+  anim->setDuration(180);
+  anim->setEasingCurve(QEasingCurve::OutCubic);
+  anim->setStartValue(tabIndicator_->geometry());
+  anim->setEndValue(target);
+  tabIndicator_->setProperty(kAnimProp, QVariant::fromValue(anim));
+  connect(anim, &QPropertyAnimation::finished, tabIndicator_, [this, anim] {
+    if (tabIndicator_ && tabIndicator_->property(kAnimProp).value<QPropertyAnimation*>() == anim) {
+      tabIndicator_->setProperty(kAnimProp, QVariant());
+    }
+    anim->deleteLater();
+  });
+  anim->start();
+}
+
 void muffin::SidebarWidget::updateTabButtons() {
   filesTabButton_->setChecked(panel_ != Panel::Outline);
   outlineTabButton_->setChecked(panel_ == Panel::Outline);
@@ -1248,11 +1558,29 @@ void muffin::SidebarWidget::updateTabButtons() {
           ? (panelBeforeSearch_ == Panel::Outline ? outlineTabButton_->text() : filesTabButton_->text())
           : tr("Search") +
                 (key.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(key.toString(QKeySequence::NativeText))));
+  QTimer::singleShot(0, this, [this] { syncTabIndicator(isVisible()); });
 }
 
 void muffin::SidebarWidget::applyStyle() {
   setStyleSheet(sidebarStyleSheet(currentTheme_, outlineFoldable_));
   searchPanel_->setThemeDefinition(currentTheme_);
+  const QColor accent =
+      currentTheme_.colors.accent.isValid() ? currentTheme_.colors.accent : currentTheme_.colors.chromeText;
+  if (tabIndicator_) {
+    tabIndicator_->setStyleSheet(QStringLiteral("background:%1; border-radius:1px;").arg(accent.name(QColor::HexRgb)));
+  }
+  if (auto* styledFiles = dynamic_cast<StyledTreeView*>(fileTree_)) {
+    styledFiles->setChevronColor(currentTheme_.colors.chromeMuted);
+  }
+  if (auto* styledOutline = dynamic_cast<StyledTreeView*>(outlineTree_)) {
+    styledOutline->setChevronColor(currentTheme_.colors.chromeMuted);
+  }
+  if (auto* folderGlyph = dynamic_cast<EmptyFolderGlyph*>(emptyFolderIcon_)) {
+    folderGlyph->setColors(currentTheme_.colors.chromeMuted, accent);
+  }
+  if (auto* outlineGlyph = dynamic_cast<EmptyOutlineGlyph*>(emptyOutlineIcon_)) {
+    outlineGlyph->setColors(currentTheme_.colors.chromeMuted, accent);
+  }
   const auto color = currentTheme_.colors.chromeText;
   newFileButton_->setIcon(
       folderToolbarIcon("<path d='M9 1.5H3.5v13h5M9 1.5l3.5 3.5H9z'/><path d='M12 8v6m-3-3h6'/>", color));

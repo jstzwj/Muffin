@@ -45,23 +45,23 @@ QString scrollBarStyleSheet(const QColor& background, const QColor& foreground, 
                                    background.blueF() * (1 - amount) + foreground.blueF() * amount));
   };
   const QString prefix = scope.isEmpty() ? QString() : scope + QLatin1Char(' ');
-  // 14px interaction gutter, 8px visible thumb. Keep the grab target generous
-  // without depending on the platform's native scrollbar width or arrows.
+  // 14px interaction gutter, 6px slim rounded thumb. Keep the grab target
+  // generous without depending on the platform's native scrollbar width or arrows.
   return QStringLiteral(
              "%1QScrollBar:vertical { background:%2; width:14px; margin:0; border:0; }"
-             "%1QScrollBar::handle:vertical { background:%3; min-height:54px; border-radius:4px; margin:2px 3px; }"
+             "%1QScrollBar::handle:vertical { background:%3; min-height:54px; border-radius:3px; margin:3px 4px; }"
              "%1QScrollBar::handle:vertical:hover { background:%4; }"
-             "%1QScrollBar::handle:vertical:pressed { background:%4; }"
+             "%1QScrollBar::handle:vertical:pressed { background:%5; }"
              "%1QScrollBar::add-line:vertical, %1QScrollBar::sub-line:vertical { height:0; border:0; background:transparent; }"
              "%1QScrollBar::add-page:vertical, %1QScrollBar::sub-page:vertical { background:%2; }"
              "%1QScrollBar:horizontal { background:%2; height:14px; margin:0; border:0; }"
-             "%1QScrollBar::handle:horizontal { background:%3; min-width:54px; border-radius:4px; margin:3px 2px; }"
+             "%1QScrollBar::handle:horizontal { background:%3; min-width:54px; border-radius:3px; margin:4px 3px; }"
              "%1QScrollBar::handle:horizontal:hover { background:%4; }"
-             "%1QScrollBar::handle:horizontal:pressed { background:%4; }"
+             "%1QScrollBar::handle:horizontal:pressed { background:%5; }"
              "%1QScrollBar::add-line:horizontal, %1QScrollBar::sub-line:horizontal { width:0; border:0; background:transparent; }"
              "%1QScrollBar::add-page:horizontal, %1QScrollBar::sub-page:horizontal { background:%2; }"
              "%1QAbstractScrollArea::corner { background:%2; border:0; }")
-      .arg(prefix, hexRgb(background), tint(0.32), tint(0.50));
+      .arg(prefix, hexRgb(background), tint(0.24), tint(0.45), tint(0.60));
 }
 
 QString mainWindowStyleSheet(const ThemeDefinition& d) {
@@ -85,18 +85,18 @@ QString mainWindowStyleSheet(const ThemeDefinition& d) {
              "QMainWindow { background: %1; }"
              "QStatusBar { background:%1; border:0; padding:0; }"
              "QStatusBar::item { border:0; }"
-             "QMenuBar { background: %1; color: %2; padding: 0; font-size: 13px; }"
-             "QMenuBar::item { padding: 4px 9px; background: transparent; color: %2; }"
+             "QMenuBar { background: %1; color: %2; padding: 0 4px; font-size: 13px; }"
+             "QMenuBar::item { padding: 4px 9px; background: transparent; color: %2; border-radius: 5px; margin: 2px 1px; }"
              "QMenuBar::item:selected { background: %3; }"
-             "QMenu { background: %4; color: %2; border: 1px solid %11; padding: 4px 0 4px 8px; }"
-             "QMenu::item { padding: 5px 34px 5px 16px; color: %2; }"
+             "QMenu { background: %4; color: %2; border: 1px solid %11; border-radius: 8px; padding: 5px 0; }"
+             "QMenu::item { padding: 5px 34px 5px 16px; color: %2; border-radius: 5px; margin: 1px 6px; }"
              "QMenu::item:selected { background: %6; }"
              // %8 = chromeDisabled (the body ink faded toward the page background), so
              // disabled items read as clearly unavailable — NOT chromeMuted (%7), which
              // is only a hair lighter than the ink on light themes and also drives the
              // toolbar/sidebar's ACTIVE secondary text.
              "QMenu::item:disabled { color: %8; }"
-             "QMenu::separator { height: 1px; background: %11; margin: 4px 8px 4px 0; }"
+             "QMenu::separator { height: 1px; background: %11; margin: 5px 10px; }"
              "QToolButton { background: transparent; border: 0; color: %7; padding: 0 8px;"
              "  min-width: 22px; min-height: 18px; font-size: 13px; }"
              "QToolButton:hover { background: %3; }"
@@ -145,39 +145,43 @@ QString sidebarStyleSheet(const ThemeDefinition& d, bool outlineFoldable) {
   toolbarBorder.setAlpha(32);
   QColor toolbarPressed = c.chromeText;
   toolbarPressed.setAlpha(30);
+  const QColor accent = c.accent.isValid() ? c.accent : c.chromeText;
   QString sheet =
       QStringLiteral(
           "#MuffinSidebar { background: %1; border-right: 1px solid %2; }"
-          "#MuffinSidebar QToolButton { background: transparent; border: 0; color: %3; padding: 5px 4px; }"
+          "#MuffinSidebar QToolButton { background: transparent; border: 0; color: %3; padding: 5px 4px; border-radius: 5px; }"
           "#MuffinSidebar QToolButton:hover { background: %4; }"
           "#MuffinSidebar QToolButton:checked { color: %5; border-bottom: 2px solid %3; }"
           "#MuffinSidebar QToolButton#FilesTabButton, #MuffinSidebar QToolButton#OutlineTabButton {"
-          " padding: 6px 16px; min-width: 56px; border-bottom: 2px solid transparent; }"
+          " padding: 7px 16px; min-width: 56px; border-radius: 0; border-bottom: 2px solid transparent; font-weight: 500; }"
           "#MuffinSidebar QToolButton#FilesTabButton:checked, #MuffinSidebar QToolButton#OutlineTabButton:checked {"
-          " color: %5; border-bottom: 2px solid %5; }"
+          " color: %5; border-bottom: 2px solid transparent; font-weight: 600; }"
           "#OutlineEmptyLabel { color: %3; }"
           "#MuffinSidebar QLabel, #MuffinSidebar QCheckBox { color:%5; background:transparent; }"
-          "#MuffinSidebar QLineEdit { color:%5; background:%1; border:1px solid %2; border-radius:4px; padding:5px; }"
-          "#MuffinSidebar QPushButton { color:%5; background:%1; border:1px solid %2; border-radius:4px; padding:4px; }"
+          "#MuffinSidebar QLineEdit { color:%5; background:%1; border:1px solid %2; border-radius:6px; padding:5px 8px; }"
+          "#MuffinSidebar QLineEdit:focus { border-color:%12; }"
+          "#MuffinSidebar QPushButton { color:%5; background:%1; border:1px solid %2; border-radius:6px; padding:5px 10px; }"
           "#MuffinSidebar QPushButton:hover { background:%4; }"
           "#MuffinSidebar QPushButton:disabled { color:%3; }"
-          "#MuffinSidebar QPushButton#OpenFolderButton { padding: 6px 16px; border-radius: 5px; }"
-          "#WorkspaceSearchResults { background:%1; color:%5; border:0; }"
-          "#WorkspaceSearchResults::item { min-height:24px; padding:2px; }"
+          "#MuffinSidebar QPushButton#OpenFolderButton { padding: 7px 18px; border-radius: 7px; font-weight: 500; }"
+          "#WorkspaceSearchResults { background:%1; color:%5; border:0; outline:0; padding: 2px 4px; }"
+          "#WorkspaceSearchResults::item { min-height:24px; padding:2px 6px; border-radius:5px; }"
+          "#WorkspaceSearchResults::item:hover { background:%4; color:%5; }"
           "#WorkspaceSearchResults::item:selected { background:%6; color:%7; }"
-          "#FolderToolbar QToolButton { padding: 0; min-width: 0; min-height: 0; border:1px solid transparent; border-radius: 4px; }"
+          "#FolderToolbar QToolButton { padding: 0; min-width: 0; min-height: 0; border:1px solid transparent; border-radius: 5px; }"
           "#FolderToolbar QToolButton:hover { background: %8; }"
           "#FolderToolbar QToolButton:checked { background: %9; border: 1px solid %10; }"
           "#FolderToolbar QToolButton:checked:hover { background: %8; }"
           "#FolderToolbar QToolButton:pressed, #FolderToolbar QToolButton:checked:pressed { background: %11; }"
           "#FolderToolbar QToolButton::menu-indicator { image: none; width: 0; }"
-          "#FileTree, #OutlineTree { background: %1; color: %5; border: 0; padding: 4px 0 4px 10px; outline: 0; }"
-          "#FileTree::item, #OutlineTree::item { min-height: 22px; padding: 1px 4px; border: 0; }"
+          "#FileTree, #OutlineTree { background: %1; color: %5; border: 0; padding: 4px 6px; outline: 0; }"
+          "#FileTree::branch, #OutlineTree::branch { background: transparent; border-image: none; image: none; }"
+          "#FileTree::item, #OutlineTree::item { min-height: 24px; padding: 2px 6px; border: 0; border-radius: 6px; margin: 1px 0; }"
           "#FileTree::item:hover, #OutlineTree::item:hover { background: %4; color: %5; }"
           "#FileTree::item:selected, #OutlineTree::item:selected { background: %6; color: %7; }")
           .arg(hexRgb(c.surface), hexRgb(c.border), hexRgb(c.chromeMuted), hexRgb(c.hover), hexRgb(c.chromeText),
                hexRgb(c.chromeSelection), hexRgb(c.chromeSelectionText), hexRgb(toolbarHover), hexRgb(toolbarChecked),
-               hexRgb(toolbarBorder), hexRgb(toolbarPressed));
+               hexRgb(toolbarBorder), hexRgb(toolbarPressed), hexRgb(accent));
   if (!outlineFoldable) {
     sheet += QStringLiteral("#OutlineTree::branch { image:none; width:0; }");
   }
@@ -186,14 +190,21 @@ QString sidebarStyleSheet(const ThemeDefinition& d, bool outlineFoldable) {
 
 QString quickOpenStyleSheet(const ThemeDefinition& d) {
   const auto& c = d.colors;
+  const QColor cardBorder = blendColor(c.surface, c.border, 0.72);
+  const QColor divider = blendColor(c.surface, c.border, 0.48);
+  const QColor footerBg = blendColor(c.surface, c.canvas, c.isDark ? 0.25 : 0.35);
   return QStringLiteral(
-             "QDialog#QuickOpenDialog { background:%1; color:%2; }"
-             "QDialog#QuickOpenDialog QLabel { color:%3; background:transparent; }"
-             "QLineEdit#QuickOpenFilter { background:%4; color:%2; border:1px solid %5; border-radius:5px; padding:7px; }"
-             "QLineEdit#QuickOpenFilter:focus { border-color:%6; }"
-             "QListWidget#QuickOpenResults { background:%4; color:%2; border:0; outline:0; }")
-             .arg(hexRgb(c.canvas), hexRgb(c.chromeText), hexRgb(c.chromeMuted), hexRgb(c.surface), hexRgb(c.border),
-                  hexRgb(c.accent)) +
+             "QDialog#QuickOpenDialog { background:transparent; color:%1; }"
+             "QFrame#QuickOpenCard { background:%2; border:1px solid %3; border-radius:12px; }"
+             "QFrame#QuickOpenDivider, QFrame#QuickOpenFooterDivider { background:%4; border:0; }"
+             "QWidget#QuickOpenHeader { background:transparent; }"
+             "QWidget#QuickOpenFooter { background:%5; border-bottom-left-radius:11px; border-bottom-right-radius:11px; }"
+             "QDialog#QuickOpenDialog QLabel { color:%6; background:transparent; font-size:11px; }"
+             "QLineEdit#QuickOpenFilter { background:transparent; color:%1; border:0; padding:4px 0; font-size:15px;"
+             "  selection-background-color:%7; selection-color:%8; }"
+             "QListWidget#QuickOpenResults { background:transparent; color:%1; border:0; outline:0; padding:4px 0; }")
+             .arg(hexRgb(c.chromeText), hexRgb(c.surface), hexRgb(cardBorder), hexRgb(divider), hexRgb(footerBg),
+                  hexRgb(c.chromeMuted), hexRgb(c.chromeSelection), hexRgb(c.chromeSelectionText)) +
          scrollBarStyleSheet(c.surface, c.chromeText);
 }
 
@@ -362,9 +373,9 @@ QString dialogStyleSheet(const ThemeDefinition& d) {
 
              // Sidebar QListWidget (category nav)
              "QListWidget { border:0; outline:0; background:transparent; }"
-             "QListWidget::item { min-height:34px; padding-left:14px; margin:2px 6px; color:%5; border-radius:6px; border-left:3px solid transparent; }"
+             "QListWidget::item { min-height:34px; padding-left:14px; margin:2px 6px; color:%5; border-radius:6px; }"
              "QListWidget::item:hover { background:%6; color:%2; }"
-             "QListWidget::item:selected { background:%8; color:%10; border-left:3px solid %7; font-weight:500; }"
+             "QListWidget::item:selected { background:%8; color:%10; font-weight:500; }"
 
              // Page QScrollArea
              "QScrollArea { border:0; background:transparent; }"

@@ -42,6 +42,7 @@ struct MemoryAccounting;
 
 class EditorView;
 class FindBarWidget;
+class IntegratedMenuBar;
 class SourceEditorWidget;
 class StatusBarWidget;
 
@@ -121,6 +122,9 @@ protected:
   void changeEvent(QEvent* event) override;
   void showEvent(QShowEvent* event) override;
   void resizeEvent(QResizeEvent* event) override;
+#if defined(Q_OS_WIN)
+  bool nativeEvent(const QByteArray& eventType, void* message, qintptr* result) override;
+#endif
 
 private:
   bool confirmWindowClose();
@@ -164,6 +168,7 @@ private:
 
   void setupUi();
   void setupMenuBar();
+  void ensureIntegratedTitleBarFrame();
   // Update menu action labels and menu/submenu titles in place for a locale
   // change — unlike setupMenuBar(), this deletes/recreates nothing (which is what
   // made the language switch crash: deleting menu actions while Qt still has
@@ -449,6 +454,9 @@ private:
   QToolButton* sourceModeButton_ = nullptr;
   QToolButton* splitViewButton_ = nullptr;
   StatusBarWidget* statusBar_ = nullptr;
+  IntegratedMenuBar* integratedMenuBar_ = nullptr;
+  bool integratedFrameEnabled_ = false;
+  bool integratedFrameInitialized_ = false;
   // Sidebar width transition; per-document view transitions live with their tab.
   QVariantAnimation* sidebarAnimation_ = nullptr;
   int sidebarTargetWidth_ = 260;

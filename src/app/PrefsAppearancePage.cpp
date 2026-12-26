@@ -1,5 +1,6 @@
 #include "app/PrefsAppearancePage.h"
 #include "app/PreferencesComboBox.h"
+#include "app/ToggleSwitch.h"
 #include "theme/TypographyOverrides.h"
 #include "theme/RenderTheme.h"
 #include "theme/FontRendering.h"
@@ -12,7 +13,9 @@
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMouseEvent>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QStyledItemDelegate>
@@ -75,6 +78,206 @@ void addFontFamily(QComboBox* combo, const QString& family) {
   combo->setItemData(combo->count() - 1, family, Qt::ToolTipRole);
 }
 
+QColor blendPreview(const QColor& from, const QColor& to, qreal t) {
+  if (!from.isValid())
+    return to;
+  if (!to.isValid())
+    return from;
+  const qreal inv = 1.0 - t;
+  return QColor::fromRgbF(from.redF() * inv + to.redF() * t, from.greenF() * inv + to.greenF() * t,
+                          from.blueF() * inv + to.blueF() * t, 1.0);
+}
+
+// Self-painted miniature theme preview card displaying chrome strip, sidebar,
+// page canvas, heading/body bars, code chip, accent dot, and selected check badge.
+class ThemePreviewCard final : public QWidget {
+public:
+  ThemePreviewCard(const muffin::ThemeDefinition& def, QString displayLabel, QWidget* parent = nullptr)
+      : QWidget(parent), def_(def), id_(def.id), label_(std::move(displayLabel)) {
+    setObjectName(QStringLiteral("ThemePreviewCard"));
+    setProperty("themeId", id_);
+    setCursor(Qt::PointingHandCursor);
+    setAttribute(Qt::WA_Hover, true);
+    setFixedSize(148, 102);
+    setToolTip(label_);
+    setAccessibleName(label_);
+  }
+
+  const QString& themeId() const { return id_; }
+
+  void setSelected(bool selected) {
+    if (selected_ != selected) {
+      selected_ = selected;
+      update();
+    }
+  }
+
+  void setAccentHint(const QColor& accent) {
+    if (accentHint_ != accent) {
+      accentHint_ = accent;
+      update();
+    }
+  }
+
+  std::function<void(const QString&)> onSelected;
+
+protected:
+  void enterEvent(QEnterEvent* event) override {
+    QWidget::enterEvent(event);
+    hovered_ = true;
+    update();
+  }
+
+  void leaveEvent(QEvent* event) override {
+    QWidget::leaveEvent(event);
+    hovered_ = false;
+    update();
+  }
+
+  void mousePressEvent(QMouseEvent* event) override {
+    if (event->button() == Qt::LeftButton) {
+      if (onSelected) {
+        onSelected(id_);
+      }
+      event->accept();
+      return;
+    }
+    QWidget::mousePressEvent(event);
+  }
+
+  void paintEvent(QPaintEvent*) override {
+    QPainter p(this);
+    p.setRenderHint(QPainter::Antialiasing, true);
+    p.setRenderHint(QPainter::TextAntialiasing, true);
+
+    const auto& c = def_.colors;
+    const QColor cardBg = c.background.isValid() ? c.background : QColor(Qt::white);
+    const QColor chromeBg = c.chromeBackground.isValid() ? c.chromeBackground : cardBg;
+    const QColor sidebarBg = c.surface.isValid() ? c.surface : blendPreview(chromeBg, cardBg, 0.35);
+    const QColor ink = c.text.isValid() ? c.text : QColor(31, 35, 40);
+    const QColor muted = c.muted.isValid() ? c.muted : blendPreview(cardBg, ink, 0.45);
+    const QColor accent = c.accent.isValid() ? c.accent : (c.link.isValid() ? c.link : QColor(37, 99, 235));
+    const QColor codeBg = c.codeBackground.isValid() ? c.codeBackground : blendPreview(cardBg, ink, 0.08);
+    const QColor frameAccent = accentHint_.isValid() ? accentHint_ : accent;
+
+    const QRectF thumb(3.0, 3.0, width() - 6.0, 74.0);
+    const qreal radius = 8.0;
+
+    // Soft ambient shadow beneath preview thumbnail.
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(0, 0, 0, hovered_ ? 30 : 16));
+    p.drawRoundedRect(thumb.translated(0.0, hovered_ ? 2.0 : 1.0), radius, radius);
+
+    // Clip miniature window content to rounded thumbnail frame.
+    p.save();
+    QPainterPath clip;
+    clip.addRoundedRect(thumb, radius, radius);
+    p.setClipPath(clip);
+
+    // Main canvas background
+    p.fillRect(thumb, cardBg);
+
+    // Miniature top titlebar
+    const QRectF topBar(thumb.left(), thumb.top(), thumb.width(), 13.0);
+    p.fillRect(topBar, chromeBg);
+    for (int i = 0; i < 3; ++i) {
+      QColor dot = muted;
+      dot.setAlpha(130);
+      p.setBrush(dot);
+      p.drawEllipse(QPointF(topBar.left() + 9.0 + i * 7.0, topBar.center().y()), 2.0, 2.0);
+    }
+
+    // Miniature sidebar strip
+    const QRectF side(thumb.left(), topBar.bottom(), 34.0, thumb.height() - topBar.height());
+    p.fillRect(side, sidebarBg);
+    QColor sideSep = ink;
+    sideSep.setAlpha(24);
+    p.setPen(QPen(sideSep, 1.0));
+    p.drawLine(QPointF(side.right(), side.top()), QPointF(side.right(), side.bottom()));
+    p.setPen(Qt::NoPen);
+    // Tiny sidebar nav bars
+    QColor navTint = muted;
+    navTint.setAlpha(105);
+    p.setBrush(accent);
+    p.drawRoundedRect(QRectF(side.left() + 6.0, side.top() + 8.0, 22.0, 4.0), 2.0, 2.0);
+    p.setBrush(navTint);
+    p.drawRoundedRect(QRectF(side.left() + 6.0, side.top() + 17.0, 18.0, 3.5), 1.5, 1.5);
+    p.drawRoundedRect(QRectF(side.left() + 6.0, side.top() + 25.0, 20.0, 3.5), 1.5, 1.5);
+    p.drawRoundedRect(QRectF(side.left() + 6.0, side.top() + 33.0, 14.0, 3.5), 1.5, 1.5);
+
+    // Miniature heading, body lines, and code block in canvas
+    const qreal cx = side.right() + 10.0;
+    const qreal cw = thumb.right() - cx - 10.0;
+    p.setBrush(ink);
+    p.drawRoundedRect(QRectF(cx, topBar.bottom() + 9.0, cw * 0.62, 5.5), 2.0, 2.0);
+
+    QColor bodyLine = muted;
+    bodyLine.setAlpha(140);
+    p.setBrush(bodyLine);
+    p.drawRoundedRect(QRectF(cx, topBar.bottom() + 20.0, cw * 0.96, 3.5), 1.5, 1.5);
+    p.drawRoundedRect(QRectF(cx, topBar.bottom() + 27.0, cw * 0.80, 3.5), 1.5, 1.5);
+
+    // Miniature code chip with accent bar
+    const QRectF codeRect(cx, topBar.bottom() + 37.0, cw * 0.92, 16.0);
+    p.setBrush(codeBg);
+    p.drawRoundedRect(codeRect, 3.0, 3.0);
+    p.setBrush(accent);
+    p.drawRoundedRect(QRectF(codeRect.left() + 5.0, codeRect.top() + 6.0, 16.0, 3.0), 1.5, 1.5);
+    p.setBrush(bodyLine);
+    p.drawRoundedRect(QRectF(codeRect.left() + 24.0, codeRect.top() + 6.0, 28.0, 3.0), 1.5, 1.5);
+
+    // Subtle hairline separator under topbar
+    p.setPen(QPen(sideSep, 1.0));
+    p.drawLine(QPointF(topBar.left(), topBar.bottom()), QPointF(topBar.right(), topBar.bottom()));
+    p.restore();
+
+    // Outer card border (accent ring when selected)
+    QColor border =
+        selected_ ? frameAccent
+                  : (hovered_ ? blendPreview(frameAccent, ink, 0.35) : palette().color(QPalette::PlaceholderText));
+    if (!selected_) {
+      border.setAlpha(hovered_ ? 160 : 75);
+    }
+    p.setPen(QPen(border, selected_ ? 2.0 : 1.0));
+    p.setBrush(Qt::NoBrush);
+    p.drawRoundedRect(thumb, radius, radius);
+
+    // Selected check badge
+    if (selected_) {
+      const QRectF badge(thumb.right() - 19.0, thumb.top() + 6.0, 13.0, 13.0);
+      p.setPen(Qt::NoPen);
+      p.setBrush(frameAccent);
+      p.drawEllipse(badge);
+      p.setPen(QPen(frameAccent.lightnessF() < 0.55 ? Qt::white : QColor(17, 24, 39), 1.6, Qt::SolidLine, Qt::RoundCap,
+                    Qt::RoundJoin));
+      QPainterPath check;
+      check.moveTo(badge.left() + 3.5, badge.center().y() + 0.2);
+      check.lineTo(badge.left() + 5.8, badge.bottom() - 3.6);
+      check.lineTo(badge.right() - 3.4, badge.top() + 4.0);
+      p.drawPath(check);
+    }
+
+    // Theme display label beneath thumbnail
+    QFont lf = font();
+    lf.setWeight(selected_ ? QFont::DemiBold : QFont::Normal);
+    if (lf.pixelSize() > 12) {
+      lf.setPixelSize(12);
+    }
+    p.setFont(lf);
+    p.setPen(selected_ ? frameAccent : palette().color(QPalette::WindowText));
+    const QRect labelRect(2, 81, width() - 4, 18);
+    p.drawText(labelRect, Qt::AlignCenter, QFontMetrics(lf).elidedText(label_, Qt::ElideRight, labelRect.width()));
+  }
+
+private:
+  muffin::ThemeDefinition def_;
+  QString id_;
+  QString label_;
+  QColor accentHint_;
+  bool selected_ = false;
+  bool hovered_ = false;
+};
+
 } // namespace
 
 muffin::PrefsAppearancePage::PrefsAppearancePage(QWidget* parent) : PreferencesPage(parent) {
@@ -84,19 +287,25 @@ muffin::PrefsAppearancePage::PrefsAppearancePage(QWidget* parent) : PreferencesP
   auto* themeCard = makeCard(this);
   auto* themeLayout = new QVBoxLayout(themeCard);
   themeLayout->setContentsMargins(kRowHorizontalMargin, kRowVerticalMargin, kRowHorizontalMargin, kRowVerticalMargin);
-  themeLayout->setSpacing(8);
+  themeLayout->setSpacing(10);
   themeLabel_ = makeSectionLabel(themeCard);
   themeCombo_ = new PreferencesComboBox(themeCard);
-  themeCombo_->setMinimumWidth(320);
+  themeCombo_->setMinimumWidth(260);
   auto* themeRow = new QHBoxLayout();
   themeRow->setSpacing(18);
   themeRow->addWidget(themeLabel_);
   themeRow->addStretch(1);
   themeRow->addWidget(themeCombo_);
   themeLayout->addLayout(themeRow);
+  themeCardsHost_ = new QWidget(themeCard);
+  themeCardsLayout_ = new QGridLayout(themeCardsHost_);
+  themeCardsLayout_->setContentsMargins(0, 2, 0, 2);
+  themeCardsLayout_->setHorizontalSpacing(10);
+  themeCardsLayout_->setVerticalSpacing(10);
+  themeLayout->addWidget(themeCardsHost_);
   importThemeButton_ = makeButton(themeCard);
   importThemeButton_->setCursor(Qt::PointingHandCursor);
-  themeLayout->addWidget(importThemeButton_);
+  themeLayout->addWidget(importThemeButton_, 0, Qt::AlignLeft);
   cardColumn->addWidget(themeCard);
 
   // --- Card 2: Zoom ---
@@ -231,7 +440,7 @@ muffin::PrefsAppearancePage::PrefsAppearancePage(QWidget* parent) : PreferencesP
   statusCard->setProperty("lastSettingsRow", true);
   auto* statusLayout = makeCardLayout(statusCard);
   statusBarLabel_ = makeSectionLabel(statusCard);
-  showStatusBarCheck_ = new QCheckBox(statusCard);
+  showStatusBarCheck_ = new ToggleSwitch(statusCard);
   showStatusBarCheck_->setChecked(true);
   statusLayout->addWidget(statusBarLabel_);
   statusLayout->addSpacing(2);
@@ -253,6 +462,8 @@ muffin::PrefsAppearancePage::PrefsAppearancePage(QWidget* parent) : PreferencesP
   connect(themeCombo_, &QComboBox::currentIndexChanged, this, [this](int index) {
     const QString name = themeCombo_->itemData(index).toString();
     if (!name.isEmpty()) {
+      currentThemeId_ = name.toLower();
+      syncThemeCardSelection(currentThemeId_);
       emit themeRequested(name);
     }
   });
@@ -342,15 +553,85 @@ void muffin::PrefsAppearancePage::setAvailableThemes(const QVector<QPair<QString
     themeCombo_->setCurrentIndex(index);
   }
   themeCombo_->blockSignals(false);
+  rebuildThemeCards();
+}
+
+void muffin::PrefsAppearancePage::setThemeDefinitions(const QVector<ThemeDefinition>& definitions) {
+  themeDefinitions_ = definitions;
+  rebuildThemeCards();
+}
+
+void muffin::PrefsAppearancePage::rebuildThemeCards() {
+  if (!themeCardsLayout_ || !themeCardsHost_) {
+    return;
+  }
+  for (QWidget* card : std::as_const(themeCards_)) {
+    themeCardsLayout_->removeWidget(card);
+    card->deleteLater();
+  }
+  themeCards_.clear();
+
+  constexpr int kColumns = 4;
+  int idx = 0;
+  for (const auto& entry : std::as_const(themes_)) {
+    ThemeDefinition def;
+    bool found = false;
+    for (const auto& candidate : std::as_const(themeDefinitions_)) {
+      if (candidate.id.compare(entry.first, Qt::CaseInsensitive) == 0) {
+        def = candidate;
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      if (auto builtIn = ThemeDefinition::builtIn(entry.first)) {
+        def = *builtIn;
+        found = true;
+      }
+    }
+    if (!found) {
+      continue;
+    }
+    auto* card = new ThemePreviewCard(def, entry.second, themeCardsHost_);
+    card->setAccentHint(previewTheme_.colors.accent);
+    card->setSelected(entry.first.compare(currentThemeId_, Qt::CaseInsensitive) == 0);
+    card->onSelected = [this](const QString& id) {
+      currentThemeId_ = id.toLower();
+      const int comboIdx = themeCombo_->findData(id);
+      if (comboIdx >= 0) {
+        themeCombo_->setCurrentIndex(comboIdx);
+      } else {
+        syncThemeCardSelection(currentThemeId_);
+        emit themeRequested(id);
+      }
+    };
+    themeCardsLayout_->addWidget(card, idx / kColumns, idx % kColumns, Qt::AlignLeft | Qt::AlignTop);
+    themeCards_.append(card);
+    ++idx;
+  }
+  for (int col = 0; col < kColumns; ++col) {
+    themeCardsLayout_->setColumnStretch(col, col < qMin(kColumns, idx) ? 0 : 1);
+  }
+  themeCardsHost_->setVisible(!themeCards_.isEmpty());
+}
+
+void muffin::PrefsAppearancePage::syncThemeCardSelection(const QString& id) {
+  for (QWidget* widget : std::as_const(themeCards_)) {
+    if (auto* card = dynamic_cast<ThemePreviewCard*>(widget)) {
+      card->setSelected(card->themeId().compare(id, Qt::CaseInsensitive) == 0);
+    }
+  }
 }
 
 void muffin::PrefsAppearancePage::setCurrentThemeName(const QString& name) {
-  const int index = themeCombo_->findData(name.toLower());
+  currentThemeId_ = name.toLower();
+  const int index = themeCombo_->findData(currentThemeId_);
   if (index >= 0) {
     themeCombo_->blockSignals(true);
     themeCombo_->setCurrentIndex(index);
     themeCombo_->blockSignals(false);
   }
+  syncThemeCardSelection(currentThemeId_);
 }
 
 void muffin::PrefsAppearancePage::setStatusBarVisible(bool visible) {
@@ -409,6 +690,14 @@ void muffin::PrefsAppearancePage::saveTypography() {
 
 void muffin::PrefsAppearancePage::setPreviewTheme(const ThemeDefinition& definition) {
   previewTheme_ = definition;
+  if (auto* toggle = dynamic_cast<ToggleSwitch*>(showStatusBarCheck_)) {
+    toggle->setAccentColor(definition.colors.accent);
+  }
+  for (QWidget* widget : std::as_const(themeCards_)) {
+    if (auto* card = dynamic_cast<ThemePreviewCard*>(widget)) {
+      card->setAccentHint(definition.colors.accent);
+    }
+  }
   updateThemeFontSamples();
 }
 

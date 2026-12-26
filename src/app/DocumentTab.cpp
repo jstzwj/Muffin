@@ -61,7 +61,7 @@ muffin::DocumentTab::DocumentTab(QWidget* parent)
   layout->setSpacing(0);
   contentStack = new QStackedWidget(this);
   layout->addWidget(contentStack);
-  auto* editorPage = new QWidget(contentStack);
+  auto* editorPage = editorPage_ = new QWidget(contentStack);
   contentStack->addWidget(editorPage);
   openConfirmation = new FileOpenConfirmation(contentStack);
   contentStack->addWidget(openConfirmation);
@@ -168,10 +168,10 @@ muffin::DocumentTab::DocumentTab(QWidget* parent)
   viewStack->addWidget(splitPage_);
   splitPage_->setFocusProxy(editor);
   backend = std::make_unique<RenderEditorBackend>(editorController, session, renderView);
-  findBar = new FindBarWidget(this);
+  findBar = new FindBarWidget(editorPage);
   findBar->hide();
-  layout->addWidget(findBar);
   layout->addWidget(viewStack, 1);
+  connect(findBar, &FindBarWidget::layoutGeometryChanged, this, &DocumentTab::positionFindBar);
   autoSaveTimer = new QTimer(this);
   autoSaveTimer->setSingleShot(true);
   autoSaveTimer->setInterval(1500);
@@ -318,6 +318,37 @@ void muffin::DocumentTab::setViewMode(DocumentViewMode mode) {
   session.setPresentationBusy(mode == DocumentViewMode::Rendered && renderView->isLayoutPending());
   updateCommandTarget(false);
   applyWritingModes();
+  positionFindBar();
+}
+
+void muffin::DocumentTab::positionFindBar() {
+  if (!findBar || !editorPage_)
+    return;
+  findBar->adjustSize();
+  const int availableW = qMax(260, editorPage_->width() - 16);
+  const int width = qMin(findBar->sizeHint().width(), availableW);
+  const int height = findBar->sizeHint().height();
+  findBar->resize(width, height);
+  const int marginRight = 22;
+  const int marginTop = (viewMode_ == DocumentViewMode::Split ? 40 : 10);
+  const int x = qMax(8, editorPage_->width() - width - marginRight);
+  findBar->move(x, marginTop);
+  findBar->raise();
+}
+
+void muffin::DocumentTab::showFindBar(bool withReplace) {
+  if (!findBar || !editorPage_)
+    return;
+  findBar->setReplaceVisible(withReplace);
+  findBar->adjustSize();
+  const int availableW = qMax(260, editorPage_->width() - 16);
+  const int width = qMin(findBar->sizeHint().width(), availableW);
+  const int height = findBar->sizeHint().height();
+  findBar->resize(width, height);
+  const int marginRight = 22;
+  const int marginTop = (viewMode_ == DocumentViewMode::Split ? 40 : 10);
+  const QPoint target(qMax(8, editorPage_->width() - width - marginRight), marginTop);
+  findBar->showAt(target);
 }
 
 void muffin::DocumentTab::restoreViewMode(const QVariantMap& state) {
@@ -460,7 +491,15 @@ void muffin::DocumentTab::changeEvent(QEvent* event) {
     retranslateSplitUi();
 }
 
+void muffin::DocumentTab::resizeEvent(QResizeEvent* event) {
+  QWidget::resizeEvent(event);
+  if (findBar && findBar->isVisible())
+    positionFindBar();
+}
+
 void muffin::DocumentTab::setSplitTheme(const RenderTheme& theme) {
+  if (findBar)
+    findBar->setTheme(theme);
   auto colors = splitPage_->palette();
   colors.setColor(QPalette::Window, theme.backgroundColor());
   colors.setColor(QPalette::WindowText, theme.mutedTextColor());

@@ -412,6 +412,14 @@ void muffin::MainWindow::showPreferences() {
     }
     return options;
   };
+  auto themeDefs = [this]() {
+    QVector<ThemeDefinition> defs;
+    for (const auto& d : themeManager_.themes()) {
+      defs.append(themeManager_.definition(d.id));
+    }
+    return defs;
+  };
+  dialog.setThemeDefinitions(themeDefs());
   dialog.setAvailableThemes(themeOptions());
   dialog.setCurrentThemeName(themeManager_.currentThemeName());
   dialog.setThemeDefinition(themeManager_.currentDefinition());
@@ -428,10 +436,11 @@ void muffin::MainWindow::showPreferences() {
       dialog.setThemeDefinition(themeManager_.currentDefinition());
     }
   });
-  connect(&dialog, &PreferencesDialog::importThemeRequested, this, [this, &dialog, themeOptions] {
+  connect(&dialog, &PreferencesDialog::importThemeRequested, this, [this, &dialog, themeOptions, themeDefs] {
     importTheme();
     // importTheme() reloads the registry (and applies the new theme); refresh
     // the dropdown so the imported theme appears and the selection tracks it.
+    dialog.setThemeDefinitions(themeDefs());
     dialog.setAvailableThemes(themeOptions());
     dialog.setCurrentThemeName(themeManager_.currentThemeName());
   });
@@ -694,6 +703,7 @@ void muffin::MainWindow::quickOpen() {
   }
   QuickOpenDialog dialog(this);
   dialog.setThemeDefinition(themeManager_.currentDefinition());
+  dialog.setSmoothAnimationsEnabled(!reducedMotion());
   dialog.setCandidates(candidates);
   dialog.setWorkspace(sidebar_->folderRoot(), WorkspaceFileIndex::textExtensions());
   if (dialog.exec() == QDialog::Accepted) {

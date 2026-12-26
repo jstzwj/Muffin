@@ -214,12 +214,19 @@ private:
   bool blockHandleMove(QMouseEvent* event);
   bool blockHandleRelease(QMouseEvent* event);
   void updateBlockDrop(QPointF point);
+  void startBlockHandleFade(qreal target);
   void paintBlockHandle(QPainter& painter) const;
   bool blockHandlesEnabled_ = false;
   BlockTarget blockHandleTarget_, blockDragSource_, blockDropTarget_;
   bool blockHandlePressed_ = false, blockHandleDragging_ = false, blockDropAfter_ = false;
   QPointF blockHandlePressPosition_, blockDragPosition_;
   QTimer* blockDragScrollTimer_ = nullptr;
+  QTimer* blockHandleFadeTimer_ = nullptr;
+  QElapsedTimer blockHandleFadeClock_;
+  qreal blockHandleOpacity_ = 1.0;
+  qreal blockHandleFadeStart_ = 1.0;
+  qreal blockHandleFadeTarget_ = 1.0;
+  qreal blockHandleFadeElapsed_ = 0.0;
   CooperativeTask prepareLayoutBuild(const MarkdownDocument& document);
   void advanceLayoutBuild(quint64 generation, quint64 revision);
   void retireLayout(std::unique_ptr<DocumentLayout> layout);
@@ -486,6 +493,7 @@ private:
   bool togglingTaskCheckbox_ = false;
   bool loading_ = false;           // set by setLoading; paintEvent shows a loading hint while true
   QTimer* loadingTimer_ = nullptr; // idle-gated: runs only while loading_, advancing loadingPhase_
+  QElapsedTimer loadingClock_;     // wall-clock elapsed time for refresh-rate-independent spinner phase
   QTimer* cursorTimer_ = nullptr;  // caret blink (and smooth breathe/glide when animations enabled)
   bool caretBlinkOn_ = true;       // blink phase; stays true unfocused/offscreen (steady caret)
   qreal caretOpacity_ = 1.0;       // continuous caret alpha for smooth breathing

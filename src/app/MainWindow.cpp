@@ -1,6 +1,7 @@
 #include "app/MainWindow.h"
 #include "app/ChromeIconButton.h"
 #include "app/DwmPopupBorderFilter.h"
+#include "app/IntegratedMenuBar.h"
 #include "editor/ShortcutSettings.h"
 #include "app/FileOpenConfirmation.h"
 #include "diagnostics/ScopedPerfProbe.h"
@@ -27,6 +28,7 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDir>
+#include <QGuiApplication>
 #include <QFontDatabase>
 #include <QEvent>
 #include <QFileDialog>
@@ -56,6 +58,21 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
+
+#if defined(Q_OS_WIN)
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <windowsx.h>
+#include <dwmapi.h>
+#ifndef DWMWA_WINDOW_CORNER_PREFERENCE
+#define DWMWA_WINDOW_CORNER_PREFERENCE 33
+#endif
+#ifndef DWMWCP_ROUND
+#define DWMWCP_ROUND 2
+#endif
+#pragma comment(lib, "dwmapi")
+#endif
 
 namespace {
 
@@ -112,6 +129,12 @@ QString zoneName(muffin::HitTestResult::Zone zone) {
 } // namespace
 
 muffin::MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
+#if defined(Q_OS_WIN)
+  if (QGuiApplication::platformName() == QLatin1String("windows")) {
+    integratedFrameEnabled_ = true;
+    setWindowFlag(Qt::FramelessWindowHint, true);
+  }
+#endif
   lockEditingEnabled_ = QSettings().value(QStringLiteral("editor/lockEditingEnabled"), true).toBool();
   lockEditingPerTab_ = QSettings().value(QStringLiteral("editor/lockEditingScope"), 0).toInt() == 0;
   setupUi();
@@ -271,6 +294,12 @@ void muffin::MainWindow::cycleFocus(bool forward) {
 
 void muffin::MainWindow::changeEvent(QEvent* event) {
   QMainWindow::changeEvent(event);
+  if (event->type() == QEvent::WindowStateChange && integratedMenuBar_) {
+    integratedMenuBar_->setMaximizedState(isMaximized());
+    if (integratedFrameEnabled_) {
+      integratedMenuBar_->setVisible(!isFullScreen());
+    }
+  }
   // Retranslation on a language change is handled by the LanguageManager::
   // languageChanged signal (connected in MainWindowSignalBinder), which fires
   // synchronously during setLanguage() before Qt delivers the posted LanguageChange
@@ -281,11 +310,135 @@ void muffin::MainWindow::changeEvent(QEvent* event) {
 
 void muffin::MainWindow::showEvent(QShowEvent* event) {
   QMainWindow::showEvent(event);
+  ensureIntegratedTitleBarFrame();
   // DWM dark-mode and caption color often only take hold once the window is
   // actually shown, so re-apply on reveal to cover the startup path.
   applyNativeTitleBarTheme(themeManager_.currentDefinition().colors);
   QTimer::singleShot(0, this, [this] { restoreTabViewState(tab_); });
 }
+
+void muffin::MainWindow::ensureIntegratedTitleBarFrame() {
+#if defined(Q_OS_WIN)
+  if (!integratedFrameEnabled_ || integratedFrameInitialized_ || !testAttribute(Qt::WA_WState_Created)) {
+    return;
+  }
+  HWND hwnd = reinterpret_cast<HWND>(winId());
+  if (!hwnd) {
+    return;
+  }
+  integratedFrameInitialized_ = true;
+  // Restore native caption/thickframe style bits so Aero Snap, Win11 shadows,
+  // taskbar minimize/restore, Alt+Space system menu, and smooth edge resizing
+  // remain native while WM_NCCALCSIZE removes the OS-drawn title bar.
+  LONG_PTR style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+  style |= WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
+  SetWindowLongPtrW(hwnd, GWL_STYLE, style);
+  const MARGINS margins = {0, 0, 0, 1};
+  DwmExtendFrameIntoClientArea(hwnd, &margins);
+  const DWORD cornerPref = DWMWCP_ROUND;
+  DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, &cornerPref, sizeof(cornerPref));
+  SetWindowPos(hwnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+  if (integratedMenuBar_) {
+    integratedMenuBar_->setMaximizedState(isMaximized());
+  }
+#endif
+}
+
+#if defined(Q_OS_WIN)
+bool muffin::MainWindow::nativeEvent(const QByteArray& eventType, void* message, qintptr* result) {
+  if (integratedFrameEnabled_ && result && eventType == "windows_generic_MSG") {
+    auto* msg = static_cast<MSG*>(message);
+    if (msg->message == WM_NCCALCSIZE && msg->wParam == TRUE) {
+      if (IsZoomed(msg->hwnd)) {
+        // Inset maximized client rect so it aligns cleanly with the monitor work
+        // area instead of bleeding behind neighboring monitors or the taskbar.
+        auto* params = reinterpret_cast<NCCALCSIZE_PARAMS*>(msg->lParam);
+        const UINT dpi = GetDpiForWindow(msg->hwnd);
+        const int padX = GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+        const int padY = GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+        params->rgrc[0].left += padX;
+        params->rgrc[0].top += padY;
+        params->rgrc[0].right -= padX;
+        params->rgrc[0].bottom -= padY;
+        HMONITOR monitor = MonitorFromWindow(msg->hwnd, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO info{};
+        info.cbSize = sizeof(info);
+        if (monitor && GetMonitorInfoW(monitor, &info)) {
+          if (params->rgrc[0].left < info.rcWork.left)
+            params->rgrc[0].left = info.rcWork.left;
+          if (params->rgrc[0].top < info.rcWork.top)
+            params->rgrc[0].top = info.rcWork.top;
+          if (params->rgrc[0].right > info.rcWork.right)
+            params->rgrc[0].right = info.rcWork.right;
+          if (params->rgrc[0].bottom > info.rcWork.bottom)
+            params->rgrc[0].bottom = info.rcWork.bottom;
+        }
+      }
+      *result = 0;
+      return true;
+    }
+    if (msg->message == WM_NCHITTEST && !IsIconic(msg->hwnd)) {
+      RECT winRect{};
+      GetWindowRect(msg->hwnd, &winRect);
+      const int sx = GET_X_LPARAM(msg->lParam);
+      const int sy = GET_Y_LPARAM(msg->lParam);
+      if (!IsZoomed(msg->hwnd) && !isFullScreen()) {
+        const UINT dpi = GetDpiForWindow(msg->hwnd);
+        const int border = MulDiv(5, dpi, 96);
+        const bool left = sx < winRect.left + border;
+        const bool right = sx >= winRect.right - border;
+        const bool top = sy < winRect.top + border;
+        const bool bottom = sy >= winRect.bottom - border;
+        if (top && left) {
+          *result = HTTOPLEFT;
+          return true;
+        }
+        if (top && right) {
+          *result = HTTOPRIGHT;
+          return true;
+        }
+        if (bottom && left) {
+          *result = HTBOTTOMLEFT;
+          return true;
+        }
+        if (bottom && right) {
+          *result = HTBOTTOMRIGHT;
+          return true;
+        }
+        if (left) {
+          *result = HTLEFT;
+          return true;
+        }
+        if (right) {
+          *result = HTRIGHT;
+          return true;
+        }
+        if (top) {
+          *result = HTTOP;
+          return true;
+        }
+        if (bottom) {
+          *result = HTBOTTOM;
+          return true;
+        }
+      }
+      if (integratedMenuBar_ && integratedMenuBar_->isVisible() && !isFullScreen()) {
+        POINT pt{sx, sy};
+        if (ScreenToClient(msg->hwnd, &pt)) {
+          const qreal dpr = qMax<qreal>(1.0, devicePixelRatioF());
+          const QPoint winLocal(qRound(pt.x / dpr), qRound(pt.y / dpr));
+          const QPoint barLocal = integratedMenuBar_->mapFrom(this, winLocal);
+          if (integratedMenuBar_->isCaptionDragPoint(barLocal)) {
+            *result = HTCAPTION;
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return QMainWindow::nativeEvent(eventType, message, result);
+}
+#endif
 
 void muffin::MainWindow::resizeEvent(QResizeEvent* event) {
   QMainWindow::resizeEvent(event);
@@ -363,7 +516,7 @@ void muffin::MainWindow::setupUi() {
   // restore the shared drag range without changing the current panel's width.
   sidebarAnimation_ = new QVariantAnimation(this);
   sidebarAnimation_->setEasingCurve(QEasingCurve::OutCubic);
-  sidebarAnimation_->setDuration(180);
+  sidebarAnimation_->setDuration(200);
   connect(sidebarAnimation_, &QVariantAnimation::valueChanged, this, [this](const QVariant& value) {
     if (!sidebar_) {
       return;
@@ -379,12 +532,19 @@ void muffin::MainWindow::setupUi() {
     if (sidebar_->maximumWidth() == 0) {
       sidebar_->setVisible(false);
     }
+    sidebar_->setSlideTransitionWidth(0);
     sidebar_->setMinimumWidth(SidebarWidget::kMinimumWidth);
     sidebar_->setMaximumWidth(SidebarWidget::kMaximumWidth);
   });
 }
 
 void muffin::MainWindow::setupMenuBar() {
+  if (!integratedMenuBar_) {
+    integratedMenuBar_ = new IntegratedMenuBar(this);
+    integratedMenuBar_->setLogoIcon(windowIcon().isNull() ? QApplication::windowIcon() : windowIcon());
+    integratedMenuBar_->setIntegratedChromeEnabled(integratedFrameEnabled_);
+    setMenuBar(integratedMenuBar_);
+  }
   commands_.clearActions();
   menuBar()->clear();
   qDeleteAll(actionGroups_);
@@ -425,6 +585,9 @@ void muffin::MainWindow::updateTitle() {
   // 锁定编辑时，状态标记紧跟标题栏的 “Muffin”。
   const QString lockMarker = editingLocked() ? tr(" (Editing Locked)") : QString();
   setWindowTitle(QStringLiteral("%1%2 - Muffin%3").arg(name, marker, lockMarker));
+  if (integratedMenuBar_) {
+    integratedMenuBar_->setTitleText(QStringLiteral("%1%2%3").arg(name, marker, lockMarker));
+  }
 }
 
 // 生效状态：功能在偏好里关掉时永远是「未锁定」；「独立标签页」读当前页签自己的状态，
@@ -594,6 +757,7 @@ void muffin::MainWindow::updateSidebarMode() {
 
   // No transition at startup (window not shown yet) or when reduced motion is requested.
   if (!isVisible() || reducedMotion() || !sidebarAnimation_) {
+    sidebar_->setSlideTransitionWidth(0);
     sidebar_->setMinimumWidth(SidebarWidget::kMinimumWidth);
     sidebar_->setMaximumWidth(SidebarWidget::kMaximumWidth);
     sidebar_->setVisible(sidebarVisible);
@@ -604,10 +768,11 @@ void muffin::MainWindow::updateSidebarMode() {
   }
 
   if (sidebarVisible) {
+    sidebarTargetWidth_ = qBound(SidebarWidget::kMinimumWidth, sidebarTargetWidth_, SidebarWidget::kMaximumWidth);
+    sidebar_->setSlideTransitionWidth(sidebarTargetWidth_);
     sidebar_->setMinimumWidth(0);
     sidebar_->setMaximumWidth(0);
     sidebar_->setVisible(true);
-    sidebarTargetWidth_ = qBound(SidebarWidget::kMinimumWidth, sidebarTargetWidth_, SidebarWidget::kMaximumWidth);
     animateSidebarWidth(0, sidebarTargetWidth_);
     if (sidebar_->panel() == SidebarWidget::Panel::Outline) {
       refreshSidebarOutline();
@@ -615,6 +780,7 @@ void muffin::MainWindow::updateSidebarMode() {
   } else {
     const int currentWidth = qBound(0, sidebar_->width(), SidebarWidget::kMaximumWidth);
     sidebarTargetWidth_ = qBound(SidebarWidget::kMinimumWidth, currentWidth, SidebarWidget::kMaximumWidth);
+    sidebar_->setSlideTransitionWidth(sidebarTargetWidth_);
     animateSidebarWidth(currentWidth, 0);
   }
 }
@@ -1030,6 +1196,8 @@ void muffin::MainWindow::loadAppearanceSettings() {
   for (DocumentTab* document : documentTabs()) {
     document->renderView->setSmoothAnimationsEnabled(smooth);
     document->editor->setSmoothAnimationsEnabled(smooth);
+    if (document->findBar)
+      document->findBar->setSmoothAnimationsEnabled(smooth);
   }
   setFocusMode(settings.value(QStringLiteral("appearance/focusMode"), false).toBool());
 
@@ -1145,6 +1313,10 @@ void muffin::MainWindow::applyTheme(QString name) {
     statusBar_->applyThemeColors(theme.backgroundColor(), theme.textColor(), theme.mutedTextColor(), def.colors.border);
   }
 
+  if (integratedMenuBar_) {
+    integratedMenuBar_->setThemeColors(def.colors.chromeBackground, def.colors.chromeText, def.colors.chromeMuted,
+                                       def.colors.border);
+  }
   applyNativeTitleBarTheme(def.colors);
   lastAppliedThemeName_ = name;
   if (!outgoingSnapshot.isNull()) {

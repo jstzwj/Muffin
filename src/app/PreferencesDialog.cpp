@@ -14,11 +14,14 @@
 #include "app/PrefsShortcutsPage.h"
 #include "app/PrefsSearchPage.h"
 
+#include <QEasingCurve>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QListWidget>
+#include <QPropertyAnimation>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
 #include <QStackedWidget>
 #include <QVBoxLayout>
@@ -64,6 +67,13 @@ muffin::PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) 
   categoryList_->setFocusPolicy(Qt::NoFocus);
   categoryList_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
   sidebarLayout->addWidget(categoryList_, 1);
+  categoryIndicator_ = new QWidget(categoryList_->viewport());
+  categoryIndicator_->setObjectName(QStringLiteral("PreferencesCategoryIndicator"));
+  categoryIndicator_->setAttribute(Qt::WA_TransparentForMouseEvents, true);
+  categoryIndicator_->setFixedWidth(3);
+  categoryIndicator_->hide();
+  connect(categoryList_->verticalScrollBar(), &QScrollBar::valueChanged, this,
+          [this] { syncCategoryIndicator(false); });
   rootLayout->addLayout(PreferencesPage::navigationColumn(sidebar));
 
   contentStack_ = new QStackedWidget(this);
@@ -138,6 +148,7 @@ muffin::PreferencesDialog::PreferencesDialog(QWidget* parent) : QDialog(parent) 
   }
 
   connect(categoryList_, &QListWidget::currentRowChanged, contentStack_, &QStackedWidget::setCurrentIndex);
+  connect(categoryList_, &QListWidget::currentRowChanged, this, [this](int) { syncCategoryIndicator(true); });
   // Remember the last-viewed category so the dialog reopens on it next time. retranslateUi sets the
   // row with signals blocked, so this only fires on genuine user navigation.
   connect(categoryList_, &QListWidget::currentRowChanged, this, [](int row) {
@@ -174,6 +185,12 @@ void muffin::PreferencesDialog::setAvailableThemes(const QVector<QPair<QString, 
   }
 }
 
+void muffin::PreferencesDialog::setThemeDefinitions(const QVector<ThemeDefinition>& definitions) {
+  if (appearancePage_) {
+    appearancePage_->setThemeDefinitions(definitions);
+  }
+}
+
 void muffin::PreferencesDialog::setCurrentThemeName(const QString& name) {
   if (appearancePage_) {
     appearancePage_->setCurrentThemeName(name);
@@ -186,6 +203,12 @@ void muffin::PreferencesDialog::setThemeDefinition(const ThemeDefinition& defini
     appearancePage_->setPreviewTheme(definition);
   setPalette(dialogPalette(themeDefinition_));
   setStyleSheet(dialogStyleSheet(themeDefinition_));
+  if (categoryIndicator_) {
+    const QColor accent =
+        themeDefinition_.colors.accent.isValid() ? themeDefinition_.colors.accent : themeDefinition_.colors.link;
+    categoryIndicator_->setStyleSheet(
+        QStringLiteral("background:%1; border-radius:1.5px;").arg(accent.name(QColor::HexRgb)));
+  }
   DwmPopupBorderFilter::applyNativeTitleBarTheme(this, themeDefinition_.colors.canvas,
                                                  themeDefinition_.colors.chromeText, themeDefinition_.colors.isDark);
 }
@@ -223,8 +246,54 @@ void muffin::PreferencesDialog::changeEvent(QEvent* event) {
 
 void muffin::PreferencesDialog::showEvent(QShowEvent* event) {
   QDialog::showEvent(event);
+  syncCategoryIndicator(false);
   DwmPopupBorderFilter::applyNativeTitleBarTheme(this, themeDefinition_.colors.canvas,
                                                  themeDefinition_.colors.chromeText, themeDefinition_.colors.isDark);
+}
+
+void muffin::PreferencesDialog::syncCategoryIndicator(bool animate) {
+  if (!categoryList_ || !categoryIndicator_) {
+    return;
+  }
+  const int row = categoryList_->currentRow();
+  if (row < 0 || row >= categoryList_->count()) {
+    categoryIndicator_->hide();
+    return;
+  }
+  const QRect itemRect = categoryList_->visualItemRect(categoryList_->item(row));
+  if (itemRect.isEmpty()) {
+    categoryIndicator_->hide();
+    return;
+  }
+  const int barHeight = qMax(14, itemRect.height() - 14);
+  const QRect target(itemRect.left() + 2, itemRect.center().y() - barHeight / 2, 3, barHeight);
+  constexpr auto kAnimProp = "muffinIndicatorAnim";
+  if (auto* prev = categoryIndicator_->property(kAnimProp).value<QPropertyAnimation*>()) {
+    prev->stop();
+    prev->deleteLater();
+    categoryIndicator_->setProperty(kAnimProp, QVariant());
+  }
+  const bool motion = animate && isVisible() && categoryIndicator_->isVisible() &&
+                      !QSettings().value(QStringLiteral("appearance/reducedMotion"), false).toBool();
+  categoryIndicator_->show();
+  categoryIndicator_->raise();
+  if (!motion) {
+    categoryIndicator_->setGeometry(target);
+    return;
+  }
+  auto* anim = new QPropertyAnimation(categoryIndicator_, "geometry", categoryIndicator_);
+  anim->setDuration(180);
+  anim->setEasingCurve(QEasingCurve::OutCubic);
+  anim->setStartValue(categoryIndicator_->geometry());
+  anim->setEndValue(target);
+  categoryIndicator_->setProperty(kAnimProp, QVariant::fromValue(anim));
+  connect(anim, &QPropertyAnimation::finished, categoryIndicator_, [this, anim] {
+    if (categoryIndicator_ && categoryIndicator_->property(kAnimProp).value<QPropertyAnimation*>() == anim) {
+      categoryIndicator_->setProperty(kAnimProp, QVariant());
+    }
+    anim->deleteLater();
+  });
+  anim->start();
 }
 
 void muffin::PreferencesDialog::retranslateUi() {
@@ -260,6 +329,7 @@ void muffin::PreferencesDialog::retranslateUi() {
   categoryList_->setCurrentRow(currentRow);
   categoryList_->blockSignals(false);
   contentStack_->setCurrentIndex(currentRow);
+  syncCategoryIndicator(false);
 
   // Retranslate page title labels
   for (int i = 0; i < pageTitleLabels_.size() && i < categories.size(); ++i) {

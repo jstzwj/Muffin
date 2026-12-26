@@ -33,6 +33,7 @@ public:
   explicit PreferencesDialog(QWidget* parent = nullptr);
 
   void setAvailableThemes(const QVector<QPair<QString, QString>>& themes);
+  void setThemeDefinitions(const QVector<ThemeDefinition>& definitions);
   void setCurrentThemeName(const QString& name);
   // Theme the dialog chrome (canvas, cards, every control) from the unified
   // definition. Called by MainWindow before exec() so Preferences follows the
@@ -64,11 +65,13 @@ protected:
 
 private:
   void retranslateUi();
+  void syncCategoryIndicator(bool animate);
   QWidget* makePage(QWidget* parent);
   void addPlaceholderPage();
   QScrollArea* makeScrollArea();
 
   QListWidget* categoryList_ = nullptr;
+  QWidget* categoryIndicator_ = nullptr;
   QStackedWidget* contentStack_ = nullptr;
   QLabel* sidebarTitleLabel_ = nullptr;
   QVector<QLabel*> pageTitleLabels_;

@@ -613,7 +613,9 @@ const std::vector<ThemeDescriptor>& ThemeDefinition::builtInDescriptors() {
       {QStringLiteral("newsprint"), QStringLiteral("Newsprint"), true},
       {QStringLiteral("night"), QStringLiteral("Night"), true},
       {QStringLiteral("pixyll"), QStringLiteral("Pixyll"), true},
-      {QStringLiteral("whitey"), QStringLiteral("Whitey"), true}};
+      {QStringLiteral("whitey"), QStringLiteral("Whitey"), true},
+      {QStringLiteral("muffin-light"), QStringLiteral("Muffin Light"), true},
+      {QStringLiteral("muffin-dark"), QStringLiteral("Muffin Dark"), true}};
   return descriptors;
 }
 

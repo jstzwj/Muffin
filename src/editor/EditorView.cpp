@@ -108,19 +108,20 @@ EditorView::EditorView(QWidget* parent) : QAbstractScrollArea(parent), layout_(s
   cssPaintClock_.start();
   cssPaintTimer_ = new QTimer(this);
   cssPaintTimer_->setObjectName(QStringLiteral("cssAnimation"));
-  cssPaintTimer_->setInterval(16);
+  cssPaintTimer_->setTimerType(Qt::PreciseTimer);
+  cssPaintTimer_->setInterval(screenAnimationIntervalMs(this));
   connect(cssPaintTimer_, &QTimer::timeout, this, [this] { diag::updateViewport(viewport()); });
   mermaidAnimationTimer_ = new QTimer(this);
-  mermaidAnimationTimer_->setInterval(33);
+  mermaidAnimationTimer_->setTimerType(Qt::PreciseTimer);
+  mermaidAnimationTimer_->setInterval(screenAnimationIntervalMs(this));
   QObject::connect(mermaidAnimationTimer_, &QTimer::timeout, this, [this] { repaintAnimatedMermaidBlocks(); });
-  // Idle-gated spinner driver: runs only while loading_ (set by setLoading), advancing the
-  // bright wave around the dot ring and repainting. Costs nothing on a loaded document.
+  // Idle-gated spinner driver: runs only while loading_, advancing the bright wave
+  // smoothly at native display refresh rate using wall-clock time (1.2s per revolution).
   loadingTimer_ = new QTimer(this);
-  loadingTimer_->setInterval(33); // ~30 fps — smooth for a flowing dot ring
+  loadingTimer_->setTimerType(Qt::PreciseTimer);
+  loadingTimer_->setInterval(screenAnimationIntervalMs(this));
   QObject::connect(loadingTimer_, &QTimer::timeout, this, [this] {
-    loadingPhase_ += 1.0 / 36.0; // ~1.2 s per revolution at 30 fps
-    if (loadingPhase_ >= 1.0)
-      loadingPhase_ -= 1.0;
+    loadingPhase_ = std::fmod(static_cast<qreal>(loadingClock_.elapsed()) / 1200.0, 1.0);
     diag::updateViewport(viewport());
   });
   // Caret blink, unified with the source editor's cadence (cursorFlashTime/2). The timer only
@@ -446,6 +447,8 @@ void EditorView::setLoading(bool loading) {
   if (loading_ && (!livePreview_ || previewFrame_.isNull())) {
     if (!loadingTimer_->isActive()) {
       loadingPhase_ = 0.0;
+      loadingClock_.start();
+      loadingTimer_->setInterval(screenAnimationIntervalMs(this));
       loadingTimer_->start();
     }
   } else {
@@ -799,6 +802,7 @@ void EditorView::setSmoothAnimationsEnabled(bool enabled) {
     return;
   }
   smoothAnimationsEnabled_ = enabled;
+  viewport()->setProperty("muffinSmoothAnimations", enabled);
   smoothScroll_.setEnabled(enabled);
   if (!enabled) {
     resetVisualCaret();
@@ -806,6 +810,11 @@ void EditorView::setSmoothAnimationsEnabled(bool enabled) {
     if (focusOpacityTimer_) {
       focusOpacityTimer_->stop();
     }
+    if (blockHandleFadeTimer_) {
+      blockHandleFadeTimer_->stop();
+    }
+    blockHandleOpacity_ = 1.0;
+    blockHandleFadeTarget_ = 1.0;
     caretOpacity_ = caretBlinkOn_ ? 1.0 : 0.0;
   }
   resetCaretBlink();
@@ -2135,8 +2144,10 @@ void EditorView::updateMermaidAnimationDriver(bool hasVisibleAnimation) {
   if (hasVisibleAnimation) {
     if (!mermaidAnimationClock_.isValid())
       mermaidAnimationClock_.start();
-    if (!mermaidAnimationTimer_->isActive())
+    if (!mermaidAnimationTimer_->isActive()) {
+      mermaidAnimationTimer_->setInterval(screenAnimationIntervalMs(this));
       mermaidAnimationTimer_->start();
+    }
   } else if (mermaidAnimationTimer_->isActive()) {
     // Keep the elapsed clock so scrolling away and back matches CSS animation
     // time; only the repaint wakeups are idle-gated.

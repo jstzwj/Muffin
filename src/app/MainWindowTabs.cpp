@@ -163,6 +163,8 @@ void muffin::MainWindow::configureTab(DocumentTab* document) {
   const bool smooth = !reducedMotion();
   document->renderView->setSmoothAnimationsEnabled(smooth);
   document->editor->setSmoothAnimationsEnabled(smooth);
+  if (document->findBar)
+    document->findBar->setSmoothAnimationsEnabled(smooth);
   document->setFocusMode(focusMode_);
   applyEditingLockedTo(document); // a tab opened while 锁定编辑 starts locked too
   document->setTypewriterMode(typewriterMode_,

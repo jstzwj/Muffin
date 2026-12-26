@@ -1,4 +1,5 @@
 #include "editor/EmojiCompleter.h"
+#include "editor/OverlayAnimator.h"
 
 #include "theme/ChromeStyleSheet.h"
 #include "theme/RenderTheme.h"
@@ -182,12 +183,21 @@ void EmojiCompleter::present(const QString& prefix, const QRect& caret) {
   model_->setStringList(labels);
   popup_->setCurrentIndex(model_->index(0));
 
+  const bool wasVisible = popup_->isVisible();
   if (!placeAtCaret(caret)) {
     hide();
     return;
   }
-  popup_->show();
-  popup_->raise();
+  const QPoint targetPos = popup_->pos();
+  if (!wasVisible) {
+    popup_->show();
+    popup_->raise();
+    if (viewport_->property("muffinSmoothAnimations").toBool()) {
+      animateOverlaySlideIn(popup_, targetPos, QPoint(0, 5), 110);
+    }
+  } else {
+    popup_->raise();
+  }
 }
 
 bool EmojiCompleter::placeAtCaret(const QRect& caret) {
@@ -210,6 +220,7 @@ bool EmojiCompleter::placeAtCaret(const QRect& caret) {
   const int width = qMin(240, bounds.width());
   const int x = qBound(0, caret.left(), bounds.width() - width);
   const int y = placeBelow ? belowY : above - height;
+  stopOverlaySlide(popup_);
   popup_->setGeometry(x, y, width, height);
   return true;
 }
@@ -225,6 +236,7 @@ bool EmojiCompleter::isVisible() const {
 
 void EmojiCompleter::hide() {
   if (popup_) {
+    stopOverlaySlide(popup_);
     popup_->hide();
   }
 }

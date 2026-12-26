@@ -149,8 +149,11 @@ void EditorView::paintDocument(QPainter& painter, const QRegion& dirtyRegion) {
   painter.setRenderHint(QPainter::Antialiasing, true);
   painter.setRenderHint(QPainter::TextAntialiasing, true);
   painter.setClipRegion(dirtyRegion);
+  // Pad by 1 logical px inside the active clip so fractional-DPI partial
+  // repaints (125%/150%) cover the outer device pixel instead of leaving an
+  // unpainted 1px hairline along the clip boundary.
   for (const QRect& rect : dirtyRegion)
-    painter.fillRect(rect, theme_.viewportBackgroundColor());
+    painter.fillRect(rect.adjusted(-1, -1, 1, 1), theme_.viewportBackgroundColor());
   if (!layout_) {
     return;
   }
@@ -238,8 +241,10 @@ void EditorView::paintDocument(QPainter& painter, const QRegion& dirtyRegion) {
     }
   }
   if (cssPaintContext_.needsFrame && isVisible()) {
-    if (!cssPaintTimer_->isActive())
+    if (!cssPaintTimer_->isActive()) {
+      cssPaintTimer_->setInterval(screenAnimationIntervalMs(this));
       cssPaintTimer_->start();
+    }
   } else
     cssPaintTimer_->stop();
   paintSelection(painter);

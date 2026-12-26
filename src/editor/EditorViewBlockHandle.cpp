@@ -1,4 +1,5 @@
 #include "editor/EditorView.h"
+#include "editor/SmoothScrollController.h"
 #include "document/MarkdownDocument.h"
 #include "render/BlockLayout.h"
 #include <QApplication>
@@ -6,6 +7,7 @@
 #include <QInputMethod>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPainterPath>
 #include <QScrollBar>
 #include <QTimer>
 #include <QCoreApplication>
@@ -42,9 +44,49 @@ void EditorView::cancelBlockInteraction() {
   blockHandlePressed_ = blockHandleDragging_ = false;
   if (blockDragScrollTimer_)
     blockDragScrollTimer_->stop();
+  if (blockHandleFadeTimer_)
+    blockHandleFadeTimer_->stop();
+  blockHandleOpacity_ = smoothAnimationsEnabled_ ? 0.0 : 1.0;
+  blockHandleFadeTarget_ = blockHandleOpacity_;
   viewport()->setToolTip({});
   viewport()->unsetCursor();
   viewport()->update();
+}
+
+void EditorView::startBlockHandleFade(qreal target) {
+  if (!smoothAnimationsEnabled_) {
+    if (blockHandleFadeTimer_) {
+      blockHandleFadeTimer_->stop();
+    }
+    blockHandleOpacity_ = target;
+    blockHandleFadeTarget_ = target;
+    return;
+  }
+  if (!blockHandleFadeTimer_) {
+    blockHandleFadeTimer_ = new QTimer(this);
+    blockHandleFadeTimer_->setTimerType(Qt::PreciseTimer);
+    connect(blockHandleFadeTimer_, &QTimer::timeout, this, [this] {
+      blockHandleFadeElapsed_ += qBound<qreal>(1.0, static_cast<qreal>(blockHandleFadeClock_.restart()), 50.0);
+      constexpr qreal kDurationMs = 120.0;
+      const qreal t = qBound<qreal>(0.0, blockHandleFadeElapsed_ / kDurationMs, 1.0);
+      const qreal inv = 1.0 - t;
+      const qreal eased = 1.0 - inv * inv * inv;
+      blockHandleOpacity_ = blockHandleFadeStart_ + (blockHandleFadeTarget_ - blockHandleFadeStart_) * eased;
+      if (t >= 1.0) {
+        blockHandleOpacity_ = blockHandleFadeTarget_;
+        blockHandleFadeTimer_->stop();
+      }
+      viewport()->update();
+    });
+  }
+  blockHandleFadeStart_ = blockHandleOpacity_;
+  blockHandleFadeTarget_ = target;
+  blockHandleFadeElapsed_ = 0.0;
+  blockHandleFadeClock_.start();
+  blockHandleFadeTimer_->setInterval(screenAnimationIntervalMs(this));
+  if (!blockHandleFadeTimer_->isActive()) {
+    blockHandleFadeTimer_->start();
+  }
 }
 BlockTarget EditorView::blockTargetAt(QPointF point) const {
   if (!blockHandlesAvailable())
@@ -90,7 +132,14 @@ void EditorView::updateBlockHandleHover(QPointF point) {
   const auto* unit = document_->blockStructure().resolve(target);
   const auto next = unit && unit->movable && unit->contentEnd > unit->start ? target : BlockTarget{};
   if (next.id != blockHandleTarget_.id || next.revision != blockHandleTarget_.revision) {
+    const bool appeared = !blockHandleTarget_.isValid() && next.isValid();
     blockHandleTarget_ = next;
+    if (appeared) {
+      blockHandleOpacity_ = smoothAnimationsEnabled_ ? 0.0 : 1.0;
+      startBlockHandleFade(1.0);
+    } else if (!next.isValid()) {
+      startBlockHandleFade(0.0);
+    }
     viewport()->update();
   }
   blockDragPosition_ = point;
@@ -196,18 +245,27 @@ void EditorView::paintBlockHandle(QPainter& painter) const {
     return;
   painter.save();
   painter.setRenderHint(QPainter::Antialiasing);
+  const qreal handleAlpha = smoothAnimationsEnabled_ ? qBound<qreal>(0.0, blockHandleOpacity_, 1.0) : 1.0;
   QColor muted = theme_.textColor();
-  muted.setAlphaF(.55f);
+  muted.setAlphaF(0.55 * handleAlpha);
   if (blockHandleDragging_) {
     if (const auto* block = layout_->blockIfPromoted(blockDragSource_.id)) {
-      auto color = theme_.selectionColor();
-      color.setAlphaF(.16f);
-      painter.fillRect(block->rect().translated(0, -scrollY()), color);
+      const QRectF srcRect = block->rect().translated(0, -scrollY());
+      auto tint = theme_.selectionColor();
+      tint.setAlphaF(0.14);
+      painter.fillRect(srcRect, tint);
+
+      // Subtle rounded outline on the source block slot being lifted.
+      QColor srcBorder = theme_.linkColor();
+      srcBorder.setAlphaF(0.32);
+      painter.setPen(QPen(srcBorder, 1.0, Qt::DashLine));
+      painter.setBrush(Qt::NoBrush);
+      painter.drawRoundedRect(srcRect.adjusted(0.5, 0.5, -0.5, -0.5), 4.0, 4.0);
     }
   }
   if (handle.contains(blockDragPosition_) || blockHandlePressed_) {
     auto color = muted;
-    color.setAlphaF(.10f);
+    color.setAlphaF(0.12 * handleAlpha);
     painter.setPen(Qt::NoPen);
     painter.setBrush(color);
     painter.drawRoundedRect(handle, 4, 4);
@@ -217,13 +275,64 @@ void EditorView::paintBlockHandle(QPainter& painter) const {
   for (int row = 0; row < 3; ++row)
     for (int col = 0; col < 2; ++col)
       painter.drawEllipse(handle.center() + QPointF(col * 5 - 2.5, row * 5 - 5), 1.25, 1.25);
-  if (blockHandleDragging_ && blockDropTarget_.isValid()) {
-    if (const auto* block = layout_->blockIfPromoted(blockDropTarget_.id)) {
-      const auto rect = block->rect().translated(0, -scrollY());
-      const auto y = blockDropAfter_ ? rect.bottom() : rect.top();
-      painter.setPen(QPen(theme_.linkColor(), 2));
-      painter.drawLine(QPointF(rect.left(), y), QPointF(rect.right(), y));
+
+  if (blockHandleDragging_) {
+    // Sleek accent drop-indicator line with leading dot at insertion point.
+    if (blockDropTarget_.isValid()) {
+      if (const auto* block = layout_->blockIfPromoted(blockDropTarget_.id)) {
+        const auto rect = block->rect().translated(0, -scrollY());
+        const auto y = blockDropAfter_ ? rect.bottom() : rect.top();
+        const QColor accent = theme_.linkColor();
+        painter.setPen(QPen(accent, 2.0, Qt::SolidLine, Qt::RoundCap));
+        painter.drawLine(QPointF(rect.left() + 3.0, y), QPointF(rect.right(), y));
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(accent);
+        painter.drawEllipse(QPointF(rect.left(), y), 3.5, 3.5);
+      }
     }
+
+    // Floating semi-transparent ghost card tracking the pointer while dragging.
+    const QSizeF ghostSize(qBound<qreal>(140.0, viewport()->width() * 0.34, 260.0), 38.0);
+    const QRectF ghostRect(qBound<qreal>(8.0, blockDragPosition_.x() + 14.0,
+                                         qMax<qreal>(8.0, viewport()->width() - ghostSize.width() - 8.0)),
+                           qBound<qreal>(8.0, blockDragPosition_.y() - ghostSize.height() / 2.0,
+                                         qMax<qreal>(8.0, viewport()->height() - ghostSize.height() - 8.0)),
+                           ghostSize.width(), ghostSize.height());
+
+    const QColor baseBg =
+        theme_.pageBackgroundColor().isValid() ? theme_.pageBackgroundColor() : theme_.backgroundColor();
+    const bool isDark = baseBg.lightness() < 128;
+    QColor ghostBg = baseBg;
+    ghostBg.setAlpha(isDark ? 215 : 228);
+    QColor ghostShadow(0, 0, 0, isDark ? 92 : 34);
+    QColor ghostBorder = theme_.linkColor();
+    ghostBorder.setAlpha(isDark ? 120 : 100);
+
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(ghostShadow);
+    painter.drawRoundedRect(ghostRect.translated(0.0, 4.0), 8.0, 8.0);
+    painter.setPen(QPen(ghostBorder, 1.0));
+    painter.setBrush(ghostBg);
+    painter.drawRoundedRect(ghostRect, 8.0, 8.0);
+
+    // 6-dot handle + miniature placeholder bars inside ghost card.
+    QColor ghostInk = theme_.textColor();
+    ghostInk.setAlphaF(0.45);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(ghostInk);
+    const QPointF gripCenter(ghostRect.left() + 15.0, ghostRect.center().y());
+    for (int row = 0; row < 3; ++row)
+      for (int col = 0; col < 2; ++col)
+        painter.drawEllipse(gripCenter + QPointF(col * 4.5 - 2.25, row * 4.5 - 4.5), 1.1, 1.1);
+
+    ghostInk.setAlphaF(0.32);
+    painter.setBrush(ghostInk);
+    painter.drawRoundedRect(QRectF(ghostRect.left() + 28.0, ghostRect.top() + 11.0, ghostRect.width() - 48.0, 4.5), 2.2,
+                            2.2);
+    ghostInk.setAlphaF(0.18);
+    painter.setBrush(ghostInk);
+    painter.drawRoundedRect(QRectF(ghostRect.left() + 28.0, ghostRect.top() + 21.0, ghostRect.width() * 0.52, 4.0), 2.0,
+                            2.0);
   }
   painter.restore();
 }

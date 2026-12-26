@@ -82,6 +82,14 @@ public:
   void setOutlineFoldable(bool foldable);
   void applyTheme(const ThemeDefinition& theme);
   void retranslateUi();
+  // Lock internal content width during sidebar open/close slide animations so
+  // tree labels and toolbar controls glide cleanly without horizontal reflow.
+  // Pass 0 to restore normal width tracking.
+  void setSlideTransitionWidth(int lockedWidth);
+  int slideTransitionWidth() const { return slideTransitionWidth_; }
+
+  QSize sizeHint() const override;
+  QSize minimumSizeHint() const override;
 
   // Open an inline rename editor on an existing file/folder row. The filename field becomes
   // editable with the basename selected (Windows-Explorer style); Enter / focus-loss commits,
@@ -116,6 +124,8 @@ private:
   class FileTreeDelegate;
 
   void changeEvent(QEvent* event) override;
+  void resizeEvent(QResizeEvent* event) override;
+  void updateContentHostGeometry();
   void setupFilesPanel();
   void updateFolderControls();
   void updateFolderPin();
@@ -129,6 +139,7 @@ private:
   QString selectedDirectory() const;
   void setupOutlinePanel();
   void updateTabButtons();
+  void syncTabIndicator(bool animate);
   void applyStyle();
   void emitOutlineItem(const QModelIndex& index);
   // Resolve a just-created entry's index (waiting on the QFileSystemModel async refresh if
@@ -146,6 +157,11 @@ private:
   // discriminates the reason so only a genuine mouse/tab navigation commits.
   void showInlineEditor(QModelIndex idx);
 
+  QWidget* contentHost_ = nullptr;
+  QWidget* emptyFolderIcon_ = nullptr;
+  QWidget* emptyOutlineIcon_ = nullptr;
+  QWidget* tabIndicator_ = nullptr;
+  int slideTransitionWidth_ = 0;
   QToolButton* filesTabButton_ = nullptr;
   QToolButton* outlineTabButton_ = nullptr;
   QToolButton* searchFilesButton_ = nullptr;

@@ -1276,6 +1276,9 @@ set(MUFFIN_UI_SOURCES
   src/app/StatusBarWidget.cpp
   src/app/StatusBarWidget.h
   src/app/ChromeIconButton.h
+  src/app/IntegratedMenuBar.h
+  src/app/ToggleSwitch.h
+  src/editor/OverlayAnimator.h
   src/editor/SourceEditorWidget.cpp
   src/editor/SourceEditorWidget.h
   src/editor/SourceLineHeightIndex.cpp

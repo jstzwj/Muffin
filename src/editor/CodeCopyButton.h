@@ -2,6 +2,7 @@
 
 #include "document/NodeId.h"
 
+#include <QElapsedTimer>
 #include <QTimer>
 #include <QToolButton>
 
@@ -20,10 +21,22 @@ public:
 protected:
   void paintEvent(QPaintEvent*) override;
   void hideEvent(QHideEvent* event) override;
+  void enterEvent(QEnterEvent* event) override;
+  void leaveEvent(QEvent* event) override;
 
 private:
+  void startAnim();
+  void onAnimTick();
+
   NodeId blockId_;
   QTimer feedback_;
+  QTimer animTimer_;
+  QElapsedTimer animClock_;
+  QElapsedTimer copyClock_;
+  qreal hoverProgress_ = 0.0;
+  qreal hoverTarget_ = 0.0;
+  qreal checkProgress_ = 1.0;
+  bool animatingCheck_ = false;
   QColor background_;
   QColor foreground_;
 };

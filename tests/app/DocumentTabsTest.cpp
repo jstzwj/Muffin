@@ -5430,6 +5430,47 @@ void themeSwitchCrossfadesWhenMotionEnabled() {
   require(overlay->pixmap().isNull(), "finished theme crossfade releases its snapshot pixmap");
 }
 
+void preferencesP2PolishAndIndicators() {
+  SettingsOverride motion("appearance/reducedMotion", false);
+  SettingsOverride lastCat("preferences/lastCategory", QStringLiteral("appearance"));
+  PreferencesDialog prefs;
+  QVector<QPair<QString, QString>> options;
+  const auto builtins = ThemeDefinition::builtIns();
+  QVector<ThemeDefinition> defs;
+  for (const auto& def : builtins) {
+    options.append({def.id, def.label});
+    defs.append(def);
+  }
+  prefs.setThemeDefinitions(defs);
+  prefs.setAvailableThemes(options);
+  prefs.setCurrentThemeName(QStringLiteral("muffin-light"));
+  prefs.setThemeDefinition(ThemeDefinition::builtIn(QStringLiteral("muffin-light")).value());
+  prefs.show();
+  QApplication::processEvents();
+
+  auto* indicator = prefs.findChild<QWidget*>(QStringLiteral("PreferencesCategoryIndicator"));
+  require(indicator && indicator->isVisible(), "PreferencesDialog shows sliding category indicator");
+  auto* navList = prefs.findChild<QListWidget*>();
+  require(navList != nullptr, "PreferencesDialog exposes category list");
+  const int initialY = indicator->y();
+  navList->setCurrentRow(3);
+  waitUntil([&] { return indicator->y() > initialY; }, "category indicator slides to selected row");
+
+  const auto cards = prefs.findChildren<QWidget*>(QStringLiteral("ThemePreviewCard"));
+  require(cards.size() == defs.size(), "Appearance page builds thumbnail preview cards for all themes");
+
+  QString requestedTheme;
+  QObject::connect(&prefs, &PreferencesDialog::themeRequested, &prefs, [&](const QString& id) { requestedTheme = id; });
+  for (QWidget* card : cards) {
+    if (card->property("themeId").toString() == QStringLiteral("muffin-dark")) {
+      QTest::mouseClick(card, Qt::LeftButton);
+      break;
+    }
+  }
+  require(requestedTheme == QStringLiteral("muffin-dark"),
+          "clicking a theme thumbnail card requests that theme immediately");
+}
+
 } // namespace
 
 void runWindowsUpdateTests();
@@ -5718,5 +5759,6 @@ int main(int argc, char** argv) {
   runTest("hiddenTabsDeferThemeChanges", hiddenTabsDeferThemeChanges);
   runTest("hiddenTabsMergeThemeAndResourceChanges", hiddenTabsMergeThemeAndResourceChanges);
   runTest("themeSwitchCrossfadesWhenMotionEnabled", themeSwitchCrossfadesWhenMotionEnabled);
+  runTest("preferencesP2PolishAndIndicators", preferencesP2PolishAndIndicators);
   return 0;
 }

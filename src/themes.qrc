@@ -10,5 +10,7 @@
     <file alias="night.css">../resources/themes/night.css</file>
     <file alias="pixyll.css">../resources/themes/pixyll.css</file>
     <file alias="whitey.css">../resources/themes/whitey.css</file>
+    <file alias="muffin-light.css">../resources/themes/muffin-light.css</file>
+    <file alias="muffin-dark.css">../resources/themes/muffin-dark.css</file>
   </qresource>
 </RCC>

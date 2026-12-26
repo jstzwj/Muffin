@@ -223,7 +223,7 @@ static void themeGeometry() {
   view.setDocument(session.document());
   view.setBlockHandlesEnabled(true);
   view.show();
-  require(ThemeDefinition::builtIns().size() == 5, "theme geometry must exercise all five built-in themes");
+  require(ThemeDefinition::builtIns().size() == 7, "theme geometry must exercise all seven built-in themes");
   for (const auto& definition : ThemeDefinition::builtIns()) {
     view.setTheme(RenderTheme::fromDefinition(definition));
     QApplication::processEvents();

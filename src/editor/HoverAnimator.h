@@ -43,7 +43,9 @@ private:
   QElapsedTimer clock_; // value member: QElapsedTimer is not a QObject, so a `new`-ed pointer would leak
   NodeId blockId_;
   qreal phase_ = 0.0;
+  qreal startPhase_ = 0.0;
   qreal target_ = 0.0;
+  qreal progress_ = 1.0;
   qreal durationMs_ = 0.0;
   qint64 lastTickMs_ = 0;
 };

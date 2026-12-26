@@ -1,4 +1,5 @@
 #include "editor/TableToolbar.h"
+#include "editor/OverlayAnimator.h"
 
 #include "editor/CursorPosition.h"
 #include "render/BlockLayout.h"
@@ -465,9 +466,20 @@ void TableToolbar::show(const BlockLayout& table, qreal scrollY, const QRect& vi
 
   x = qBound(margin, x, qMax(margin, viewportRect.width() - toolbar_->width() - margin));
   y = qBound(margin, y, qMax(margin, viewportRect.height() - toolbar_->height() - margin));
-  toolbar_->move(x, y);
-  toolbar_->show();
-  toolbar_->raise();
+  const bool wasVisible = toolbar_->isVisible();
+  if (!wasVisible) {
+    toolbar_->show();
+    toolbar_->raise();
+    if (viewport_ && viewport_->property("muffinSmoothAnimations").toBool()) {
+      animateOverlaySlideIn(toolbar_, QPoint(x, y), QPoint(0, 5), 120);
+    } else {
+      toolbar_->move(x, y);
+    }
+  } else {
+    stopOverlaySlide(toolbar_);
+    toolbar_->move(x, y);
+    toolbar_->raise();
+  }
   updating_ = false;
 }
 
@@ -497,9 +509,10 @@ void TableToolbar::showResizePopup() {
 
   auto* popup = static_cast<TableResizePopup*>(resizePopup_);
   popup->setCurrentSize(cachedRows_, cachedColumns_);
-  popup->move(resizeButton_->mapToGlobal(QPoint(0, resizeButton_->height() + 3)));
+  const QPoint popupTarget = resizeButton_->mapToGlobal(QPoint(0, resizeButton_->height() + 3));
   popup->show();
   popup->raise();
+  animatePopupWindowIn(popup, popupTarget, 6, 125);
 }
 
 const BlockLayout* TableToolbar::activeTableLayout(const HitTestResult& hit, const DocumentLayout* layout) const {

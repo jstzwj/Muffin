@@ -67,6 +67,8 @@ public:
   void setSplitTheme(const RenderTheme& theme);
   void setFocusMode(bool enabled);
   void setTypewriterMode(bool enabled, bool cursorMiddle);
+  void showFindBar(bool withReplace = false);
+  void positionFindBar();
   // The focus target is separate from the layout: preview commands can copy a
   // rendered selection without making the source buffer read-only.
   std::function<void()> commandTargetChanged;
@@ -136,10 +138,12 @@ public:
 private:
   bool eventFilter(QObject* watched, QEvent* event) override;
   void changeEvent(QEvent* event) override;
+  void resizeEvent(QResizeEvent* event) override;
   void retranslateSplitUi();
   void updateCommandTarget(bool preview);
   void applyWritingModes();
   void scheduleViewportSynchronization();
+  QWidget* editorPage_ = nullptr;
   QWidget* splitPage_ = nullptr;
   QWidget* sourcePane_ = nullptr;
   QWidget* previewPane_ = nullptr;
