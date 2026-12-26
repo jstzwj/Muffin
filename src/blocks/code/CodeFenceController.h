@@ -27,9 +27,9 @@ public:
   void rebindAfterSourceReplacement(NodeId blockId);
 
   bool insertText(QString text);
-  // Shift+Tab dedent: removes one codeIndentUnit of leading space from every line the current
-  // selection covers (min-rule: never removes more spaces than the line has). Returns false when
-  // there is no selection, so the caller can fall back to inserting a tab.
+  // Plain Tab replaces a selected gap or inserts at the caret. Code and multiline selections indent by line.
+  bool handleTab();
+  // Shift+Tab removes up to one unit of leading spaces from the selected lines or the caret's line.
   bool dedentSelection();
   bool deleteBackward();
   bool deleteForward();
@@ -56,9 +56,7 @@ private:
     WholeBlock,      // every line in the block
   };
   bool setLanguageForCodeFence(NodeId requestedCodeId, QString language);
-  // Shared indent/dedent transform. indent=true inserts a unit at each in-scope line start;
-  // false strips up to a unit of leading space. Returns false only when Selection scope has no
-  // selection, so callers (e.g. Tab) can fall back to inserting an indent unit.
+  // Apply one indentation unit at each in-scope line start.
   bool adjustIndent(bool indent, IndentScope scope);
 
   LiteralBlockController literal_;

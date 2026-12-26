@@ -67,6 +67,23 @@ bool CodeFenceController::insertText(QString text) {
   return literal_.insertText(std::move(text));
 }
 
+bool CodeFenceController::handleTab() {
+  qsizetype start = 0;
+  qsizetype end = 0;
+  if (literal_.currentSelectionRange(start, end)) {
+    const auto content = currentContent();
+    if (start < 0 || end > content.size())
+      return false;
+    // Only horizontal spaces and tabs form a replaceable gap. A selected
+    // newline always means line indentation, even between two blank lines.
+    for (qsizetype i = start; i < end; ++i) {
+      if (content.at(i) != QLatin1Char(' ') && content.at(i) != QLatin1Char('\t'))
+        return indentSelection();
+    }
+  }
+  return insertText(tabText());
+}
+
 bool CodeFenceController::dedentSelection() {
   // Shift+Tab path (and the "Dedent Selection" menu): dedent the selected lines, or — when there
   // is no selection — the line holding the caret. Returns false only outside a code fence.
@@ -104,8 +121,6 @@ QString CodeFenceController::currentContent() const {
 }
 
 bool CodeFenceController::indentSelection() {
-  // Tab-with-selection and the "Indent Selection" menu: indent the selected lines. Returns false
-  // when there is no selection so the caller inserts a single indent unit at the caret instead.
   return adjustIndent(true, IndentScope::Selection);
 }
 
@@ -126,8 +141,8 @@ bool CodeFenceController::adjustIndent(bool indent, IndentScope scope) {
         const qsizetype caret = qBound<qsizetype>(0, offset, value.size());
 
         // Resolve the first in-scope line start and the exclusive bound for gathering further lines,
-        // per scope. Selection requires a non-empty selection (returns false so callers fall back to
-        // inserting a tab); SelectionOrLine falls back to the caret's line; WholeBlock spans all.
+        // per scope. Selection requires a non-empty selection. SelectionOrLine falls back to the
+        // caret's line and WholeBlock spans all lines.
         qsizetype firstStart = 0;
         qsizetype gatherLimit = value.size();
         if (scope != IndentScope::WholeBlock) {

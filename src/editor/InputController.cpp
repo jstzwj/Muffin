@@ -652,13 +652,6 @@ bool InputController::insertTextIntoActiveLiteral(QString text) {
   return false;
 }
 
-bool InputController::tryDedentActiveCodeFence() {
-  if (!codeFenceController_ || !codeFenceController_->isEditing()) {
-    return false;
-  }
-  return codeFenceController_->dedentSelection();
-}
-
 bool InputController::tryInsertOptionalDefinitionTitle(QString text) {
   if (text.isEmpty() || !ctx_.hasSession() || !ctx_.hasCursor() || !ctx_.selection->selection().isCollapsed()) {
     return false;
@@ -741,16 +734,6 @@ bool InputController::exitActiveLiteralEditor() {
     return codeFenceController_->exitEditMode();
   }
   return false;
-}
-
-QString InputController::activeLiteralTabText() const {
-  if (LiteralBlockController* active = activeLiteralEditor()) {
-    return active->tabText();
-  }
-  if (codeFenceController_ && codeFenceController_->isEditing()) {
-    return codeFenceController_->tabText();
-  }
-  return QString();
 }
 
 bool InputController::handleKeyPress(QKeyEvent* event) {
@@ -872,40 +855,26 @@ bool InputController::handleKeyPress(QKeyEvent* event) {
 
   switch (event->key()) {
   case Qt::Key_Tab:
-    if (hasActiveLiteralEditor()) {
-      if (event->modifiers().testFlag(Qt::ShiftModifier) && tryDedentActiveCodeFence()) {
-        return true;
-      }
-      // Tab with a selection in a code fence indents the selected lines (symmetric to
-      // Shift+Tab); a bare Tab inserts a single indent unit at the caret.
-      if (codeFenceController_ && codeFenceController_->isEditing() && codeFenceController_->indentSelection()) {
-        return true;
-      }
-      return insertTextIntoActiveLiteral(activeLiteralTabText());
+  case Qt::Key_Backtab: {
+    const bool backward = event->key() == Qt::Key_Backtab || event->modifiers().testFlag(Qt::ShiftModifier);
+    if (codeFenceController_ && codeFenceController_->isEditing()) {
+      return backward ? codeFenceController_->dedentSelection() : codeFenceController_->handleTab();
     }
+    if (auto* active = activeLiteralEditor())
+      return active->insertText(active->tabText());
     if (tableController_ && tableController_->currentCell().isValid()) {
       // Tab in a cell navigates cells (row-major, wrapping; last cell appends a row) instead of
       // inserting a zero-width space.
-      return moveTableCell(event->modifiers().testFlag(Qt::ShiftModifier) ? -1 : 1);
+      return moveTableCell(backward ? -1 : 1);
     }
-    if (event->modifiers().testFlag(Qt::ShiftModifier)) {
+    if (backward) {
       return outdentListItem();
     }
     if (shouldIndentListItemFromKeyboard()) {
       return indentListItem();
     }
     return insertText(QStringLiteral("\u200b"));
-  case Qt::Key_Backtab:
-    if (hasActiveLiteralEditor()) {
-      if (tryDedentActiveCodeFence()) {
-        return true;
-      }
-      return insertTextIntoActiveLiteral(activeLiteralTabText());
-    }
-    if (tableController_ && tableController_->currentCell().isValid()) {
-      return moveTableCell(-1);
-    }
-    return outdentListItem();
+  }
   case Qt::Key_Backspace:
     if (event->modifiers().testFlag(Qt::ControlModifier)) {
       return deleteWordBackward();

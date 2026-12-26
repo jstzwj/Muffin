@@ -244,6 +244,10 @@ bool LiteralBlockController::mutateBlock(NodeId requestedId, QString label, Edit
     return false;
   }
   if (MarkdownSerializer().serializeBlock(*beforeNode) == MarkdownSerializer().serializeBlock(*afterNode)) {
+    // Replacing a selection with identical text still consumes the selection.
+    // Keep the document and undo history untouched.
+    if (kind == EditTransaction::Kind::InsertText && cursorWasInTarget && beforeNode->literal() == afterNode->literal())
+      ctx_.selection->setCursorPosition(cursorFor(nodeId, nextOffset));
     return true;
   }
 
