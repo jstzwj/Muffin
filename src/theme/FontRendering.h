@@ -4,6 +4,8 @@
 #include <QHash>
 #include <QStringList>
 
+class QApplication;
+
 namespace muffin {
 enum class TextBackend;
 }
@@ -16,6 +18,7 @@ void configureForScreen(QFont& font);
 // Application chrome uses one sans-serif stack and logical-pixel size. Document
 // themes and the source editor retain their independent typography.
 QFont uiFont();
+void installUiFont(QApplication& app);
 
 // Author spacing remains separate from the platform's synthetic-bold advance
 // correction. Reapplying this function is idempotent.

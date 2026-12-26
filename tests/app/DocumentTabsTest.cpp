@@ -3800,6 +3800,47 @@ void tabLockIndicatorPreservesControlsAndFollowsTheme() {
   require(f.tabs->count() == 1 && f.current() == active, "close button still closes the clicked background tab");
 }
 
+void menuFontFollowsDisplayScale() {
+#ifdef Q_OS_WIN
+  // Exercise the same menu across two monitors without changing the host DPI.
+  class Menu : public QMenu {
+  public:
+    void moveToScale(int scale) {
+      scale_ = scale;
+      QEvent change(QEvent::DevicePixelRatioChange);
+      QApplication::sendEvent(this, &change);
+    }
+
+  private:
+    int metric(PaintDeviceMetric metric) const override {
+      if (metric == PdmDevicePixelRatioScaled)
+        return qRound(scale_ * devicePixelRatioFScale());
+      return QMenu::metric(metric);
+    }
+    int scale_ = 1;
+  } menu;
+  menu.addAction(QStringLiteral("撤销\tCtrl+Z"));
+  menu.ensurePolished();
+  const QFont original = menu.font();
+  menu.setStyleSheet("QMenu { font-size: 14px; font-weight: 600; }");
+  const QFont styled = menu.font();
+  for (int scale : {1, 2, 1}) {
+    menu.moveToScale(scale);
+    QFont expected = styled;
+    expected.setHintingPreference(scale == 2 ? QFont::PreferNoHinting : QFont::PreferVerticalHinting);
+    require(menu.font() == expected, "moving a menu between displays changes only the UI hinting mode");
+  }
+  menu.setStyleSheet({});
+  require(menu.font().pixelSize() == original.pixelSize() && menu.font().weight() == original.weight(),
+          "removing the menu theme releases its size and weight after a display change");
+  auto source = font_rendering::sourceEditorFont();
+  source.setFamilies(original.families());
+  menu.setFont(source);
+  menu.moveToScale(2);
+  require(menu.font() == source, "display scale changes preserve an explicitly assigned source font");
+#endif
+}
+
 void chromeAppearanceUsesSharedMetrics() {
 #ifdef Q_OS_WIN
   if (QGuiApplication::platformName() == "windows" && QFontDatabase::families().contains("Microsoft YaHei UI")) {
@@ -3868,6 +3909,12 @@ void chromeAppearanceUsesSharedMetrics() {
                 status->font().families() == f.window.menuBar()->font().families() &&
                 status->font().pixelSize() == f.window.menuBar()->font().pixelSize(),
             "menus and painted status text share the application UI font");
+#ifdef Q_OS_WIN
+    const auto hinting =
+        qRound(13 * f.window.devicePixelRatioF()) > 16 ? QFont::PreferNoHinting : QFont::PreferVerticalHinting;
+    require(f.window.menuBar()->font().hintingPreference() == hinting && status->font().hintingPreference() == hinting,
+            "styled menu and status text keep small glyphs crisp and smooth both axes at high DPI");
+#endif
     const QRect statusRect(status->mapTo(f.window.statusBar(), QPoint()), status->size());
     require(statusRect.top() == 0 && statusRect.bottom() == f.window.statusBar()->height() - 1,
             "outer status bar adds no asymmetric vertical padding");
@@ -5442,10 +5489,7 @@ int main(int argc, char** argv) {
   }
   QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
   QApplication app(argc, argv);
-  const auto uiFont = font_rendering::uiFont();
-  QApplication::setFont(uiFont);
-  for (const char* widgetClass : {"QMenu", "QMenuBar", "QToolTip"})
-    QApplication::setFont(uiFont, widgetClass);
+  font_rendering::installUiFont(app);
   installMuffinTestCrashHandler();
   QStandardPaths::setTestModeEnabled(true);
   QApplication::setOrganizationName(QStringLiteral("MuffinTests"));
@@ -5478,6 +5522,7 @@ int main(int argc, char** argv) {
     return 0; // Not reached: the guard fails the run inside the box's event loop.
   }
   if (QCoreApplication::arguments().contains(QStringLiteral("--chrome-appearance"))) {
+    runTest("menuFontFollowsDisplayScale", menuFontFollowsDisplayScale);
     runTest("chromeAppearanceUsesSharedMetrics", chromeAppearanceUsesSharedMetrics);
     runTest("tabBarOnlyForMultipleDocuments", tabBarOnlyForMultipleDocuments);
     return 0;

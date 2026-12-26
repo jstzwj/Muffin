@@ -1,8 +1,12 @@
 #include "theme/FontRendering.h"
 
+#include <QApplication>
+#include <QEvent>
 #include <QFontDatabase>
 #include <QGuiApplication>
+#include <QScreen>
 #include <QSet>
+#include <QWidget>
 #include <QtGlobal>
 #include <initializer_list>
 #include <tuple>
@@ -38,6 +42,52 @@ void muffin::font_rendering::configureCssFont(QFont& font, qreal letterSpacing, 
 
 namespace muffin::font_rendering {
 namespace {
+constexpr int kUiPixelSize = 13;
+
+#if defined(Q_OS_WIN)
+QFont::HintingPreference uiHinting(qreal devicePixelRatio) {
+  // Qt's DirectWrite engine uses a 16 px cutoff for small text, but sees
+  // the logical font size even when the paint device scales it to 26 px.
+  // Use Natural Symmetric for larger glyphs to smooth both axes. Both
+  // modes keep the same fractional advances when moving between screens.
+  return qRound(kUiPixelSize * devicePixelRatio) > 16 ? QFont::PreferNoHinting : QFont::PreferVerticalHinting;
+}
+
+class UiFontFilter final : public QObject {
+public:
+  using QObject::QObject;
+
+  bool eventFilter(QObject* watched, QEvent* event) override {
+    if (event->type() != QEvent::Show && event->type() != QEvent::DevicePixelRatioChange)
+      return false;
+    // Qt delivers DPR changes to each widget. Styled children and popups
+    // can have independent fonts, even when they share the UI typeface.
+    auto* widget = qobject_cast<QWidget*>(watched);
+    if (!widget)
+      return false;
+    const auto hinting = uiHinting(widget->devicePixelRatioF());
+    const QFont& font = widget->font();
+    if (font.hintingPreference() == hinting)
+      return false;
+
+    // Respect explicit fonts even when they fall back to the same family
+    // as the UI. Our own override resolves only the hinting preference.
+    const auto mask = font.resolveMask();
+    if ((mask & (QFont::FamilyResolved | QFont::FamiliesResolved)) ||
+        (widget->testAttribute(Qt::WA_SetFont) && !(mask & QFont::HintingPreferenceResolved)))
+      return false;
+
+    // Reapplying widget->font() would pin the stylesheet's size and weight.
+    // An empty font restores inheritance on return to the default scale.
+    QFont local;
+    if (hinting != QApplication::font().hintingPreference())
+      local.setHintingPreference(hinting);
+    widget->setFont(local);
+    return false;
+  }
+};
+#endif
+
 QHash<QString, QString> defaultFamilies;
 const QStringList& bundledFallbackFamilies() {
   static const QStringList families = mermaid::MermaidFontRegistry::familyStack();
@@ -85,11 +135,25 @@ QFont uiFont() {
       firstAvailableFontFamily({QStringLiteral("Segoe UI"), font.family()})};
   families.removeDuplicates();
   font.setFamilies(families);
+  const auto* screen = QGuiApplication::primaryScreen();
+  font.setHintingPreference(uiHinting(screen ? screen->devicePixelRatio() : 1.0));
 #endif
-  font.setPixelSize(13);
+  font.setPixelSize(kUiPixelSize);
   font.setStyleStrategy(QFont::PreferAntialias);
-  configureForScreen(font);
   return font;
+}
+
+void installUiFont(QApplication& app) {
+  const QFont font = uiFont();
+  QApplication::setFont(font);
+  // Menu/tooltip class fonts otherwise keep the platform's separate defaults.
+  for (const char* widgetClass : {"QMenu", "QMenuBar", "QToolTip"})
+    QApplication::setFont(font, widgetClass);
+#if defined(Q_OS_WIN)
+  app.installEventFilter(new UiFontFilter(&app));
+#else
+  Q_UNUSED(app);
+#endif
 }
 
 // Resolved per-platform fallback families, cached until fonts change. Used both as

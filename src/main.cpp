@@ -19,7 +19,6 @@
 #include <QDir>
 #include <QEvent>
 #include <QFileInfo>
-#include <QFont>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QLocale>
@@ -88,13 +87,7 @@ int main(int argc, char* argv[]) {
   // and this makes the decoration appear immediately at launch.
   QApplication::setWindowIcon(QIcon(QStringLiteral(":/app/muffin.png")));
 
-  // Keep application chrome on the same screen-rasterization policy as the
-  // document, source editor, and inline HTML text.
-  const QFont uiFont = muffin::font_rendering::uiFont();
-  QApplication::setFont(uiFont);
-  // Menu/tooltip class fonts otherwise keep the platform's separate defaults.
-  for (const char* widgetClass : {"QMenu", "QMenuBar", "QToolTip"})
-    QApplication::setFont(uiFont, widgetClass);
+  muffin::font_rendering::installUiFont(app);
 
   // Windows 11 strokes a dark DWM border around Qt::Popup top-levels (menus,
   // combo dropdowns) on top of the theme's own QSS hairline; clear it so
