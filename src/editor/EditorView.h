@@ -16,6 +16,7 @@
 #include "theme/RenderTheme.h"
 
 #include <QAbstractScrollArea>
+#include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QPoint>
 #include <QPointer>
@@ -479,6 +480,7 @@ private:
   QTimer* mermaidAnimationTimer_ = nullptr;
   QTimer* viewportEstimateTimer_ = nullptr;
   QTimer* viewportPrefetchTimer_ = nullptr;
+  QDeadlineTimer viewportPrefetchDeadline_;
   QElapsedTimer mermaidAnimationClock_;
   QHash<NodeId, QSet<QString>> openSequenceMenus_;
   // True while a ScopedViewportPin (or restoreViewportAnchor) is reconciling the scrollbar, so the

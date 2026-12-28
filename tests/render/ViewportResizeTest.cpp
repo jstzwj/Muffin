@@ -317,6 +317,44 @@ void testLongDocumentResizeDoesNotAccumulateRounding() {
   }
 }
 
+void testContinuousScrollTrimsLayoutDetails() {
+  if (QApplication::platformName() == QLatin1String("offscreen"))
+    return; // The minimal platform exercises lazy layout.
+
+  DocumentSession session;
+  session.setMarkdownText(QStringLiteral("A short paragraph with **emphasis**.\n\n").repeated(600), false);
+  EditorView view;
+  view.setAttribute(Qt::WA_DontShowOnScreen);
+  view.resize(720, 320);
+  view.setTheme(resizeTheme());
+  view.setDocument(session.document());
+  view.show();
+  QApplication::processEvents();
+  SelectionRange selection;
+  selection.anchor = inlineCursor(blockAt(session, 0)->id(), 1, 1);
+  selection.focus = inlineCursor(blockAt(session, 1)->id(), 2, 2);
+  view.setSelectionRange(selection);
+
+  // Visit distant blocks in one burst, then keep moving so idle prefetch cannot run.
+  auto* bar = view.verticalScrollBar();
+  for (int i = 1; i <= 40; ++i)
+    bar->setValue(i * bar->pageStep());
+  const int reading = bar->value();
+  require(reading > 0 && view.residentLayoutCount() > 64, "scroll burst promotes more than the idle budget");
+  QElapsedTimer elapsed;
+  elapsed.start();
+  while (view.residentLayoutCount() > 64 && elapsed.elapsed() < 2000) {
+    bar->setValue(bar->value() == reading ? reading - 1 : reading);
+    QApplication::processEvents();
+  }
+  const auto retained = view.residentLayoutCount();
+  require(retained <= 64, "continuous scrolling must release distant layout details before going idle");
+  require(qAbs(bar->value() - reading) <= 1, "trimming keeps the reading position");
+  require(view.blockLayoutForNode(selection.anchor.blockId) && view.blockLayoutForNode(selection.focus.blockId) &&
+              view.residentLayoutCount() == retained,
+          "offscreen selection endpoints stay resident");
+}
+
 void testBudgetedPrefetchAndEviction() {
   DocumentSession session;
   session.setMarkdownText(
@@ -463,6 +501,7 @@ int main(int argc, char** argv) {
   runTest("HTML viewport style dependencies", testHtmlResizeInvalidatesOnlyViewportStyles);
   runTest("resize reading anchor", testResizeKeepsReadingPositionWithOffscreenCaret);
   runTest("long document resize rounding", testLongDocumentResizeDoesNotAccumulateRounding);
+  runTest("continuous scroll trims layout details", testContinuousScrollTrimsLayoutDetails);
   runTest("budgeted prefetch and eviction", testBudgetedPrefetchAndEviction);
   runTest("viewport opacity and parent paint", testOpaqueViewportSkipsParentPaintAndTracksTheme);
   benchmarkLargeResize();
