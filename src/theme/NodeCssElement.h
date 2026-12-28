@@ -50,8 +50,8 @@ public:
   const CssElement* linkForSourceRange(const MarkdownNode& owner, qsizetype start, qsizetype end,
                                        const QString& href) const;
   qsizetype materializedElementCount() const;
-  // Drop inline/pseudo views of evicted layout blocks. Sparse block navigation
-  // and its ancestors remain stable; returned identities can lose style memos.
+  // Drop structural and inline views owned solely by evicted layout blocks.
+  // Retained blocks keep their ancestors and navigator identities.
   QVector<quint64> releaseInlineViews(const QSet<NodeId>& topLevelIds);
   // Exact semantic signatures must prove identical topology/attributes first.
   // Old AST addresses are keys only: replaced nodes are never dereferenced.

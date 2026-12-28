@@ -737,18 +737,22 @@ QVector<quint64> NodeCssElementBuilder::releaseInlineViews(const QSet<NodeId>& t
     const auto binding = bindings_.constFind(node);
     return binding != bindings_.cend() && topLevelIds.contains(binding->topLevel);
   };
-  // Preserve every structural/synthetic block view and all of its ancestors.
-  // Other blocks' parents and navigator identities must never dangle.
+  // Sibling navigation can recreate evicted views from the AST. Keep parent chains
+  // reachable from live blocks, including ancestors shared through MarkdownFlow.
   QSet<const CssElement*> retained;
   const auto retain = [&](const CssElement* element) {
     for (; element && !retained.contains(element); element = element->parent)
       retained.insert(element);
   };
-  for (auto* element : cache_)
-    retain(element);
-  for (const auto& children : synthetic_)
-    for (auto* element : children)
-      retain(element);
+  for (auto it = cache_.cbegin(); it != cache_.cend(); ++it)
+    if (!selected(it.key()))
+      retain(it.value());
+  // A table's sections point at each other. Keep the whole synthetic group
+  // whenever its structural owner survives.
+  for (auto it = synthetic_.cbegin(); it != synthetic_.cend(); ++it)
+    if (retained.contains(cache_.value(it.key())))
+      for (auto* element : it.value())
+        retain(element);
   QSet<const CssElement*> removed;
   QVector<quint64> identities;
   for (const auto& element : pool_) {
@@ -792,7 +796,12 @@ QVector<quint64> NodeCssElementBuilder::releaseInlineViews(const QSet<NodeId>& t
     }
   }
   for (auto* element : removed) {
-    nodes_.remove(element);
+    const auto* node = nodes_.take(element);
+    if (node && cache_.value(node) == element) {
+      cache_.remove(node);
+      bindings_.remove(node);
+      synthetic_.remove(node);
+    }
     descendantQueries_.remove(element);
   }
   std::erase_if(pool_, [&](const auto& element) { return removed.contains(element.get()); });

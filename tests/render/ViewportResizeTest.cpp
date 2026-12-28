@@ -317,6 +317,85 @@ void testLongDocumentResizeDoesNotAccumulateRounding() {
   }
 }
 
+void testContinuousScrollTrimsLayoutDetails() {
+  if (QApplication::platformName() == QLatin1String("offscreen"))
+    return; // The minimal platform exercises lazy layout.
+
+  DocumentSession session;
+  session.setMarkdownText(QStringLiteral("A short paragraph with **emphasis**.\n\n").repeated(600), false);
+  EditorView view;
+  view.setAttribute(Qt::WA_DontShowOnScreen);
+  view.resize(720, 320);
+  view.setTheme(resizeTheme());
+  view.setDocument(session.document());
+  view.show();
+  QApplication::processEvents();
+  SelectionRange selection;
+  selection.anchor = inlineCursor(blockAt(session, 0)->id(), 1, 1);
+  selection.focus = inlineCursor(blockAt(session, 1)->id(), 2, 2);
+  view.setSelectionRange(selection);
+
+  // Visit distant blocks in one burst, then keep moving so idle prefetch cannot run.
+  auto* bar = view.verticalScrollBar();
+  for (int i = 1; i <= 40; ++i)
+    bar->setValue(i * bar->pageStep());
+  const int reading = bar->value();
+  require(reading > 0 && view.residentLayoutCount() > 64, "scroll burst promotes more than the idle budget");
+  QElapsedTimer elapsed;
+  elapsed.start();
+  while (view.residentLayoutCount() > 64 && elapsed.elapsed() < 2000) {
+    bar->setValue(bar->value() == reading ? reading - 1 : reading);
+    QApplication::processEvents();
+  }
+  const auto retained = view.residentLayoutCount();
+  require(retained <= 64, "continuous scrolling must release distant layout details before going idle");
+  require(qAbs(bar->value() - reading) <= 1, "trimming keeps the reading position");
+  require(view.blockLayoutForNode(selection.anchor.blockId) && view.blockLayoutForNode(selection.focus.blockId) &&
+              view.residentLayoutCount() == retained,
+          "offscreen selection endpoints stay resident");
+
+  elapsed.restart();
+  while (view.residentLayoutCount() >= retained && elapsed.elapsed() < 2000)
+    QApplication::processEvents();
+  const auto idle = view.residentLayoutCount();
+  require(idle < retained && qAbs(bar->value() - reading) <= 1, "idle cleanup releases distant blocks without jumping");
+  require(view.blockLayoutForNode(selection.anchor.blockId) && view.blockLayoutForNode(selection.focus.blockId) &&
+              view.residentLayoutCount() == idle,
+          "idle cleanup keeps both selection endpoints");
+}
+
+void testEvictedTableStyleViews() {
+  DocumentSession session;
+  session.setMarkdownText(
+      "| A | B |\n|---|---|\n" + QStringLiteral("| **left** | right |\n").repeated(80) + "\nAfter the table.\n", false);
+  const auto theme = RenderTheme::fromDefinition(CssThemeMapper::fromCss(
+      "table{width:100%} tbody tr:nth-child(even) td + td{padding:7px} td strong{font-size:20px}", "table", {}));
+  DocumentLayout layout;
+  layout.rebuild(session.document(), theme, 720, {}, {}, DocumentLayout::BuildPolicy::Lazy);
+  layout.buildAll(theme);
+  const auto& table = *blockAt(session, 0);
+  const auto* tableElement = theme.cssElementForNode(table);
+  require(tableElement, "the table has a structural CSS view");
+  const auto tableIdentity = tableElement->cacheId;
+  const auto before = theme.styleCacheStats().elements;
+  const auto height = layout.totalHeight();
+  const auto* paragraph = theme.cssElementForNode(*blockAt(session, 1));
+  require(paragraph && paragraph->navigator, "the paragraph has a CSS navigator");
+  require(layout.trimDetails(1, 1, theme, {}, 1) == 1, "release the offscreen table");
+  require(theme.styleCacheStats().elements < 80, "eviction releases row and cell CSS views");
+  require(theme.cssElementForNode(*blockAt(session, 1)) == paragraph, "retained sibling keeps its CSS identity");
+  const auto* previous = paragraph->navigator->previousSibling(*paragraph);
+  const auto* rebuilt = theme.cssElementForNode(table);
+  require(previous && rebuilt && rebuilt->cacheId != tableIdentity && previous == rebuilt->parent &&
+              previous->tag == "figure",
+          "a retained sibling can navigate back to a reconstructed table wrapper");
+  layout.ensureBuilt(0, 0, theme);
+  const auto* restored = layout.blockIfPromoted(table.id());
+  require(restored && restored->tableRows().size() == 81 && qAbs(layout.totalHeight() - height) < .01,
+          "revisiting the table restores styled row geometry");
+  require(theme.styleCacheStats().elements == before, "rebuilding the table does not accumulate CSS views");
+}
+
 void testBudgetedPrefetchAndEviction() {
   DocumentSession session;
   session.setMarkdownText(
@@ -463,6 +542,8 @@ int main(int argc, char** argv) {
   runTest("HTML viewport style dependencies", testHtmlResizeInvalidatesOnlyViewportStyles);
   runTest("resize reading anchor", testResizeKeepsReadingPositionWithOffscreenCaret);
   runTest("long document resize rounding", testLongDocumentResizeDoesNotAccumulateRounding);
+  runTest("continuous scroll trims layout details", testContinuousScrollTrimsLayoutDetails);
+  runTest("evicted table style views", testEvictedTableStyleViews);
   runTest("budgeted prefetch and eviction", testBudgetedPrefetchAndEviction);
   runTest("viewport opacity and parent paint", testOpaqueViewportSkipsParentPaintAndTracksTheme);
   benchmarkLargeResize();

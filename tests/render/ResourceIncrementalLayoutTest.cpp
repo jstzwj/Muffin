@@ -259,6 +259,43 @@ void imageUpdates() {
                 "consumed resource versions do not trigger another refresh");
       }
 }
+void lazyImageLifetimes() {
+  QTemporaryDir directory;
+  require(directory.isValid(), "lazy local image directory");
+  auto& loader = ImageLoader::instance();
+  const auto path = directory.filePath("lazy.png");
+  const auto url = QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded);
+  const auto remote = QStringLiteral("https://example.invalid/lazy.png");
+  const auto htmlRemote = remote + "?html";
+  loader.store(remote, image({60, 30}, Qt::green));
+  loader.store(htmlRemote, image({60, 30}, Qt::green));
+  DocumentSession session;
+  session.setMarkdownText("![local](<" + path + ">)\n\n<div><img src=\"" + path + "\"></div>\n\n![remote](" + remote +
+                              ")\n\n<div><img src=\"" + htmlRemote + "\"></div>\n\nend",
+                          false);
+  const auto theme = RenderTheme::github();
+  DocumentLayout layout;
+  require(image({80, 40}, Qt::red).save(path), "write local image");
+  layout.rebuild(session.document(), theme, 600, {}, {}, DocumentLayout::BuildPolicy::Lazy);
+  layout.buildAll(theme);
+  require(loader.cached(url).size() == QSize(80, 40) && loader.cached(path).size() == QSize(80, 40),
+          "Markdown and HTML both load local pixels");
+  auto reader = loader.retain(url);
+  require(layout.trimDetails(4, 4, theme, {}, 1) == 4, "evict all four image blocks");
+  QCoreApplication::processEvents();
+  require(!loader.cached(url).isNull() && loader.cached(path).isNull(),
+          "only the local image with another reader remains loaded after eviction");
+  reader.reset();
+  QCoreApplication::processEvents();
+  require(loader.cached(url).isNull(), "evicted Markdown does not pin local pixels for the document lifetime");
+  require(!loader.cached(remote).isNull() && !loader.cached(htmlRemote).isNull(),
+          "eviction keeps remote Markdown and HTML images available without another download");
+  require(image({100, 60}, Qt::blue).save(path), "replace evicted image");
+  layout.ensureBuilt(0, 1, theme);
+  require(loader.cached(url).size() == QSize(100, 60) && loader.cached(path).size() == QSize(100, 60),
+          "returning to Markdown and HTML reads the current file");
+}
+
 void asyncAndLocalImages() {
   QTemporaryDir directory;
   require(directory.isValid(), "local image temp directory");
@@ -892,6 +929,7 @@ int main(int argc, char** argv) {
   resourceVersions();
   boundedImageLifetimes();
   imageUpdates();
+  lazyImageLifetimes();
   asyncAndLocalImages();
   editorResources();
   hiddenEditorResources();

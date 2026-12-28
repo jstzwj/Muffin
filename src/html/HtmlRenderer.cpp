@@ -82,8 +82,14 @@ HtmlLayoutResult HtmlRenderer::render(const QString& html, qreal baseFontSize, q
   }
   QHash<QString, std::shared_ptr<void>> images;
   resolveResourcePaths(*root, result.baseDirectory(), images);
-  if (documentImages)
-    documentImages->insert(images);
+  if (documentImages) {
+    // Keep downloads across reflow, but let local pixels go with the last HTML layout.
+    for (auto it = images.cbegin(); it != images.cend(); ++it) {
+      const auto scheme = QUrl(it.key()).scheme();
+      if (scheme == QLatin1String("http") || scheme == QLatin1String("https"))
+        documentImages->insert(it.key(), it.value());
+    }
+  }
   result.setImageResources(std::move(images));
 
   // 3. Resolve styles

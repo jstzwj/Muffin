@@ -34,6 +34,8 @@ struct PerfTimer : diag::ScopedPerfProbe {
   explicit PerfTimer(const char* label) : diag::ScopedPerfProbe(label, viewPerf()) {}
 };
 
+constexpr int kViewportIdleMs = 120;
+
 // One line of body text, resolved like the estimate of a paragraph's line height
 // (BlockHeightEstimator).
 int bodyLineHeight(const RenderTheme& theme) {
@@ -448,8 +450,12 @@ void EditorView::scrollContentsBy(int dx, int dy) {
   QAbstractScrollArea::scrollContentsBy(dx, dy);
   if (layout_ && document_) {
     ensureVisibleBuilt();
-    if (!inScrollBuild_ && isVisible())
-      viewportPrefetchTimer_->start(120);
+    if (!inScrollBuild_ && isVisible()) {
+      // Postpone speculative layout, but let the scheduled trim run even during a long scroll.
+      viewportPrefetchDeadline_.setRemainingTime(kViewportIdleMs);
+      if (!viewportPrefetchTimer_->isActive())
+        viewportPrefetchTimer_->start(kViewportIdleMs);
+    }
   }
   updateCodeControls();
   updateTableToolbar();
@@ -485,7 +491,7 @@ void EditorView::ensureVisibleBuilt() {
     scrollToCursorCenteredAnimated();
   }
   if (isVisible() && viewportPrefetchTimer_ && !viewportPrefetchTimer_->isActive())
-    viewportPrefetchTimer_->start(120);
+    viewportPrefetchTimer_->start(kViewportIdleMs);
 }
 
 bool EditorView::resolveCaretAfterPromotion() {
@@ -510,31 +516,41 @@ bool EditorView::resolveCaretAfterPromotion() {
 }
 
 void EditorView::prefetchViewport() {
-  if (!layout_ || !document_ || loading_ || !isVisible() || inScrollBuild_)
+  if (!layout_ || !document_ || loading_ || isLayoutPending() || !isVisible() || inScrollBuild_)
     return;
   if (layout_->hasPendingViewportEstimates()) {
-    viewportPrefetchTimer_->start(120);
+    viewportPrefetchTimer_->start(kViewportIdleMs);
     return;
   }
   PerfTimer perf("view.prefetch");
+  // Re-read the current viewport on every slice: scrolls, edits, resizes and
+  // theme/document changes replace the request rather than leaving old work.
+  const auto vis = documentViewportRect();
+  const qreal buffer = viewport()->height() * 1.5;
+  const auto range = layout_->slotRangeOverlappingY(vis.top() - buffer, vis.bottom() + buffer);
+  const auto remaining = viewportPrefetchDeadline_.remainingTime();
+  const auto trim = [&] {
+    PerfTimer trimPerf("view.prefetch.trim");
+    // Allow fast reversals during scrolling. Once idle the overscan already covers
+    // nearby blocks, so avoid retaining distant tables just to fill the budget.
+    const auto budget = remaining > 0 ? 64 : range.second - range.first + 1;
+    layout_->trimDetails(range.first, range.second, theme_,
+                         {selection_.anchor.blockId, selection_.focus.blockId, editingHtmlBlockId_}, budget);
+  };
+  if (remaining > 0) {
+    // Eviction preserves measured heights. No viewport pin or caret adjustment is needed.
+    trim();
+    viewportPrefetchTimer_->start(static_cast<int>(remaining));
+    return;
+  }
   bool complete = true;
   {
     ScopedViewportPin pin(*this);
-    const auto vis = documentViewportRect();
-    const qreal buffer = viewport()->height() * 1.5;
-    // Re-read the current viewport on every slice: scrolls, edits, resizes and
-    // theme/document changes replace the request rather than leaving old work.
-    const auto range = layout_->slotRangeOverlappingY(vis.top() - buffer, vis.bottom() + buffer);
     {
       PerfTimer buildPerf("view.prefetch.build");
       complete = layout_->prefetch(range.first, range.second, theme_);
     }
-    {
-      PerfTimer trimPerf("view.prefetch.trim");
-      layout_->trimDetails(
-          range.first, range.second, theme_,
-          {selection_.focus.blockId, selection_.anchor.blockId, selection_.focus.blockId, editingHtmlBlockId_});
-    }
+    trim();
   }
   // A block above the viewport that measures taller moves everything below it in the document
   // while the pin keeps it on screen: the text stays, the stored caret rectangle does not.
