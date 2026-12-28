@@ -531,8 +531,11 @@ void EditorView::prefetchViewport() {
   const auto remaining = viewportPrefetchDeadline_.remainingTime();
   const auto trim = [&] {
     PerfTimer trimPerf("view.prefetch.trim");
+    // Allow fast reversals during scrolling. Once idle the overscan already covers
+    // nearby blocks, so avoid retaining distant tables just to fill the budget.
+    const auto budget = remaining > 0 ? 64 : range.second - range.first + 1;
     layout_->trimDetails(range.first, range.second, theme_,
-                         {selection_.anchor.blockId, selection_.focus.blockId, editingHtmlBlockId_});
+                         {selection_.anchor.blockId, selection_.focus.blockId, editingHtmlBlockId_}, budget);
   };
   if (remaining > 0) {
     // Eviction preserves measured heights. No viewport pin or caret adjustment is needed.

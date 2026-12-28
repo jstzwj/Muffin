@@ -1878,10 +1878,11 @@ void InlineLayout::buildImageAtoms(const QVector<InlineNode>& inlines, const Ren
     const QString& srcUrl = span.href;
     const QUrl resolved = resolvedUrlForDocumentResource(srcUrl, documentPath);
     const QString resourceKey = resolved.toString(QUrl::FullyEncoded);
-    imageResources_.append(ImageLoader::instance().retain(resourceKey));
-    if (resources)
-      resources->insert(resourceKey, imageResources_.last());
     const bool isRemote = resolved.scheme() == QLatin1String("http") || resolved.scheme() == QLatin1String("https");
+    imageResources_.append(ImageLoader::instance().retain(resourceKey));
+    // The block owns local pixels. Only downloads need to survive lazy layout eviction.
+    if (resources && isRemote)
+      resources->insert(resourceKey, imageResources_.last());
     QImage image = ImageLoader::instance().image(resourceKey);
 
     if (image.isNull()) {

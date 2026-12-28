@@ -178,8 +178,7 @@ public:
   HitTestResult hitTest(QPointF documentPos, const RenderTheme& theme);
 
 private:
-  // A lazy document retains encountered images even while their block detail
-  // is demoted. Reflow/scrolling must not turn a loaded remote image into a download.
+  // Only remote images outlive their block detail to avoid repeated downloads.
   QHash<QString, std::shared_ptr<void>> imageResources_;
   QRectF refreshDependentStyles(const MarkdownDocument& document, const RenderTheme& theme, SelectionRange selection);
   bool refreshingStyles_ = false;
