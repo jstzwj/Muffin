@@ -663,6 +663,7 @@ bool muffin::MainWindow::restoreDraft(const DraftRecovery::PendingDraft& draft) 
       tab_->pendingRecoveredDraftKey = draft.key;
       return true;
     }
+    tab_->pendingViewState.reset();
     tab_->session.setMarkdownText(content, true);
   } else {
     // Untitled draft, or the source file no longer exists: load into a new untitled doc.

@@ -5197,6 +5197,16 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>ファイルマネージャーやコマンドラインから開いたファイルは、既存の Muffin ウィンドウで開きます。新しいウィンドウで開くには、この設定をオフにしてください。</translation>
     </message>
     <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="463"/>
+        <source>Remember the reading position for each file</source>
+        <translation>ファイルごとに読みかけの位置を記憶する</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="465"/>
+        <source>Applies even when starting fresh. Turning this off clears saved reading positions.</source>
+        <translation>「常に新規で開始」を選択している場合も有効です。この設定をオフにすると、記憶した位置がすべて消去されます。</translation>
+    </message>
+    <message>
         <location filename="../src/app/PrefsFilesPage.cpp" line="471"/>
         <source>Always start fresh</source>
         <translation>常に新規で開始</translation>

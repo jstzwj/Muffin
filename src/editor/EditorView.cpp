@@ -306,6 +306,8 @@ void EditorView::setLivePreview(bool enabled) {
   if (enabled)
     stopScrollAnimation();
   if (!enabled) {
+    if (!isLayoutPending())
+      layoutReadingPosition_.reset();
     previewFrame_ = {};
     previewFramePosition_ = {};
   }
@@ -1198,13 +1200,14 @@ bool EditorView::viewportEvent(QEvent* event) {
 
 void EditorView::resizeEvent(QResizeEvent* event) {
   PerfTimer perf("view.resize");
-  const auto reading = livePreview_ ? viewportPosition() : ViewportPosition{};
+  const auto reading = livePreview_ && !layoutReadingPosition_ ? viewportPosition() : ViewportPosition{};
   QAbstractScrollArea::resizeEvent(event);
   if (livePreview_ && document_) {
     // Reflow follows the reading row, including deep inside an HTML container.
     // Its top-level container's origin and the editing caret are not anchors.
     setDocument(*document_, documentPath_, true);
-    restoreViewportPosition(reading, {});
+    if (reading.sourceOffset >= 0)
+      restoreViewportPosition(reading, {});
     return;
   }
   if (isLayoutPending() && document_) {

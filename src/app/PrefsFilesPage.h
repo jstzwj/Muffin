@@ -38,6 +38,8 @@ private:
   QLabel* openingLabel_ = nullptr;
   QCheckBox* openInTabsCheck_ = nullptr;
   QLabel* openInTabsHint_ = nullptr;
+  QCheckBox* rememberPositionCheck_ = nullptr;
+  QLabel* rememberPositionHint_ = nullptr;
   QLabel* outlineLabel_ = nullptr;
   QCheckBox* outlineFoldableCheck_ = nullptr;
   QLabel* defaultExtLabel_ = nullptr;

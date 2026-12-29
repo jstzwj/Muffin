@@ -5201,6 +5201,16 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>從檔案管理員或命令列開啟的檔案會使用現有的 Muffin 視窗。關閉此選項可在新視窗中開啟檔案。</translation>
     </message>
     <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="463"/>
+        <source>Remember the reading position for each file</source>
+        <translation>記住每個檔案的閱讀位置</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="465"/>
+        <source>Applies even when starting fresh. Turning this off clears saved reading positions.</source>
+        <translation>選擇「一律全新開始」時也有效。關閉此選項會清除已儲存的閱讀位置。</translation>
+    </message>
+    <message>
         <location filename="../src/app/PrefsFilesPage.cpp" line="471"/>
         <source>Always start fresh</source>
         <translation>一律全新開始</translation>

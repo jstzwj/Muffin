@@ -5243,7 +5243,7 @@ void waitForRestoredView(DocumentTab* document) {
 }
 
 void requireReadingPosition(DocumentTab* document, const ViewportPosition& expected) {
-  if (document->backend->isSourceMode()) {
+  if (document->viewMode() == DocumentViewMode::Source) {
     const auto actual = document->editor->viewportPosition();
     require(actual.sourceOffset == expected.sourceOffset && qAbs(actual.screenOffset - expected.screenOffset) <= 2,
             "source reading anchor and screen offset survive restart independently of the caret");
@@ -5254,8 +5254,157 @@ void requireReadingPosition(DocumentTab* document, const ViewportPosition& expec
     const qreal y = expected.textAnchor ? hit.cursorRect.top() : document->renderView->nodeRect(node->id()).top();
     const qreal actual = document->renderView->mapDocumentToViewport(QPointF(0, y)).y();
     require(qAbs(actual - expected.screenOffset) <= 2,
-            "rendered source anchor stays at its saved screen offset after reparse or rewrap");
+            QStringLiteral("rendered anchor %1 stays at its saved screen offset after rewrap (expected %2, got %3)")
+                .arg(expected.sourceOffset)
+                .arg(expected.screenOffset)
+                .arg(actual));
   }
+}
+
+void directOpenRestoresReadingPositionWithoutSession() {
+  SettingsOverride startup("files/startupBehavior", 0);
+  SettingsOverride session("session/window", QVariantMap{});
+  Fixture original;
+  const auto text = readingFixtureText();
+  const auto path = original.file("reading.md", text);
+  auto* document = original.open(path);
+  const auto target = text.indexOf("Paragraph 130 ");
+  document->renderView->scrollToNode(document->session.document().topLevelBlockAtOffset(target)->id());
+  document->renderView->verticalScrollBar()->setValue(document->renderView->verticalScrollBar()->value() + 41);
+  QApplication::processEvents();
+  const auto position = document->renderView->viewportPosition();
+  require(!position.atStart && position.sourceOffset > 0, "fixture is scrolled well into the file");
+  require(original.window.close(), "close the window at the reading position");
+
+  Fixture fresh;
+  fresh.window.restoreStartupFile();
+  require(fresh.current()->session.filePath().isEmpty(), "starting fresh still opens a blank document");
+  require(fresh.window.close(), "an intervening blank session closes");
+
+  for (int behavior : {0, 1}) {
+    QSettings().setValue("files/startupBehavior", behavior);
+    MainWindow window;
+    window.resize(760, 620);
+    require(window.openFile(path), "explicit file launch before the first show");
+    window.show();
+    auto* tabs = window.findChild<QTabWidget*>("DocumentTabs");
+    auto* reopened = static_cast<DocumentTab*>(tabs->currentWidget());
+    waitForRestoredView(reopened);
+    requireReadingPosition(reopened, position);
+    require(tabs->count() == 1 && !reopened->session.document().isModified() && !reopened->editorController.canUndo(),
+            "direct open restores only this file and never edits it");
+    require(window.close(), "close after direct open");
+  }
+}
+
+void fileReadingPositionFollowsPathAndRevision() {
+  SettingsOverride session("session/window", QVariantMap{});
+  SettingsOverride recentFiles("files/recordHistory", false);
+  Fixture f;
+  const auto text = readingFixtureText();
+  const auto path = f.file("reading.md", text);
+  require(QDir(f.directory.path()).mkdir("other"), "create a second directory");
+  const auto other = f.file("other/reading.md", text);
+  auto* document = f.open(path);
+  auto* bar = document->renderView->verticalScrollBar();
+  bar->setValue(bar->maximum() / 2);
+  QApplication::processEvents();
+  const auto position = document->renderView->viewportPosition();
+  require(!position.atStart, "scroll before closing just the tab");
+  f.close(document);
+
+  auto* second = f.open(other);
+  waitForRestoredView(second);
+  require(second->renderView->viewportPosition().atStart, "matching filenames in different folders are independent");
+  second->renderView->verticalScrollBar()->setValue(800);
+  f.close(second);
+  document = f.open(path);
+  waitForRestoredView(document);
+  requireReadingPosition(document, position);
+  document->renderView->verticalScrollBar()->setValue(0);
+  require(f.open(path) == document && document->renderView->viewportPosition().atStart,
+          "opening a live tab never replays an older position");
+  f.close(document);
+  document = f.open(path);
+  waitForRestoredView(document);
+  require(document->renderView->viewportPosition().atStart, "returning to the top forgets the old position");
+
+  f.file("other/reading.md", "New beginning\n\n" + text);
+  second = f.open(other);
+  waitForRestoredView(second);
+  require(second->renderView->viewportPosition().atStart, "a replaced file does not inherit stale offsets");
+}
+
+void fileReadingPositionPreferenceClearsHistory() {
+  SettingsOverride enabled("files/rememberReadingPosition", true);
+  SettingsOverride session("session/window", QVariantMap{});
+  QSettings().remove("files/rememberReadingPosition");
+  PrefsFilesPage page;
+  auto* check = page.findChild<QCheckBox*>("rememberReadingPosition");
+  require(check && check->isChecked(), "reading position history defaults to enabled");
+  Fixture f;
+  const auto path = f.file("opt-out.md", readingFixtureText());
+  for (bool remember : {true, false}) {
+    check->setChecked(remember);
+    auto* document = f.open(path);
+    waitForRestoredView(document);
+    document->renderView->verticalScrollBar()->setValue(900);
+    require(!document->renderView->viewportPosition().atStart, "reading position is away from the top");
+    f.close(document);
+    check->setChecked(false);
+    check->setChecked(true);
+    document = f.open(path);
+    waitForRestoredView(document);
+    require(document->renderView->viewportPosition().atStart,
+            "opting out clears existing positions and prevents new records while disabled");
+    f.close(document);
+  }
+}
+
+void fileReadingPositionRestoresPanesWithoutChangingMode() {
+  SettingsOverride session("session/window", QVariantMap{});
+  Fixture f;
+  const auto text = readingFixtureText();
+  const auto path = f.file("split.md", text);
+  auto* document = f.open(path);
+  action(f.window, "Source and Preview")->trigger();
+  document->setSynchronizedScrolling(false);
+  QApplication::processEvents();
+  waitUntil([&] { return !document->renderView->isLayoutPending(); }, "split preview ready to scroll");
+  document->editor->setCursorPosition(text.indexOf("Paragraph 120 "));
+  document->editor->centerCursor();
+  document->renderView->verticalScrollBar()->setValue(1200);
+  QApplication::processEvents();
+  waitUntil([&] { return !document->renderView->isLayoutPending(); }, "preview shows the requested passage");
+  const auto source = document->editor->viewportPosition();
+  const auto preview = document->renderView->viewportPosition();
+  const auto previewWidth = document->renderView->viewport()->width();
+  require(source.sourceOffset > preview.sourceOffset && !preview.atStart, "split panes show different passages");
+  requireReadingPosition(document, preview);
+  f.close(document);
+
+  require(f.current()->viewMode() == DocumentViewMode::Split, "the blank tab inherits split mode");
+  f.current()->setSynchronizedScrolling(false);
+  document = f.open(path);
+  waitForRestoredView(document);
+  // Showing a scrollbar can trigger a second rewrap after layoutReady.
+  waitUntil(
+      [&] {
+        return !document->renderView->isLayoutPending() && document->renderView->viewport()->width() == previewWidth;
+      },
+      "restored preview has its final width");
+  require(document->editor->viewportPosition().sourceOffset == source.sourceOffset &&
+              document->editor->cursorPosition() == 0,
+          "the source pane restores the reading position without its old caret");
+  requireReadingPosition(document, preview);
+  f.close(document);
+
+  action(f.window, "Source and Preview")->trigger();
+  document = f.open(path);
+  waitForRestoredView(document);
+  require(document->viewMode() == DocumentViewMode::Rendered && !document->editorController.selection().hasCursor(),
+          "a normal open keeps the new mode and no previous selection");
+  requireReadingPosition(document, source);
 }
 
 void sessionRestoresSelectionsModesAndIndependentReadingPositions() {
@@ -5644,6 +5793,10 @@ int main(int argc, char** argv) {
     return 0;
   }
   const auto runSessionViewTests = [] {
+    runTest("directOpenRestoresReadingPositionWithoutSession", directOpenRestoresReadingPositionWithoutSession);
+    runTest("fileReadingPositionFollowsPathAndRevision", fileReadingPositionFollowsPathAndRevision);
+    runTest("fileReadingPositionPreferenceClearsHistory", fileReadingPositionPreferenceClearsHistory);
+    runTest("fileReadingPositionRestoresPanesWithoutChangingMode", fileReadingPositionRestoresPanesWithoutChangingMode);
     runTest("sessionRestoresSelectionsModesAndIndependentReadingPositions",
             sessionRestoresSelectionsModesAndIndependentReadingPositions);
     runTest("sessionViewRestorationWaitsForShowAndBoundsChangedFiles",

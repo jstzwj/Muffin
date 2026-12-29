@@ -5197,6 +5197,16 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>Файлы, открываемые из файлового менеджера или командной строки, используют существующее окно Muffin. Отключите этот параметр, чтобы открывать их в новом окне.</translation>
     </message>
     <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="463"/>
+        <source>Remember the reading position for each file</source>
+        <translation>Запоминать позицию чтения для каждого файла</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="465"/>
+        <source>Applies even when starting fresh. Turning this off clears saved reading positions.</source>
+        <translation>Работает и в режиме «Всегда начинать с чистого листа». При отключении этой настройки сохранённые позиции чтения удаляются.</translation>
+    </message>
+    <message>
         <location filename="../src/app/PrefsFilesPage.cpp" line="471"/>
         <source>Always start fresh</source>
         <translation>Всегда начинать с чистого листа</translation>

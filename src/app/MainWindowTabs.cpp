@@ -5,6 +5,8 @@
 #include "app/MarkdownSettings.h"
 #include "app/FileOpenConfirmation.h"
 #include "app/FileOpenProtection.h"
+#include "app/ReadingPositionHistory.h"
+#include "app/WorkspaceFiles.h"
 #include "app/SourceEditorBackend.h"
 #include "app/RenderEditorBackend.h"
 #include "app/StatusBarWidget.h"
@@ -34,7 +36,6 @@
 #include <QTimer>
 #include <QVariantMap>
 
-#include <cmath>
 #include <utility>
 
 namespace {
@@ -62,21 +63,6 @@ protected:
     painter.drawRoundedRect(QRectF(3, 6, 8, 6.5), 1.4, 1.4);
   }
 };
-
-QString pathKey(const QString& path) {
-  if (path.isEmpty()) {
-    return {};
-  }
-  const QFileInfo info(path);
-  QString key = info.canonicalFilePath();
-  if (key.isEmpty()) {
-    key = info.absoluteFilePath();
-  }
-#ifdef Q_OS_WIN
-  key = key.toCaseFolded();
-#endif
-  return key;
-}
 
 qsizetype sourceOffset(muffin::DocumentTab* document, const muffin::CursorPosition& cursor) {
   muffin::BlockEditContextResolver resolver(&document->session, &document->editorController.selection());
@@ -107,23 +93,17 @@ QVariantMap literalPosition(muffin::DocumentTab* document, const muffin::CursorP
           {QStringLiteral("offset"), qlonglong(cursor.text.textOffset)}};
 }
 
-QVariantMap viewportState(const muffin::ViewportPosition& position) {
-  return {{QStringLiteral("source"), qlonglong(position.sourceOffset)},
-          {QStringLiteral("screenY"), position.screenOffset},
-          {QStringLiteral("horizontal"), position.horizontal},
-          {QStringLiteral("text"), position.textAnchor},
-          {QStringLiteral("start"), position.atStart}};
-}
-
-muffin::ViewportPosition viewportPosition(const QVariantMap& state) {
-  muffin::ViewportPosition position;
-  position.sourceOffset = state.value(QStringLiteral("source"), -1).toLongLong();
-  const auto y = state.value(QStringLiteral("screenY")).toDouble();
-  position.screenOffset = std::isfinite(y) ? qBound(-1000000.0, y, 1000000.0) : 0;
-  position.horizontal = qMax(0, state.value(QStringLiteral("horizontal")).toInt());
-  position.textAnchor = state.value(QStringLiteral("text")).toBool();
-  position.atStart = state.value(QStringLiteral("start")).toBool();
-  return position;
+QVariantMap viewModeState(muffin::DocumentTab* document) {
+  const auto sizes = document->splitSizes();
+  return {{QStringLiteral("version"), 1},
+          {QStringLiteral("sourceMode"), document->hasSourcePane()},
+          {QStringLiteral("pinned"), document->pinned},
+          {QStringLiteral("splitView"), document->viewMode() == muffin::DocumentViewMode::Split},
+          {QStringLiteral("splitReturnSource"), document->singleViewMode() == muffin::DocumentViewMode::Source},
+          {QStringLiteral("synchronizedScrolling"), document->synchronizedScrolling()},
+          {QStringLiteral("splitVertical"), document->splitOrientation() == Qt::Vertical},
+          {QStringLiteral("splitPreviewFirst"), document->previewFirst()},
+          {QStringLiteral("splitSizes"), QVariantList{sizes[0], sizes[1]}}};
 }
 
 } // namespace
@@ -137,10 +117,11 @@ QList<muffin::DocumentTab*> muffin::MainWindow::documentTabs() const {
 }
 
 bool muffin::MainWindow::isPathOpen(const QString& path, const DocumentSession* except) const {
-  const QString key = pathKey(path);
+  const QString key = WorkspaceFileIndex::pathKey(path);
   for (DocumentTab* document : documentTabs()) {
     if (&document->session != except && !key.isEmpty() &&
-        (pathKey(document->session.filePath()) == key || pathKey(document->pendingOpenPath) == key)) {
+        (WorkspaceFileIndex::pathKey(document->session.filePath()) == key ||
+         WorkspaceFileIndex::pathKey(document->pendingOpenPath) == key)) {
       return true;
     }
   }
@@ -303,9 +284,10 @@ bool muffin::MainWindow::openFileImpl(QString path, bool importCopy) {
       return false;
     }
   }
-  const QString key = pathKey(path);
+  const QString key = WorkspaceFileIndex::pathKey(path);
   for (DocumentTab* document : documentTabs()) {
-    if (!importCopy && (pathKey(document->session.filePath()) == key || pathKey(document->pendingOpenPath) == key)) {
+    if (!importCopy && (WorkspaceFileIndex::pathKey(document->session.filePath()) == key ||
+                        WorkspaceFileIndex::pathKey(document->pendingOpenPath) == key)) {
       tabs_->setCurrentWidget(document);
       if (document->pendingOpenPath.isEmpty())
         document->viewStack->currentWidget()->setFocus();
@@ -354,6 +336,16 @@ bool muffin::MainWindow::loadFileIntoTab(DocumentTab* document, const QString& p
     return false;
   document->editorController.clearHistoryAndSelection();
   document->lastExport.reset();
+  // An explicit open borrows just the reading anchors. Full session and
+  // navigation snapshots take precedence and own their view mode and cursor.
+  if (!sessionUpdatesPaused_ && !document->pendingViewState && !document->pendingImportCopy &&
+      !document->pendingRecoveredDraftText) {
+    const auto position = ReadingPositionHistory::lookup(document->session);
+    if (!position.isEmpty()) {
+      document->pendingViewState = viewModeState(document);
+      document->pendingViewState->insert(position);
+    }
+  }
   tabs_->setCurrentWidget(document);
   updateTabLabel(document);
   if (!document->pendingImportCopy)
@@ -500,6 +492,7 @@ bool muffin::MainWindow::closeTab(int index) {
   // Remember only accepted closes of real files. Discarded edits stay
   // discarded; reopening reads the current disk file through the usual guard.
   if (!document->session.filePath().isEmpty() && document->pendingOpenPath.isEmpty()) {
+    ReadingPositionHistory::save({document});
     closedFiles_.append({document->session.filePath(), tabViewState(document), document->editingLocked});
     if (closedFiles_.size() > 32)
       closedFiles_.removeFirst();
@@ -794,16 +787,7 @@ QVariantMap muffin::MainWindow::tabViewState(DocumentTab* document) const {
             {QStringLiteral("focus"), qlonglong(offset)},
             {QStringLiteral("viewport"), viewportState({offset, 0, 0, true, false})}};
   }
-  QVariantMap state{{QStringLiteral("version"), 1},
-                    {QStringLiteral("sourceMode"), source},
-                    {QStringLiteral("pinned"), document->pinned}};
-  state.insert(QStringLiteral("splitView"), document->viewMode() == DocumentViewMode::Split);
-  state.insert(QStringLiteral("splitReturnSource"), document->singleViewMode() == DocumentViewMode::Source);
-  state.insert(QStringLiteral("synchronizedScrolling"), document->synchronizedScrolling());
-  state.insert(QStringLiteral("splitVertical"), document->splitOrientation() == Qt::Vertical);
-  state.insert(QStringLiteral("splitPreviewFirst"), document->previewFirst());
-  const auto sizes = document->splitSizes();
-  state.insert(QStringLiteral("splitSizes"), QVariantList{sizes[0], sizes[1]});
+  auto state = viewModeState(document);
   if (document->viewMode() == DocumentViewMode::Split) {
     state.insert(QStringLiteral("previewViewport"), viewportState(document->renderView->viewportPosition()));
   }

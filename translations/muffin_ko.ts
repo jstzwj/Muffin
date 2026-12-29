@@ -5197,6 +5197,16 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <translation>파일 관리자나 명령줄에서 연 파일은 기존 Muffin 창에서 열립니다. 새 창에서 열려면 이 옵션을 끄세요.</translation>
     </message>
     <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="463"/>
+        <source>Remember the reading position for each file</source>
+        <translation>파일별로 마지막으로 읽은 위치 기억하기</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="465"/>
+        <source>Applies even when starting fresh. Turning this off clears saved reading positions.</source>
+        <translation>‘항상 새로 시작’을 선택해도 적용됩니다. 이 옵션을 끄면 저장된 읽기 위치가 모두 삭제됩니다.</translation>
+    </message>
+    <message>
         <location filename="../src/app/PrefsFilesPage.cpp" line="471"/>
         <source>Always start fresh</source>
         <translation>항상 새로 시작</translation>

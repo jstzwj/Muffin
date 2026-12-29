@@ -1145,6 +1145,8 @@ add_executable(Muffin
   src/app/MainWindowNoteLinks.cpp
   src/app/MainWindowFind.cpp
   src/app/MainWindowTabs.cpp
+  src/app/ReadingPositionHistory.cpp
+  src/app/ReadingPositionHistory.h
   src/app/MainWindowSearch.cpp
   src/app/PreferencesDialog.cpp
   src/app/PreferencesDialog.h

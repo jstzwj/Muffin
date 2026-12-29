@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Reopening a file now returns to its last reading position, even with “Always start fresh”. Turn this off in Files preferences to clear saved positions. ([#74](https://github.com/jstzwj/Muffin/issues/74))
+
 ### Fixed
 
 - In code blocks, Tab now replaces spaces and tabs selected on one line with the configured number of spaces. ([#73](https://github.com/jstzwj/Muffin/issues/73))

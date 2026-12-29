@@ -143,6 +143,7 @@ void EditorView::restoreViewportPosition(const ViewportPosition& position, Curso
   }
   if (!layout_ || !document_ || position.sourceOffset < 0)
     return;
+  layoutReadingPosition_.reset();
   if (position.textAnchor && readingPositionResolver_)
     textPosition = readingPositionResolver_(position.sourceOffset);
   stopScrollAnimation();
@@ -191,7 +192,13 @@ void EditorView::restoreViewportPosition(const ViewportPosition& position, Curso
   // Visible lazy promotions can shift slots above the text row; re-pin once
   // using the newly measured geometry, without changing the actual caret.
   ensureVisibleBuilt();
-  verticalScrollBar()->setValue(qRound(anchorY() - position.screenOffset));
+  const auto target = qRound(anchorY() - position.screenOffset);
+  verticalScrollBar()->setValue(target);
+  // Showing the scrollbar can immediately rewrap a newly restored preview.
+  // Keep the requested character across those layouts, even when an interim
+  // line starts earlier. A clamped scroll or a user scroll takes precedence.
+  if (livePreview_ && position.textAnchor && verticalScrollBar()->value() == target)
+    layoutReadingPosition_ = qMakePair(position, textPosition);
   viewport()->update();
 }
 
@@ -453,8 +460,10 @@ void EditorView::scrollContentsBy(int dx, int dy) {
   }
   updateCodeControls();
   updateTableToolbar();
-  if (!inScrollBuild_ && !publishingLayout_ && !isLayoutPending())
+  if (!inScrollBuild_ && !publishingLayout_ && !isLayoutPending()) {
+    layoutReadingPosition_.reset();
     emit viewportPositionChanged();
+  }
 }
 
 void EditorView::ensureVisibleBuilt() {

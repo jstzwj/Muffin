@@ -5185,6 +5185,16 @@ Daha sonra düzenlenen veya kaydedilmemiş değişiklikler içeren dosyalar atla
         <translation>Dosya yöneticisinden veya komut satırından açılan dosyalar mevcut Muffin penceresinde açılır. Dosyaları yeni bir pencerede açmak için bu seçeneği kapatın.</translation>
     </message>
     <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="463"/>
+        <source>Remember the reading position for each file</source>
+        <translation>Her dosya için okuma konumunu hatırla</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="465"/>
+        <source>Applies even when starting fresh. Turning this off clears saved reading positions.</source>
+        <translation>“Her zaman yeni başla” seçiliyken de geçerlidir. Bu seçeneği kapattığınızda kayıtlı okuma konumları silinir.</translation>
+    </message>
+    <message>
         <location filename="../src/app/PrefsFilesPage.cpp" line="471"/>
         <source>Always start fresh</source>
         <translation>Her zaman yeni başla</translation>

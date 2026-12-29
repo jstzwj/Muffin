@@ -5201,6 +5201,16 @@ Pliki edytowane później lub zawierające niezapisane zmiany zostaną pominięt
         <translation>Pliki otwierane z menedżera plików lub wiersza poleceń korzystają z istniejącego okna Muffin. Wyłącz tę opcję, aby otwierać je w nowym oknie.</translation>
     </message>
     <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="463"/>
+        <source>Remember the reading position for each file</source>
+        <translation>Zapamiętuj miejsce czytania w każdym pliku</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="465"/>
+        <source>Applies even when starting fresh. Turning this off clears saved reading positions.</source>
+        <translation>Działa również po wybraniu opcji „Zawsze zaczynaj od nowa”. Wyłączenie tej opcji usuwa zapisane miejsca czytania.</translation>
+    </message>
+    <message>
         <location filename="../src/app/PrefsFilesPage.cpp" line="471"/>
         <source>Always start fresh</source>
         <translation>Zawsze zaczynaj od nowa</translation>

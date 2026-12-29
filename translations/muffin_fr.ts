@@ -5195,6 +5195,16 @@ Les fichiers modifiés par la suite ou contenant des modifications non enregistr
         <translation>Les fichiers ouverts depuis le gestionnaire de fichiers ou la ligne de commande utilisent la fenêtre Muffin existante. Désactivez cette option pour les ouvrir dans une nouvelle fenêtre.</translation>
     </message>
     <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="463"/>
+        <source>Remember the reading position for each file</source>
+        <translation>Mémoriser la position de lecture de chaque fichier</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="465"/>
+        <source>Applies even when starting fresh. Turning this off clears saved reading positions.</source>
+        <translation>S’applique même au démarrage avec une session vide. Désactiver cette option efface les positions de lecture enregistrées.</translation>
+    </message>
+    <message>
         <location filename="../src/app/PrefsFilesPage.cpp" line="471"/>
         <source>Always start fresh</source>
         <translation>Toujours démarrer avec une session vide</translation>

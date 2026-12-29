@@ -1,6 +1,7 @@
 #include "app/PrefsFilesPage.h"
 #include "app/FileOpenDispatcher.h"
 #include "app/PreferencesSpinBox.h"
+#include "app/ReadingPositionHistory.h"
 
 #include "app/WindowsIntegration.h"
 #include "io/ApplicationPaths.h"
@@ -129,6 +130,12 @@ muffin::PrefsFilesPage::PrefsFilesPage(QWidget* parent) : PreferencesPage(parent
   openingLayout->addWidget(openingLabel_);
   openingLayout->addWidget(openInTabsCheck_);
   openingLayout->addWidget(openInTabsHint_);
+  rememberPositionCheck_ = new QCheckBox(openingCard);
+  rememberPositionCheck_->setObjectName(QStringLiteral("rememberReadingPosition"));
+  rememberPositionHint_ = makeMutedLabel(openingCard);
+  rememberPositionHint_->setWordWrap(true);
+  openingLayout->addWidget(rememberPositionCheck_);
+  openingLayout->addWidget(rememberPositionHint_);
   cardColumn->addWidget(openingCard);
 
   // --- Card 2: Outline ---
@@ -400,6 +407,7 @@ muffin::PrefsFilesPage::PrefsFilesPage(QWidget* parent) : PreferencesPage(parent
     settings.setValue(QLatin1String(file_open_preferences::kOpenInTabs), checked);
     settings.sync(); // The next external launcher must see the change immediately.
   });
+  connect(rememberPositionCheck_, &QCheckBox::toggled, this, &ReadingPositionHistory::setEnabled);
   connect(outlineFoldableCheck_, &QCheckBox::toggled, this, [this](bool checked) {
     QSettings().setValue(QStringLiteral("files/outlineFoldable"), checked);
     emit outlineFoldableChanged(checked);
@@ -452,6 +460,9 @@ void muffin::PrefsFilesPage::retranslateUi() {
   openInTabsCheck_->setText(tr("Open files in tabs by default"));
   openInTabsHint_->setText(tr("Files opened from the file manager or command line use the existing Muffin window. "
                               "Turn this off to open them in a new window."));
+  rememberPositionCheck_->setText(tr("Remember the reading position for each file"));
+  rememberPositionHint_->setText(
+      tr("Applies even when starting fresh. Turning this off clears saved reading positions."));
   {
     const int cur = startupCombo_->currentIndex();
     startupCombo_->blockSignals(true);
@@ -616,6 +627,7 @@ void muffin::PrefsFilesPage::loadSettings() {
 
   const int startup = settings.value(QStringLiteral("files/startupBehavior"), 1).toInt();
   loadCheck(openInTabsCheck_, QLatin1String(file_open_preferences::kOpenInTabs), true);
+  loadCheck(rememberPositionCheck_, QLatin1String(ReadingPositionHistory::kEnabled), true);
   if (startupCombo_->count() > 0) {
     startupCombo_->blockSignals(true);
     startupCombo_->setCurrentIndex(qBound(0, startup, startupCombo_->count() - 1));

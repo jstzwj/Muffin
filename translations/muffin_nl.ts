@@ -5195,6 +5195,16 @@ Bestanden die daarna zijn bewerkt of niet-opgeslagen wijzigingen bevatten, worde
         <translation>Bestanden die vanuit de bestandsbeheerder of de opdrachtregel worden geopend, gebruiken het bestaande Muffin-venster. Schakel dit uit om ze in een nieuw venster te openen.</translation>
     </message>
     <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="463"/>
+        <source>Remember the reading position for each file</source>
+        <translation>Leespositie voor elk bestand onthouden</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="465"/>
+        <source>Applies even when starting fresh. Turning this off clears saved reading positions.</source>
+        <translation>Geldt ook bij ‘Altijd opnieuw beginnen’. Als u deze optie uitschakelt, worden de opgeslagen leesposities gewist.</translation>
+    </message>
+    <message>
         <location filename="../src/app/PrefsFilesPage.cpp" line="471"/>
         <source>Always start fresh</source>
         <translation>Altijd opnieuw beginnen</translation>

@@ -5195,6 +5195,16 @@ Se omitirán los archivos editados posteriormente o que contengan cambios sin gu
         <translation>Los archivos abiertos desde el gestor de archivos o la línea de comandos se abren en la ventana existente de Muffin. Desactiva esta opción para abrirlos en una ventana nueva.</translation>
     </message>
     <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="463"/>
+        <source>Remember the reading position for each file</source>
+        <translation>Recordar la posición de lectura de cada archivo</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="465"/>
+        <source>Applies even when starting fresh. Turning this off clears saved reading positions.</source>
+        <translation>Se aplica incluso al iniciar con una sesión vacía. Al desactivar esta opción se borran las posiciones de lectura guardadas.</translation>
+    </message>
+    <message>
         <location filename="../src/app/PrefsFilesPage.cpp" line="471"/>
         <source>Always start fresh</source>
         <translation>Iniciar siempre con una sesión vacía</translation>

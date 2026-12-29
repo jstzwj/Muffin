@@ -5195,6 +5195,16 @@ Dateien, die danach bearbeitet wurden oder ungespeicherte Änderungen enthalten,
         <translation>Dateien, die über den Dateimanager oder die Befehlszeile geöffnet werden, verwenden das vorhandene Muffin-Fenster. Deaktivieren Sie diese Option, um sie in einem neuen Fenster zu öffnen.</translation>
     </message>
     <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="463"/>
+        <source>Remember the reading position for each file</source>
+        <translation>Leseposition für jede Datei merken</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsFilesPage.cpp" line="465"/>
+        <source>Applies even when starting fresh. Turning this off clears saved reading positions.</source>
+        <translation>Gilt auch bei „Immer neu starten“. Beim Deaktivieren werden alle gespeicherten Lesepositionen gelöscht.</translation>
+    </message>
+    <message>
         <location filename="../src/app/PrefsFilesPage.cpp" line="471"/>
         <source>Always start fresh</source>
         <translation>Immer neu starten</translation>

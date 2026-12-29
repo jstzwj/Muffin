@@ -6,6 +6,7 @@ Welcome to **Muffin**, a fast, native Markdown editor built with C++ and Qt.
 
 - Choose **File → New** for a blank document, or **File → Open** to open an existing `.md` file.
 - **File → Open Folder** opens a folder in the sidebar so you can browse and switch files.
+- **Preferences → Files → Remember the reading position for each file** is on by default. Close a tab or window and reopen the same file to continue reading, even with **Always start fresh**. Muffin keeps up to 128 positions on this device. If the file size or modification time has changed, it opens at the top. Turning this option off clears these positions and leaves session restore unchanged.
 - **File → Reopen Closed File** (`Ctrl+Shift+T`, `⌘+Shift+T` on macOS) reopens the most recently closed file, including its editing mode, selection and reading position. Each window remembers up to 32 closed files until it exits. Reopening reads the latest disk content; discarded unsaved changes are not restored.
 - **Preferences → Files → Open files in tabs by default** is enabled by default. Files opened from the file manager or command line use tabs in the existing window; turn it off to open a new window instead. **Open in New Window** and the command-line `--new-window` option explicitly request a separate window.
 

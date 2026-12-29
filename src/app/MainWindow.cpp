@@ -8,6 +8,7 @@
 
 #include "app/LanguageManager.h"
 #include "app/MarkdownSettings.h"
+#include "app/ReadingPositionHistory.h"
 #include "app/RenderEditorBackend.h"
 #include "app/SidebarWidget.h"
 #include "app/SourceEditorBackend.h"
@@ -189,6 +190,7 @@ void muffin::MainWindow::closeEvent(QCloseEvent* event) {
     return;
   }
   QSettings settings;
+  ReadingPositionHistory::save(documentTabs());
   saveSessionState();
   settings.setValue(QStringLiteral("window/geometry"), saveGeometry());
   for (DocumentTab* document : documentTabs()) {
