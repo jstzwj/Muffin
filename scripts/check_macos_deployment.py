@@ -9,6 +9,7 @@ import argparse
 from pathlib import Path
 import plistlib
 import struct
+from typing import NamedTuple
 
 
 THIN = {b"\xcf\xfa\xed\xfe": ("<", 32), b"\xfe\xed\xfa\xcf": (">", 32),
@@ -16,6 +17,17 @@ THIN = {b"\xcf\xfa\xed\xfe": ("<", 32), b"\xfe\xed\xfa\xcf": (">", 32),
 FAT = {b"\xca\xfe\xba\xbe": (">", 20), b"\xbe\xba\xfe\xca": ("<", 20),
        b"\xca\xfe\xba\xbf": (">", 32), b"\xbf\xba\xfe\xca": ("<", 32)}
 ARM64 = 0x0100000C
+MH_DYLIB = 0x6
+MUFFIN_LIBRARIES = ("libMuffinCore.dylib", "libMuffinUi.dylib")
+
+
+class MachOSlice(NamedTuple):
+    cpu: int
+    minimum: tuple
+    file_type: int
+    uuid: bytes
+    rpaths: set
+    dependencies: set
 
 
 def version(text):
@@ -45,12 +57,14 @@ def read_slice(stream, offset, size):
     if size < header_size:
         raise ValueError("Truncated Mach-O header")
     header = magic + read_exact(stream, header_size - 4)
-    cpu, = struct.unpack_from(order + "I", header, 4)
+    cpu, _, file_type = struct.unpack_from(order + "III", header, 4)
     count, command_size = struct.unpack_from(order + "II", header, 16)
     if command_size > size - header_size or count > command_size // 8:
         raise ValueError("Invalid Mach-O load command bounds")
     end = offset + header_size + command_size
     minimums = []
+    uuid = b""
+    rpaths, dependencies = set(), set()
     for _ in range(count):
         start = stream.tell()
         if end - start < 8:
@@ -70,14 +84,31 @@ def read_slice(stream, offset, size):
                 raise ValueError("Truncated LC_VERSION_MIN_MACOSX")
             minimum, = struct.unpack(order + "I", read_exact(stream, 4))
             minimums.append(unpack_version(minimum))
+        elif command == 0x1B:  # LC_UUID
+            if length != 24 or uuid:
+                raise ValueError("Invalid or multiple LC_UUID commands")
+            uuid = read_exact(stream, 16)
+        elif command in (0x8000001C, 0xC):  # LC_RPATH, LC_LOAD_DYLIB
+            is_rpath = command == 0x8000001C
+            fixed_size = 12 if is_rpath else 24
+            if length < fixed_size:
+                raise ValueError("Truncated Mach-O path command")
+            index, = struct.unpack(order + "I", read_exact(stream, 4))
+            if not fixed_size <= index < length:
+                raise ValueError("Invalid Mach-O path offset")
+            stream.seek(start + index)
+            path, terminator, _ = read_exact(stream, length - index).partition(b"\0")
+            if not path or not terminator:
+                raise ValueError("Invalid Mach-O path string")
+            (rpaths if is_rpath else dependencies).add(path)
         stream.seek(start + length)
     if stream.tell() != end or len(minimums) != 1:
         raise ValueError("Expected exactly one macOS deployment load command")
-    return cpu, minimums[0]
+    return MachOSlice(cpu, minimums[0], file_type, uuid, rpaths, dependencies)
 
 
 def macho_versions(path):
-    """Return (CPU type, minOS) per slice, or [] for a non-Mach-O resource."""
+    """Read deployment metadata per slice, or [] for a non-Mach-O resource."""
     with path.open("rb") as stream:
         size = path.stat().st_size
         magic = stream.read(4)
@@ -99,14 +130,52 @@ def macho_versions(path):
             slices.append((cpu, offset, length))
         result = []
         for cpu, offset, length in slices:
-            actual_cpu, minimum = read_slice(stream, offset, length)
-            if actual_cpu != cpu:
+            item = read_slice(stream, offset, length)
+            if item.cpu != cpu:
                 raise ValueError("Universal Mach-O CPU does not match slice header")
-            result.append((cpu, minimum))
+            result.append(item)
         return result
 
 
-def check(root, minimum_os):
+def duplicate_libraries(host, checked, deduplicate):
+    # macdeployqt can strip and re-sign the Frameworks copies, so compare
+    # linker UUIDs for every architecture instead of comparing file bytes.
+    def identities(path):
+        slices = checked.get(path)
+        if not slices or path.resolve() != path or any(
+                s.file_type != MH_DYLIB or not any(s.uuid) for s in slices):
+            raise ValueError(f"{path}: expected a regular Mach-O dylib with a UUID per slice")
+        return sorted((s.cpu, s.uuid) for s in slices)
+
+    redundant = []
+    for name in MUFFIN_LIBRARIES:
+        original = host / "MacOS" / name
+        deployed = host / "Frameworks" / name
+        if not (original.exists() and deployed.exists()):
+            continue
+        if not deduplicate:
+            raise ValueError(f"Duplicate {name} in Contents/MacOS and Contents/Frameworks")
+        if identities(original) != identities(deployed):
+            raise ValueError(f"{name}: MacOS and Frameworks UUIDs do not match")
+        redundant.append(original)
+    return redundant
+
+
+def check_search_paths(executable, slices, frameworks, redundant):
+    names = {path.name.encode() for path in redundant}
+    # For a main executable @loader_path and @executable_path coincide.
+    locations = {frameworks, frameworks.replace(b"@executable_path", b"@loader_path")}
+    for item in slices:
+        for dep in item.dependencies:
+            directory, _, name = dep.rpartition(b"/")
+            if name not in names or directory in locations:
+                continue
+            if directory == b"@rpath" and locations.intersection(item.rpaths):
+                continue
+            raise ValueError(f"{executable}: cannot load {name.decode()} from Frameworks")
+
+
+def check(root, minimum_os, *, deduplicate=False):
     root = root.resolve(strict=True)
     target = version(minimum_os)
     bundle = root if root.suffix == ".app" else root / "Muffin.app"
@@ -125,7 +194,7 @@ def check(root, minimum_os):
         required.add(path.parent / "MacOS" / info["CFBundleExecutable"])
     if root != bundle:
         required.add(root / "muffin-mmdc")
-    checked = set()
+    checked = {}
     for path in sorted(root.rglob("*")):
         # Framework aliases refer to the same file. Never leave the artifact.
         if not path.is_file():
@@ -141,24 +210,37 @@ def check(root, minimum_os):
             raise ValueError(f"{path}: {error}") from error
         if not slices:
             continue
-        arm = [minimum for cpu, minimum in slices if cpu == ARM64]
+        arm = [s.minimum for s in slices if s.cpu == ARM64]
         if not arm:
             raise ValueError(f"{path}: missing arm64 executable slice")
         if any(minimum > target for minimum in arm):
             raise ValueError(f"{path}: arm64 minOS {arm[0]} exceeds macOS {minimum_os}")
-        checked.add(resolved)
+        checked[resolved] = slices
     if not required or not all(path.resolve() in checked for path in required):
         raise ValueError(f"Missing Mach-O executable: {sorted(str(p) for p in required if p.resolve() not in checked)}")
-    return len(checked)
+    redundant = duplicate_libraries(host, checked, deduplicate)
+    if redundant:
+        app = host / "MacOS/Muffin"
+        check_search_paths(app, checked[app.resolve()], b"@executable_path/../Frameworks", redundant)
+        if root != bundle:
+            cli = root / "muffin-mmdc"
+            check_search_paths(cli, checked[cli.resolve()], b"@executable_path/Muffin.app/Contents/Frameworks", redundant)
+        # Defer all changes until both pairs and both consumers have passed.
+        for path in redundant:
+            path.unlink()
+            print(f"Removed redundant {path}")
+    return len(checked) - len(redundant)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", type=Path, help="Muffin.app or the complete dist directory")
     parser.add_argument("--minimum-os", required=True)
+    parser.add_argument("--deduplicate-muffin-libs", action="store_true",
+                        help="Remove matching MacOS copies after macdeployqt, before signing")
     args = parser.parse_args()
     try:
-        count = check(args.path, args.minimum_os)
+        count = check(args.path, args.minimum_os, deduplicate=args.deduplicate_muffin_libs)
     except (OSError, ValueError, KeyError, plistlib.InvalidFileException) as error:
         parser.exit(1, f"macOS deployment check failed: {error}\n")
     print(f"macOS {args.minimum_os} arm64 deployment verified: {count} Mach-O files")
