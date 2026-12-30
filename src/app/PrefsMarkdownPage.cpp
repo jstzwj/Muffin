@@ -1,4 +1,5 @@
 #include "app/PrefsMarkdownPage.h"
+#include "editor/ProseSpacing.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -150,7 +151,18 @@ muffin::PrefsMarkdownPage::PrefsMarkdownPage(QWidget* parent) : PreferencesPage(
   punctLayout->addWidget(remapUnicodeCheck_);
   cardColumn->addWidget(punctCard);
 
-  // --- Card 4: Code Blocks ---
+  // --- Card 4: Chinese Text Spacing ---
+  auto* spacingCard = makeCard(this);
+  auto* spacingLayout = makeCardLayout(spacingCard);
+  spacingLabel_ = makeSectionLabel(spacingCard);
+  spaceEnglishCheck_ = new QCheckBox(spacingCard);
+  spaceDigitsCheck_ = new QCheckBox(spacingCard);
+  spacingLayout->addWidget(spacingLabel_);
+  spacingLayout->addWidget(spaceEnglishCheck_);
+  spacingLayout->addWidget(spaceDigitsCheck_);
+  cardColumn->addWidget(spacingCard);
+
+  // --- Card 5: Code Blocks ---
   auto* codeCard = makeCard(this);
   codeCard->setProperty("lastSettingsRow", true);
   auto* codeLayout = makeCardLayout(codeCard);
@@ -221,6 +233,8 @@ muffin::PrefsMarkdownPage::PrefsMarkdownPage(QWidget* parent) : PreferencesPage(
   wireComboIndexSetting(singleQuoteCombo_, QStringLiteral("markdown/singleQuoteStyle"));
   wireComboIndexSetting(doubleQuoteCombo_, QStringLiteral("markdown/doubleQuoteStyle"));
   wireBoolSetting(smartDashesCheck_, QStringLiteral("markdown/smartDashes"));
+  wireBoolSetting(spaceEnglishCheck_, QLatin1String(prose_spacing::kEnglish));
+  wireBoolSetting(spaceDigitsCheck_, QLatin1String(prose_spacing::kDigits));
   wireBoolSetting(convertOnRenderingCheck_, QStringLiteral("markdown/convertOnRendering"));
   // Convert on Input / Convert on Rendering are mutually exclusive conversion timings.
   connect(convertOnRenderingCheck_, &QCheckBox::toggled, this, [this](bool on) {
@@ -296,7 +310,12 @@ void muffin::PrefsMarkdownPage::retranslateUi() {
   convertOnRenderingCheck_->setText(tr("Convert on Rendering"));
   remapUnicodeCheck_->setText(tr("Remap Unicode Punctuation on Parse"));
 
-  // Card 4: Code Blocks
+  // Card 4: Chinese Text Spacing
+  spacingLabel_->setText(tr("Chinese Text Spacing"));
+  spaceEnglishCheck_->setText(tr("Automatically insert spaces between Chinese and English"));
+  spaceDigitsCheck_->setText(tr("Automatically insert spaces between Chinese and numbers"));
+
+  // Card 5: Code Blocks
   codeBlockLabel_->setText(tr("Code Blocks"));
   showLineNumbersCheck_->setText(tr("Show Line Numbers"));
   codeBlockWrapCheck_->setText(tr("Code Blocks Auto Wrap"));
@@ -331,6 +350,8 @@ void muffin::PrefsMarkdownPage::loadSettings() {
   loadComboIndex(singleQuoteCombo_, QStringLiteral("markdown/singleQuoteStyle"), 0);
   loadComboIndex(doubleQuoteCombo_, QStringLiteral("markdown/doubleQuoteStyle"), 0);
   loadCheck(smartDashesCheck_, QStringLiteral("markdown/smartDashes"), false);
+  loadCheck(spaceEnglishCheck_, QLatin1String(prose_spacing::kEnglish), false);
+  loadCheck(spaceDigitsCheck_, QLatin1String(prose_spacing::kDigits), false);
   loadCheck(convertOnRenderingCheck_, QStringLiteral("markdown/convertOnRendering"), false);
   convertOnInputCombo_->setEnabled(!convertOnRenderingCheck_->isChecked());
   loadCheck(remapUnicodeCheck_, QStringLiteral("markdown/remapUnicode"), false);

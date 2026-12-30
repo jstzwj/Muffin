@@ -2123,6 +2123,11 @@ Make it your default editor now?</source>
         <translation>전역 이미지 설정...</translation>
     </message>
     <message>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1413"/>
+        <source>Normalize Chinese Text Spacing</source>
+        <translation>중국어와 영숫자 사이의 간격 정리</translation>
+    </message>
+    <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="1415"/>
         <source>Clear Style</source>
         <translation>스타일 지우기</translation>
@@ -5758,6 +5763,21 @@ Files edited afterward or containing unsaved changes will be skipped.</source>
         <location filename="../src/app/PrefsMarkdownPage.cpp" line="309"/>
         <source>Remap Unicode Punctuation on Parse</source>
         <translation>파싱 시 유니코드 문장 부호 재매핑</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsMarkdownPage.cpp" line="311"/>
+        <source>Chinese Text Spacing</source>
+        <translation>중국어와 영숫자 사이의 간격</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsMarkdownPage.cpp" line="312"/>
+        <source>Automatically insert spaces between Chinese and English</source>
+        <translation>중국어와 영문 사이에 자동으로 공백 삽입</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsMarkdownPage.cpp" line="313"/>
+        <source>Automatically insert spaces between Chinese and numbers</source>
+        <translation>중국어와 숫자 사이에 자동으로 공백 삽입</translation>
     </message>
     <message>
         <source>Allow and convert Unicode punctuation when parsing Markdown</source>

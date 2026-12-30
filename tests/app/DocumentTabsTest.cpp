@@ -11,6 +11,7 @@
 #include "app/FileOpenConfirmation.h"
 #include "app/FileOpenProtection.h"
 #include "app/PrefsFilesPage.h"
+#include "app/PrefsMarkdownPage.h"
 #include "app/PreferencesDialog.h"
 #include "app/PrefsExportPage.h"
 #include "app/PrefsShortcutsPage.h"
@@ -21,6 +22,7 @@
 #include "editor/ShortcutSettings.h"
 #include "editor/EditorView.h"
 #include "editor/FindBarWidget.h"
+#include "editor/ProseSpacing.h"
 #include "editor/SourceEditorWidget.h"
 #include "editor/VirtualSourceEdit.h"
 #include "render/BlockLayout.h"
@@ -1556,6 +1558,175 @@ void shortcutPreferencesFollowThemeAndConfirmReset() {
     require(commands->topLevelItemCount() == 0 && !sequence->isEnabled() && !apply->isEnabled(),
             "empty search cannot modify an unrelated command");
     filter->clear();
+  }
+}
+
+void chineseSpacingPreferencesAndInput() {
+  SettingsOverride english(prose_spacing::kEnglish, false);
+  SettingsOverride digits(prose_spacing::kDigits, false);
+  QSettings().remove(QLatin1String(prose_spacing::kEnglish));
+  QSettings().remove(QLatin1String(prose_spacing::kDigits));
+  PrefsMarkdownPage page;
+  auto find = [&](const QString& label) {
+    for (auto* option : page.findChildren<QCheckBox*>())
+      if (option->text() == label)
+        return option;
+    return static_cast<QCheckBox*>(nullptr);
+  };
+  auto* letters = find("Automatically insert spaces between Chinese and English");
+  auto* numbers = find("Automatically insert spaces between Chinese and numbers");
+  require(letters && numbers && !letters->isChecked() && !numbers->isChecked(), "both spacing rules are opt-in");
+  DocumentSession session;
+  const auto check = [&](QString input, const QString& expected) {
+    prose_spacing::prepareInput(session, 0, 0, input);
+    require(input == expected, "spacing preference mismatch: " + input);
+  };
+  check("中文ABC测试3次", "中文ABC测试3次");
+  letters->setChecked(true);
+  check("中文ABC测试3次", "中文 ABC 测试3次");
+  letters->setChecked(false);
+  numbers->setChecked(true);
+  check("中文ABC测试3次", "中文ABC测试 3 次");
+  letters->setChecked(true);
+  check("用Python3开发Qt6.8应用，𠀀A中!🙂", "用 Python3 开发 Qt6.8 应用，𠀀 A 中!🙂");
+  check("中文  ABC  测试\t3\n次", "中文  ABC  测试\t3\n次");
+  check("打开[链接Test](https://example.com/路径A)支持Qt6", "打开[链接Test](https://example.com/路径A)支持 Qt6");
+  check("这是<code>中文A</code>或<a href=\"url\">中文B</a>和中文C",
+        "这是<code>中文A</code>或<a href=\"url\">中文B</a>和中文 C");
+  check("文档A/章节B.md，版本V2", "文档A/章节B.md，版本 V2");
+  check("    变量ABC", "    变量ABC");
+  check("```\n中文Code\n```\n中文A", "```\n中文Code\n```\n中文 A");
+  check("内容A<a href=\"url\">中文B<code>中文C</code>中文D</a>",
+        "内容 A<a href=\"url\">中文B<code>中文C</code>中文D</a>");
+
+  for (auto mode : {DocumentViewMode::Rendered, DocumentViewMode::Source, DocumentViewMode::Split}) {
+    Fixture f;
+    auto* tab = f.open(f.file("input.md", "甲乙\n"));
+    const bool source = mode != DocumentViewMode::Rendered;
+    if (source)
+      action(f.window, mode == DocumentViewMode::Source ? "Source Code Mode" : "Source and Preview")->trigger();
+    auto* input = source ? static_cast<QWidget*>(tab->editor->findChild<VirtualSourceEdit*>())
+                         : static_cast<QWidget*>(tab->renderView);
+    const auto text = [&] { return tab->session.markdownText().toString(); };
+    if (source)
+      tab->editor->setCursorPosition(1);
+    else
+      tab->editorController.setCursorForSourceOffset(1);
+    QInputMethodEvent composing("ying", {});
+    QApplication::sendEvent(input, &composing);
+    require(text() == "甲乙\n", "IME preedit leaves source alone");
+    QInputMethodEvent commit;
+    commit.setCommitString("Qt");
+    QApplication::sendEvent(input, &commit);
+    require(text() == "甲 Qt 乙\n", "IME commit separates both sides: " + text());
+    tab->backend->undo();
+    require(text() == "甲乙\n", "one undo removes both separators and the input");
+    tab->backend->redo();
+    QTest::keyClick(input, Qt::Key_6);
+    require(text() == "甲 Qt6 乙\n", "caret stays before the auto-inserted right separator: " + text());
+    QTest::keyClick(input, Qt::Key_Delete);
+    require(text() == "甲 Qt6乙\n", "explicit deletion is respected");
+    QApplication::clipboard()->setText("用Muffin和`中文A`");
+    tab->backend->paste();
+    require(text() == "甲 Qt6 用 Muffin 和`中文A`乙\n", "paste spaces only the new prose: " + text());
+    tab->backend->undo();
+    require(text() == "甲 Qt6乙\n", "paste and spacing share one undo step");
+    if (source)
+      tab->editor->setSelection(2, 5);
+    else
+      tab->editorController.selectSourceRange(2, 5);
+    QInputMethodEvent replace;
+    replace.setCommitString("Python3");
+    QApplication::sendEvent(input, &replace);
+    require(text() == "甲 Python3 乙\n", "replacement checks the untouched right boundary: " + text());
+  }
+}
+
+void chineseSpacingProtectsMarkdown() {
+  SettingsOverride english(prose_spacing::kEnglish, true);
+  SettingsOverride digits(prose_spacing::kDigits, true);
+  const QString markdown = QStringLiteral(
+      "---\ntitle: 中文ABC\n---\n\n# 标题H1\n\n- 测试**粗体Bold**和`代码A1`\n\n"
+      "[中文Link](https://example.com/路径A) ![图片Alt](图A.png) $变量x1$ <span title=\"中文A\">内容Test</span>\n\n"
+      "https://example.com/网页B user@中文A.cn C:\\中文Ab\\图3.png\n\n"
+      "```cpp\n代码ABC\n```\n\n$$\n公式x1\n$$\n\n[中文ID]: https://example.com/中文A\n\n"
+      "| 列1 | 列2 |\n| --- | --- |\n| 中文ABC | `代码ABC` |\n");
+  QString expected = markdown;
+  expected.replace("标题H1", "标题 H1").replace("粗体Bold", "粗体 Bold").replace("内容Test", "内容 Test");
+  expected.replace("列1", "列 1").replace("列2", "列 2").replace("| 中文ABC", "| 中文 ABC");
+  Fixture f;
+  auto* tab = f.current();
+  require(tab->editorController.inputController().insertText(markdown, false), "paste mixed Markdown into empty file");
+  require(tab->session.markdownText().toString() == expected,
+          "paste preserves protected Markdown: " + tab->session.markdownText().toString());
+  const auto& session = tab->session;
+  for (const auto& token :
+       QStringList{"代码A1", "中文Link", "图片Alt", "变量x1", "网页B", "代码ABC", "公式x1", "中文ID"}) {
+    const auto pos = expected.indexOf(token) + 1;
+    QString input = "Qt测试";
+    prose_spacing::prepareInput(session, pos, pos, input);
+    require(input == "Qt测试", "preserve input within " + token);
+  }
+  for (const auto& prefix :
+       QStringList{"```cpp\n变量", "    变量", "[标签", "[链接](https://example.com/目录", "正文`代码", "$变量"}) {
+    DocumentSession editing;
+    editing.setMarkdownText(prefix, false);
+    QString input = "A";
+    prose_spacing::prepareInput(editing, prefix.size(), prefix.size(), input);
+    require(input == "A", "typing within incomplete syntax: " + prefix);
+  }
+  auto* table = f.open(f.file("spacing-table.md", "| 列 | 字段 |\n| --- | --- |\n| 值 | 数字 |\n"));
+  table->editorController.setCursorForSourceOffset(table->session.markdownText().toString().indexOf("值") + 1);
+  require(table->editorController.inputController().insertText("Qt6"), "table text insertion");
+  require(table->session.markdownText().toString().contains("| 值 Qt6 | 数字 |"),
+          "spacing respects cell boundaries: " + table->session.markdownText().toString());
+  SettingsOverride brackets("editor/matchBrackets", true);
+  auto* wrap = f.open(f.file("spacing-wrap.md", "中文ABC\n"));
+  wrap->editorController.selectSourceRange(0, 5);
+  require(wrap->editorController.inputController().insertText("(") &&
+              wrap->session.markdownText().toString() == "(中文ABC)\n",
+          "wrapping an existing selection preserves its contents");
+}
+
+void chineseSpacingCommand() {
+  SettingsOverride english(prose_spacing::kEnglish, false);
+  SettingsOverride digits(prose_spacing::kDigits, false);
+  for (auto mode : {DocumentViewMode::Rendered, DocumentViewMode::Source, DocumentViewMode::Split}) {
+    Fixture f;
+    const QString original = QStringLiteral("第一A段\n\n第二B段3次 `代码A` [链接ABC](url)\n");
+    auto* tab = f.open(f.file("manual.md", original));
+    const bool source = mode != DocumentViewMode::Rendered;
+    if (source)
+      action(f.window, mode == DocumentViewMode::Source ? "Source Code Mode" : "Source and Preview")->trigger();
+    auto* normalize = action(f.window, "Normalize Chinese Text Spacing");
+    const auto expect = [&](const QString& expected) {
+      waitUntil([&] { return !tab->session.isBatchPending() && !tab->renderView->isLayoutPending(); },
+                "manual spacing completes");
+      require(tab->session.markdownText().toString() == expected,
+              "manual spacing mismatch: " + tab->session.markdownText().toString());
+    };
+    const auto start = original.indexOf("第二");
+    if (source)
+      tab->editor->setSelection(start + 6, start);
+    else
+      tab->editorController.selectSourceRange(start, start + 6);
+    normalize->trigger();
+    QString part = original;
+    part.replace("第二B段3次", "第二 B 段 3 次");
+    expect(part);
+    tab->backend->undo();
+    expect(original);
+    if (source)
+      tab->editor->setCursorPosition(0);
+    else
+      tab->editorController.setCursorForSourceOffset(0);
+    normalize->trigger();
+    const auto all = part.replace("第一A段", "第一 A 段");
+    expect(all);
+    normalize->trigger();
+    expect(all);
+    tab->backend->undo();
+    expect(original);
   }
 }
 
@@ -5809,6 +5980,11 @@ int main(int argc, char** argv) {
     runSessionViewTests();
     return 0;
   }
+  runTest("chineseSpacingPreferencesAndInput", chineseSpacingPreferencesAndInput);
+  runTest("chineseSpacingProtectsMarkdown", chineseSpacingProtectsMarkdown);
+  runTest("chineseSpacingCommand", chineseSpacingCommand);
+  if (QCoreApplication::arguments().contains(QStringLiteral("--chinese-spacing")))
+    return 0;
   runTest("unansweredDialogFailsTheRunInsteadOfHanging", unansweredDialogFailsTheRunInsteadOfHanging);
   runTest("externalFilesOpenInTabsByPreference", externalFilesOpenInTabsByPreference);
   runTest("closedInitialWindowDoesNotCaptureFileOpens", closedInitialWindowDoesNotCaptureFileOpens);

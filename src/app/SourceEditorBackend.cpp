@@ -47,7 +47,7 @@ void SourceEditorBackend::copy() {
 
 void SourceEditorBackend::paste() {
   if (!editor_->isReadOnly())
-    editor_->insertText(QApplication::clipboard()->text());
+    editor_->paste();
 }
 
 void SourceEditorBackend::deleteRange(DeleteTarget target) {

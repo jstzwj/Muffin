@@ -8,6 +8,7 @@
 #include "editor/BrushQueue.h"
 #include "editor/CursorMapper.h"
 #include "editor/SelectionController.h"
+#include "editor/ProseSpacing.h"
 #include "editor/TextEditApplier.h"
 #include "parser/MarkdownSerializer.h"
 
@@ -628,6 +629,12 @@ bool TableController::editCurrentCellSource(
   }
   edit->replaceStart = qBound<qsizetype>(0, edit->replaceStart, content.size());
   edit->replaceLength = qBound<qsizetype>(0, edit->replaceLength, content.size() - edit->replaceStart);
+  if (kind == EditTransaction::Kind::InsertText) {
+    const auto start = contentRange.start + edit->replaceStart;
+    edit->nextSourceOffset =
+        edit->replaceStart +
+        prose_spacing::prepareInput(*ctx_.session, start, start + edit->replaceLength, edit->replacement);
+  }
   edit->nextSourceOffset =
       qBound<qsizetype>(0, edit->nextSourceOffset, content.size() - edit->replaceLength + edit->replacement.size());
 

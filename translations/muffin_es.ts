@@ -2119,6 +2119,11 @@ Make it your default editor now?</source>
         <translation>Configuración global de imágenes...</translation>
     </message>
     <message>
+        <location filename="../src/app/CommandDeclarations.cpp" line="1413"/>
+        <source>Normalize Chinese Text Spacing</source>
+        <translation>Normalizar el espaciado del texto en chino</translation>
+    </message>
+    <message>
         <location filename="../src/app/CommandDeclarations.cpp" line="1415"/>
         <source>Clear Style</source>
         <translation>Borrar estilo</translation>
@@ -5756,6 +5761,21 @@ Se omitirán los archivos editados posteriormente o que contengan cambios sin gu
         <location filename="../src/app/PrefsMarkdownPage.cpp" line="309"/>
         <source>Remap Unicode Punctuation on Parse</source>
         <translation>Reasignar puntuación Unicode al analizar</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsMarkdownPage.cpp" line="311"/>
+        <source>Chinese Text Spacing</source>
+        <translation>Espaciado del texto en chino</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsMarkdownPage.cpp" line="312"/>
+        <source>Automatically insert spaces between Chinese and English</source>
+        <translation>Insertar espacios automáticamente entre chino e inglés</translation>
+    </message>
+    <message>
+        <location filename="../src/app/PrefsMarkdownPage.cpp" line="313"/>
+        <source>Automatically insert spaces between Chinese and numbers</source>
+        <translation>Insertar espacios automáticamente entre caracteres chinos y números</translation>
     </message>
     <message>
         <source>Allow and convert Unicode punctuation when parsing Markdown</source>

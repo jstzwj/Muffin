@@ -136,7 +136,7 @@ bool InputController::tryAutoPairOrWrap(QChar ch) {
     qsizetype end = 0;
     if (selectionSourceRange(start, end) && end > start) {
       const QString wrapped = QString(ch) + markdown.mid(start, end - start) + QString(closerForOpener);
-      replaceSelection(wrapped, EditTransaction::Kind::InsertText, QStringLiteral("Wrap Selection"));
+      replaceSelection(wrapped, SelectionEdit::Wrap);
       return true;
     }
     return false;

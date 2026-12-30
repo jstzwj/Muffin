@@ -117,7 +117,8 @@ private:
   bool shouldIndentListItemFromKeyboard() const;
   bool editParagraph(TextBlockCommandBuilder::Operation operation, QString text = {}, bool deferThematicBreak = true);
   bool applyTextCommand(const TextBlockCommandBuilder::Command& command, bool deferThematicBreak = true);
-  bool replaceSelection(QString text, EditTransaction::Kind kind, QString label, bool deferThematicBreak = true);
+  enum class SelectionEdit { Input, Wrap, Delete };
+  bool replaceSelection(QString text, SelectionEdit edit, bool deferThematicBreak = true);
   bool tryRemoveExactWholeBlockSelection(EditTransaction::Kind kind, const QString& label);
   bool tryRemoveEmptyLiteralBlock(EditTransaction::Kind kind, const QString& label);
   bool tryUnwrapLiteralBlockAtStart(EditTransaction::Kind kind, const QString& label);

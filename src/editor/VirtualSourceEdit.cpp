@@ -8,6 +8,7 @@
 #include "document/DocumentSession.h"
 #include "document/PendingBlockMarker.h"
 #include "editor/WordBoundary.h"
+#include "editor/ProseSpacing.h"
 #include "io/FilePathOps.h"
 #include "io/MuffinMime.h"
 #include "projection/SelectionSerializer.h"
@@ -541,7 +542,8 @@ void VirtualSourceEdit::toggleInlineMarkup(const QString& prefix, const QString&
   }
 }
 
-bool VirtualSourceEdit::applyEdit(qsizetype start, qsizetype end, const QString& inserted, bool recordUndo) {
+bool VirtualSourceEdit::applyEdit(qsizetype start, qsizetype end, const QString& inserted, bool recordUndo,
+                                  qsizetype caret) {
   if (isReadOnly())
     return false;
   start = boundedOffset(start);
@@ -554,7 +556,7 @@ bool VirtualSourceEdit::applyEdit(qsizetype start, qsizetype end, const QString&
     return false;
   record.beforeAnchor = anchor_;
   record.beforeCursor = cursor_;
-  record.afterAnchor = record.afterCursor = start + inserted.size();
+  record.afterAnchor = record.afterCursor = start + (caret < 0 ? inserted.size() : caret);
   const int firstLine = lineForOffset(start);
   const int lastLine = lineForOffset(end);
   const qsizetype oldLineCount = source().lineCount();
@@ -610,14 +612,17 @@ bool VirtualSourceEdit::applyEdit(qsizetype start, qsizetype end, const QString&
   return true;
 }
 
-void VirtualSourceEdit::insertText(const QString& text) {
+void VirtualSourceEdit::insertText(const QString& text, bool userInput) {
   // An empty replacement still removes the selection (including Replace All's whole document).
   if (text.isEmpty() && !hasSelection())
     return;
   QString normalized = text;
   normalized.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
   normalized.replace(QLatin1Char('\r'), QLatin1Char('\n'));
-  applyEdit(selectionStart(), selectionEnd(), normalized, true);
+  const auto caret = userInput && session_
+                         ? prose_spacing::prepareInput(*session_, selectionStart(), selectionEnd(), normalized)
+                         : normalized.size();
+  applyEdit(selectionStart(), selectionEnd(), normalized, true, caret);
 }
 
 void VirtualSourceEdit::replaceSelection(const QString& text) {
@@ -1659,7 +1664,7 @@ void VirtualSourceEdit::keyPressEvent(QKeyEvent* event) {
     }
   } else if (shortcuts.matches(*event, QStringLiteral("edit.paste"), QKeySequence::Paste)) {
     if (!isReadOnly())
-      insertText(QApplication::clipboard()->text());
+      insertText(QApplication::clipboard()->text(), true);
   } else if (shortcuts.matches(*event, QStringLiteral("edit.undo"), QKeySequence::Undo)) {
     undo();
   } else if (shortcuts.matches(*event, QStringLiteral("edit.redo"), QKeySequence::Redo)) {
@@ -1747,7 +1752,7 @@ void VirtualSourceEdit::keyPressEvent(QKeyEvent* event) {
       break;
     default:
       if (!control && !command && !event->modifiers().testFlag(Qt::AltModifier) && !event->text().isEmpty()) {
-        insertText(event->text());
+        insertText(event->text(), true);
       } else {
         QAbstractScrollArea::keyPressEvent(event);
         return;
@@ -1904,7 +1909,7 @@ void VirtualSourceEdit::inputMethodEvent(QInputMethodEvent* event) {
     return;
   }
   if (!event->commitString().isEmpty())
-    insertText(event->commitString());
+    insertText(event->commitString(), true);
   preedit_ = event->preeditString();
   preeditFormats_.clear();
   preeditCursor_ = -1;
@@ -2026,7 +2031,7 @@ void VirtualSourceEdit::contextMenuEvent(QContextMenuEvent* event) {
       QApplication::clipboard()->setText(selectedText());
   });
   QAction* pasteAction = menu.addAction(QCoreApplication::translate("muffin::VirtualSourceEdit", "Paste"), this,
-                                        [this] { insertText(QApplication::clipboard()->text()); });
+                                        [this] { insertText(QApplication::clipboard()->text(), true); });
   cutAction->setEnabled(hasSelection());
   copyAction->setEnabled(hasSelection());
   if (isReadOnly()) {

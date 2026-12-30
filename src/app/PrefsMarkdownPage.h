@@ -55,6 +55,9 @@ private:
   QCheckBox* smartDashesCheck_ = nullptr;
   QCheckBox* convertOnRenderingCheck_ = nullptr;
   QCheckBox* remapUnicodeCheck_ = nullptr;
+  QLabel* spacingLabel_ = nullptr;
+  QCheckBox* spaceEnglishCheck_ = nullptr;
+  QCheckBox* spaceDigitsCheck_ = nullptr;
 
   // Card 4: Code Blocks
   QLabel* codeBlockLabel_ = nullptr;

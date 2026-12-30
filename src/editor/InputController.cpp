@@ -17,6 +17,7 @@
 #include "editor/EmojiCompleter.h"
 #include "editor/EmojiProvider.h"
 #include "editor/SelectionController.h"
+#include "editor/ProseSpacing.h"
 #include "editor/SmartPunctuation.h"
 #include "editor/TextBlockCommandBuilder.h"
 #include "editor/WordBoundary.h"
@@ -288,8 +289,7 @@ bool InputController::insertText(QString text, bool deferThematicBreak) {
     return true;
   }
   if (ctx_.selection && ctx_.selection->hasCursor() && !ctx_.selection->selection().isCollapsed()) {
-    const bool replaced = replaceSelection(std::move(text), EditTransaction::Kind::InsertText,
-                                           QStringLiteral("Replace Selection"), deferThematicBreak);
+    const bool replaced = replaceSelection(std::move(text), SelectionEdit::Input, deferThematicBreak);
     if (replaced) {
       maybeUpdateEmojiPopup();
     }
@@ -370,8 +370,16 @@ bool InputController::insertBlockAfterCurrentBlock(QString text) {
   if (!ctx_.hasSession() || !ctx_.hasCursor())
     return false;
   const auto* node = ctx_.session->document().node(ctx_.selection->cursorPosition().blockId);
-  return node && applyTextCommand(TextBlockCommandBuilder::paragraphAfterBlock(ctx_.session->markdownText(), *node,
-                                                                               std::move(text)));
+  if (!node)
+    return false;
+  auto command = TextBlockCommandBuilder::paragraphAfterBlock(ctx_.session->markdownText(), *node, std::move(text));
+  if (command.hasLocalEdit() && !QStringView(command.insertedText).trimmed().isEmpty()) {
+    const auto oldLength = command.insertedText.size();
+    prose_spacing::prepareInput(*ctx_.session, command.sourceStart, command.sourceStart + command.removedLength,
+                                command.insertedText);
+    command.fallbackSourceOffset += command.insertedText.size() - oldLength;
+  }
+  return applyTextCommand(command);
 }
 
 bool InputController::isNonTextLeafBlock(MarkdownNode& node) const {
@@ -480,7 +488,7 @@ bool InputController::deleteSelection() {
   if (hasActiveLiteralEditor()) {
     return deleteSelectionInActiveLiteral();
   }
-  return replaceSelection(QString(), EditTransaction::Kind::DeleteText, QStringLiteral("Delete Selection"));
+  return replaceSelection({}, SelectionEdit::Delete);
 }
 
 bool InputController::hasEditableSelection() const {
@@ -489,48 +497,47 @@ bool InputController::hasEditableSelection() const {
   return selectionSourceRange(start, end) || blockSelectionSourceRange(start, end);
 }
 
-bool InputController::replaceSelection(QString text, EditTransaction::Kind kind, QString label,
-                                       bool deferThematicBreak) {
-  if (text.isEmpty() && kind == EditTransaction::Kind::DeleteText && tryRemoveExactWholeBlockSelection(kind, label)) {
-    return true;
+bool InputController::replaceSelection(QString text, SelectionEdit edit, bool deferThematicBreak) {
+  auto kind = EditTransaction::Kind::InsertText;
+  QString label = QStringLiteral("Replace Selection");
+  if (edit == SelectionEdit::Delete) {
+    kind = EditTransaction::Kind::DeleteText;
+    label = QStringLiteral("Delete Selection");
+    if (tryRemoveExactWholeBlockSelection(kind, label))
+      return true;
+  } else if (edit == SelectionEdit::Wrap) {
+    label = QStringLiteral("Wrap Selection");
   }
 
-  const qsizetype insertedLength = text.size();
   BlockEditContextResolver resolver = contextResolver();
   BlockEditContext context;
   qsizetype start = 0;
   qsizetype end = 0;
+  QVector<LocalEditNodeHint> nodeHints;
   if (resolver.selectionContext(context, start, end)) {
-    const qsizetype sourceStart = context.contentRange.byteStart + start;
-    QVector<LocalEditNodeHint> nodeHints;
+    start += context.contentRange.byteStart;
+    end += context.contentRange.byteStart;
     if (context.node) {
       nodeHints.push_back(LocalEditNodeHint{context.node->id(),
                                             context.blockRange.byteStart >= 0 ? context.blockRange.byteStart
                                                                               : context.contentRange.byteStart,
                                             context.node->type()});
     }
-    applyLocalEdit(kind, label, sourceStart, end - start, std::move(text), CursorPosition(),
-                   sourceStart + insertedLength, std::move(nodeHints), false, false, deferThematicBreak);
-    return true;
+  } else {
+    if (!selectionSourceRange(start, end)) {
+      emit unsupportedEditRequested(QStringLiteral("Only editable text selection is supported in this M4 slice."));
+      return false;
+    }
+    const SelectionRange range = ctx_.selection->selection();
+    if (range.anchor.blockId.isValid())
+      nodeHints.push_back(LocalEditNodeHint{range.anchor.blockId, start, BlockType::Unknown});
+    if (range.focus.blockId.isValid() && range.focus.blockId != range.anchor.blockId)
+      nodeHints.push_back(LocalEditNodeHint{range.focus.blockId, end, BlockType::Unknown});
   }
-
-  qsizetype sourceStart = 0;
-  qsizetype sourceEnd = 0;
-  if (!selectionSourceRange(sourceStart, sourceEnd)) {
-    emit unsupportedEditRequested(QStringLiteral("Only editable text selection is supported in this M4 slice."));
-    return false;
-  }
-
-  QVector<LocalEditNodeHint> nodeHints;
-  const SelectionRange range = ctx_.selection->selection();
-  if (range.anchor.blockId.isValid()) {
-    nodeHints.push_back(LocalEditNodeHint{range.anchor.blockId, sourceStart, BlockType::Unknown});
-  }
-  if (range.focus.blockId.isValid() && range.focus.blockId != range.anchor.blockId) {
-    nodeHints.push_back(LocalEditNodeHint{range.focus.blockId, sourceEnd, BlockType::Unknown});
-  }
-  applyLocalEdit(kind, label, sourceStart, sourceEnd - sourceStart, std::move(text), CursorPosition(),
-                 sourceStart + insertedLength, std::move(nodeHints), false, false, deferThematicBreak);
+  const auto caret =
+      edit == SelectionEdit::Input ? prose_spacing::prepareInput(*ctx_.session, start, end, text) : text.size();
+  applyLocalEdit(kind, label, start, end - start, std::move(text), CursorPosition(), start + caret,
+                 std::move(nodeHints), false, false, deferThematicBreak);
   return true;
 }
 
@@ -932,7 +939,7 @@ bool InputController::insertIntoEmptyDocument(QString text, bool deferThematicBr
   if (!ctx_.hasSession() || !ctx_.session->markdownText().isEmpty() || text.isEmpty()) {
     return false;
   }
-  const qsizetype insertedLength = text.size();
+  const auto insertedLength = prose_spacing::prepareInput(*ctx_.session, 0, 0, text);
   applyLocalEdit(EditTransaction::Kind::InsertText, QStringLiteral("Insert Text"), 0, 0, std::move(text),
                  CursorPosition(), insertedLength, {}, false, true, deferThematicBreak);
   return true;

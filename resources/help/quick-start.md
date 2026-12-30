@@ -22,6 +22,10 @@ In source and split views, **Focus Mode** dims other source lines and **Typewrit
 
 ## Write your first document
 
+In **Preferences → Markdown → Chinese Text Spacing**, you can enable automatic spacing between Chinese characters and English letters or numbers independently. Both options are off by default. When enabled, typing or pasting prose adds spaces while preserving code, links and formulas.
+
+Choose **Format → Normalize Chinese Text Spacing** to apply both rules to the selection or, with no selection, the whole document. You can undo the operation in one step.
+
 Type Markdown and it is formatted instantly. A few essentials:
 
 | You type | You get |

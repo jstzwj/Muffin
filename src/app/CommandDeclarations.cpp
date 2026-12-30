@@ -13,6 +13,7 @@
 #include "editor/EditorView.h"
 #include "export/ExportFormat.h"
 #include "editor/FindBarWidget.h"
+#include "editor/ProseSpacing.h"
 #include "editor/ResourceUrl.h"
 #include "editor/SourceEditorWidget.h"
 #include "image/CustomCommandUploader.h"
@@ -1407,6 +1408,29 @@ const std::vector<muffin::CommandDeclaration>& muffin::commandDeclarations() {
                           : muffin::MainWindow::tr(
                                 "Select text within a single paragraph or table cell, or place the caret in editable text.");
              }},
+        {.id = QStringLiteral("format.chinese_spacing"),
+         .category = CommandCategory::Format,
+         .requiresEditableDocument = true,
+         .text = muffin::MainWindow::tr("Normalize Chinese Text Spacing"),
+         .handler =
+             [](MainWindow& window) {
+               auto* tab = window.tab_;
+               const bool source = tab->hasSourcePane();
+               const auto range = tab->editorController.selection().selection();
+               auto anchor = source ? tab->editor->anchorPosition() : range.anchor.text.sourceOffset;
+               auto cursor = source ? tab->editor->cursorPosition() : range.focus.text.sourceOffset;
+               if (!source && tab->backend->hasSelection()) {
+                 qsizetype start, end;
+                 if (!tab->editorController.selectionSourceRange(start, end))
+                   return;
+                 const bool reverse = anchor > cursor;
+                 anchor = reverse ? end : start;
+                 cursor = reverse ? start : end;
+               }
+               const auto viewport = source ? tab->editor->viewportPosition() : tab->renderView->viewportPosition();
+               prose_spacing::normalize(tab->session, anchor, cursor, viewport,
+                                        window.commands_.action(QStringLiteral("format.chinese_spacing"))->text());
+             }},
         {.id = QStringLiteral("format.clear"),
          .category = CommandCategory::Format,
          .requiresEditableDocument = true,
@@ -2550,6 +2574,7 @@ const std::vector<muffin::MenuSpec>& muffin::mainMenuSpec() {
                           {.kind = MenuItem::Kind::Separator},
                           {.kind = MenuItem::Kind::Action, .commandId = QStringLiteral("image.global_settings")},
                       }},
+                 {.kind = MenuItem::Kind::Action, .commandId = QStringLiteral("format.chinese_spacing")},
                  {.kind = MenuItem::Kind::Action, .commandId = QStringLiteral("format.clear")},
              }},
             // View

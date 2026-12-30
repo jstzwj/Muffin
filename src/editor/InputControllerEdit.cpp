@@ -8,6 +8,7 @@
 #include "editor/BrushQueue.h"
 #include "editor/CursorMapper.h"
 #include "editor/SelectionController.h"
+#include "editor/ProseSpacing.h"
 #include "editor/TextEditApplier.h"
 #include "editor/TextBlockCommandBuilder.h"
 
@@ -86,7 +87,13 @@ bool InputController::editParagraph(TextBlockCommandBuilder::Operation operation
   }
 
   const TextBlockCommandBuilder builder(ctx_.session, &resolver);
-  return applyTextCommand(builder.buildTextEdit(context, operation, std::move(text)), deferThematicBreak);
+  auto command = builder.buildTextEdit(context, operation, std::move(text));
+  if (operation == TextBlockCommandBuilder::Operation::InsertText && command.hasLocalEdit()) {
+    const auto start = command.sourceStart;
+    command.fallbackSourceOffset =
+        start + prose_spacing::prepareInput(*ctx_.session, start, start, command.insertedText);
+  }
+  return applyTextCommand(command, deferThematicBreak);
 }
 
 bool InputController::applyTextCommand(const TextBlockCommandBuilder::Command& command, bool deferThematicBreak) {

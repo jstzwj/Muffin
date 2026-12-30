@@ -101,7 +101,7 @@ public:
   void selectLine();
   void selectWord();
 
-  void insertText(const QString& text);
+  void insertText(const QString& text, bool userInput = false);
   void toggleInlineMarkup(const QString& prefix, const QString& suffix);
   void replaceAllWithUndo(const QString& text);
   void replaceSelection(const QString& text);
@@ -195,7 +195,7 @@ private:
 
   const PieceTable& source() const;
   PieceTable& standaloneSource();
-  bool applyEdit(qsizetype start, qsizetype end, const QString& inserted, bool recordUndo);
+  bool applyEdit(qsizetype start, qsizetype end, const QString& inserted, bool recordUndo, qsizetype caret = -1);
   bool applyEditRecord(const EditRecord& record, bool reverse);
   void resetGeometryIndex(bool preserveScroll = true);
   void updateScrollBars();

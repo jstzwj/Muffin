@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optionally insert spaces between Chinese characters and English letters or numbers when typing or pasting. Use **Format → Normalize Chinese Text Spacing** to apply both rules to a selection or document. ([#72](https://github.com/jstzwj/Muffin/issues/72))
 - Reopening a file now returns to its last reading position, even with “Always start fresh”. Turn this off in Files preferences to clear saved positions. ([#74](https://github.com/jstzwj/Muffin/issues/74))
 
 ### Fixed

@@ -1363,6 +1363,8 @@ set(MUFFIN_UI_SOURCES
   src/editor/WordBoundary.h
   src/editor/InputControllerAutoPair.cpp
   src/editor/InputControllerSmartPunct.cpp
+  src/editor/ProseSpacing.cpp
+  src/editor/ProseSpacing.h
   src/editor/InputControllerEmoji.cpp
   src/editor/InputControllerRemoval.cpp
   src/editor/InputControllerEdit.cpp
