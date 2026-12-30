@@ -21,7 +21,7 @@ GitHub 是源码、构建与正式版本发布的主入口。所有平台统一�
 ## 发布顺序
 
 1. GitHub Actions 中各平台构建、测试及 Windows 签名全部成功。
-2. 发布脚本使用应用内置公钥验证 x64/ARM64 的 ECDSA P-256 签名，以及安装包大小、文件名和 SHA-256。
+2. 发布脚本通过 `--sign-macos` 使用现有的 `MUFFIN_UPDATE_SIGNING_KEY` 为 `Muffin-vX.Y.Z-macos-arm64.tar.gz` 生成 `Muffin-vX.Y.Z-macos-arm64.update.json`。脚本使用应用内置公钥核验 Windows 和 macOS 的 ECDSA P-256 签名、版本、架构、文件名、大小和 SHA-256。镜像任务复用这份签名。
 3. 从这批产物生成 GitHub 与 CNB 各自的 `muffin-update.json`。清单列出稳定版本及对应平台产物，地址限定到官方仓库。
 4. GitHub 发布所有原产物，并附加 GitHub 静态清单，保留旧客户端兼容。
 5. CNB 上传到版本发布；草稿可重试上传，已公开的同名附件必须与原产物一致，拒绝静默替换已发布版本文件。
@@ -31,8 +31,8 @@ GitHub 是源码、构建与正式版本发布的主入口。所有平台统一�
 发布任务跨标签串行执行。历史版本重建可补齐其附件，但不能把固定清单指向比当前更旧的版本。
 上传中途失败可以重跑；未通过公开下载核验时，不推进更新入口。
 
-静态发现清单通过 HTTPS 分发，其作用是发现版本与地址。它不代替安装授权：Windows 更新器仍下载并验证已有的
-`.update.json` 签名清单，再下载及校验安装包；切换镜像也不会跳过签名或哈希验证。
+静态发现清单通过 HTTPS 提供版本与地址。Windows 和 macOS 客户端先验证
+`.update.json` 的签名，再下载及校验安装包。Windows 使用 P1363 格式签名，macOS 的 Security.framework 使用 X9.62 DER 格式。
 两边复用同一批字节及原签名，迁移不更换用户已有的信任公钥。
 
 ## 客户端行为
@@ -43,7 +43,8 @@ GitHub 是源码、构建与正式版本发布的主入口。所有平台统一�
 - 403/429 尊重 `Retry-After`，暂时跳过对应源；自动检查连续失败后退避，最多到 24 小时。
 - 手动检查失败给出可读提示，启动时检查保持静默。
 - CNB 安装包或签名清单网络下载失败时，从相同 GitHub 版本附件重新下载，文件从零写入；签名或哈希错误直接拒绝安装。
-- 非 Windows 安装版保持发布页下载方式，默认进入 CNB 对应版本页；GitHub 仍保留全部产物。
+- macOS 支持安装在可写的 `/Applications/Muffin.app` 或 `~/Applications/Muffin.app` 的 Apple 芯片版。用户确认重启后，客户端在同一卷暂存新版，校验应用标识、版本和代码签名，运行 `--version`，再检查各窗口的未保存更改。取消保存会保留原应用。退出编辑器后原子交换两个应用包，若无法启动新进程就交换回原版并重新打开。
+- 旧版客户端首次升级仍需手动安装。仅提供未签名 Mac 压缩包的旧版发布、其他安装位置、Windows 便携版和 Linux 使用发布页下载。
 
 旧版本客户端的检查地址编译在原程序中，必须先升级到包含本次改动的版本，才能改走新入口。
 
@@ -60,7 +61,7 @@ python scripts/publish_cnb_release.py --tag vX.Y.Z --assets build/mirror-assets 
 生成的 `github/muffin-update.json` 也应作为同一个 GitHub Release 的附件上传，供备用检查入口使用。
 
 离线发布测试：`python scripts/test_publish_cnb_release.py`。
-客户端回归：`ctest --preset conan-release --output-on-failure -R MuffinWindowsUpdateTest`。
+客户端回归可运行 `ctest --preset conan-release --output-on-failure -R 'Muffin(Windows|Mac)UpdateTest'`。
 
 ## 平台边界
 

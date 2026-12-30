@@ -41,7 +41,14 @@ bool muffin::UpdateChecker::acceptCatalog(const QByteArray& data, QObject* reque
   const auto object = document.object();
   if (error.error != QJsonParseError::NoError || object.value(QStringLiteral("schema")).toInt() != 1)
     return false;
-  auto release = UpdatePackage::release(object, UpdatePackage::architectureName());
+#ifdef Q_OS_MACOS
+  constexpr auto target = UpdateTarget::MacOS;
+#elif defined(Q_OS_WIN)
+  constexpr auto target = UpdateTarget::Windows;
+#else
+  constexpr auto target = UpdateTarget::ReleasePage;
+#endif
+  auto release = UpdatePackage::release(object, UpdatePackage::architectureName(), target);
   if (!release)
     return false;
   const auto current = QVersionNumber::fromString(QApplication::applicationVersion());

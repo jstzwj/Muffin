@@ -1,6 +1,6 @@
 #include "app/UpdatePackage.h"
 #include "app/UpdateChecker.h"
-#include "app/WindowsUpdater.h"
+#include "app/AppUpdater.h"
 #include "app/MainWindow.h"
 #include "../TestUtils.h"
 
@@ -257,16 +257,49 @@ struct UpdateCheckerTestAccess {
   }
 };
 
-struct WindowsUpdaterTestAccess {
+struct AppUpdaterTestAccess {
+  static void dialogActions() {
+    AppUpdater updater;
+    updater.showUpdate({QStringLiteral("9.8.7"), {}, {}, {}, 1024});
+    auto* dialog = updater.dialog_.data();
+    require(dialog->findChildren<QPushButton*>().size() == 2, "the in-app updater only offers its own actions");
+    const auto checkFit = [dialog](QPushButton* button) {
+      const QRect bounds(button->mapTo(dialog, QPoint()), button->size());
+      require(button->isVisible() && button->width() >= button->sizeHint().width() && dialog->rect().contains(bounds),
+              "the entire update button fits at its native size");
+    };
+    QCoreApplication::processEvents();
+    checkFit(updater.primary_);
+    checkFit(updater.cancel_);
+
+    updater.state_ = AppUpdater::State::Downloading;
+    updater.refresh();
+    QCoreApplication::processEvents();
+    require(updater.primary_->isHidden() && updater.cancel_->text() == AppUpdater::tr("Cancel Download"),
+            "only cancellation is offered during a download");
+    checkFit(updater.cancel_);
+
+    // Exercise an action row wider than the initial dialog, as with long translations.
+    auto font = updater.primary_->font();
+    font.setPointSize(24);
+    updater.primary_->setFont(font);
+    updater.cancel_->setFont(font);
+    updater.state_ = AppUpdater::State::Ready;
+    updater.refresh();
+    QCoreApplication::processEvents();
+    checkFit(updater.primary_);
+    checkFit(updater.cancel_);
+  }
+
   static int handoffChild() {
     const bool cancel = QCoreApplication::arguments().contains(QStringLiteral("cancel"));
-    auto& updater = WindowsUpdater::instance();
+    auto& updater = AppUpdater::instance();
     MainWindow window;
     window.show();
     updater.showUpdate({QStringLiteral("9.8.7"), {}, {}, {}, 1024}, &window);
     require(window.prepareUpdateClose(), "clean document window prepares to close");
     window.setEnabled(false);
-    updater.state_ = WindowsUpdater::State::Preparing;
+    updater.state_ = AppUpdater::State::Preparing;
     QTemporaryDir staging;
     require(staging.isValid(), "isolated handoff marker directory exists");
     const auto ready = staging.filePath(QStringLiteral("update.ready"));
@@ -285,9 +318,9 @@ struct WindowsUpdaterTestAccess {
     QTimer cancellation;
     if (cancel) {
       QObject::connect(&cancellation, &QTimer::timeout, qApp, [&] {
-        if (updater.state_ != WindowsUpdater::State::Ready)
+        if (updater.state_ != AppUpdater::State::Ready)
           return;
-        require(updater.state_ == WindowsUpdater::State::Ready && !updater.restartPending() && window.isVisible() &&
+        require(updater.state_ == AppUpdater::State::Ready && !updater.restartPending() && window.isVisible() &&
                     window.isEnabled() && updater.dialog_->isVisible() && updater.primary_->isEnabled(),
                 "canceled handoff restores editing and offers restart without closing documents");
         qApp->exit(0);
@@ -304,7 +337,7 @@ struct WindowsUpdaterTestAccess {
     require(decision.open(QIODevice::ReadOnly) && decision.readAll() == (cancel ? "cancel" : "install"),
             "only the committed handoff authorizes installation");
     if (!cancel) {
-      require(updater.state_ == WindowsUpdater::State::Exiting && updater.restartPending() && !window.isVisible() &&
+      require(updater.state_ == AppUpdater::State::Exiting && updater.restartPending() && !window.isVisible() &&
                   (!updater.dialog_ || !updater.dialog_->isVisible()),
               "approved shutdown closes every owned window while retaining the file-open guard");
     }
@@ -330,7 +363,7 @@ struct WindowsUpdaterTestAccess {
     const QByteArray body(128 * 1024, 'x');
     for (int scenario = 0; scenario != 4; ++scenario) {
       HttpFixture server(body, scenario == 3 ? 404 : 200, scenario == 2 ? body.size() * 2 : -1);
-      WindowsUpdater updater;
+      AppUpdater updater;
       updater.release_ = {QStringLiteral("9.8.7"), {}, server.url(), {}, body.size()};
       updater.package_ = UpdatePackage{
           QStringLiteral("9.8.7"),
@@ -338,63 +371,68 @@ struct WindowsUpdaterTestAccess {
           {},
           body.size(),
           QCryptographicHash::hash(scenario == 1 ? QByteArray("wrong") : body, QCryptographicHash::Sha256)};
-      updater.state_ = WindowsUpdater::State::Downloading;
+      updater.state_ = AppUpdater::State::Downloading;
       updater.downloadInstaller();
-      waitUntil([&] { return updater.state_ != WindowsUpdater::State::Downloading; });
-      require(updater.state_ == (scenario == 0 ? WindowsUpdater::State::Ready : WindowsUpdater::State::Failed),
+      waitUntil([&] { return updater.state_ != AppUpdater::State::Downloading; });
+      require(updater.state_ == (scenario == 0 ? AppUpdater::State::Ready : AppUpdater::State::Failed),
               "only a complete, matching HTTP 200 download becomes installable");
       if (scenario == 0) {
+#ifdef Q_OS_MACOS
+        const auto stagedPath = updater.staging_->filePath(QStringLiteral("update.tar.gz"));
+#else
         const auto stagedPath = updater.staging_->filePath(QStringLiteral("update.exe"));
+#endif
         const auto package = updater.package_;
-        updater.state_ = WindowsUpdater::State::Installing;
+        updater.state_ = AppUpdater::State::Installing;
         updater.failRestart(QStringLiteral("handoff failed"));
-        require(updater.state_ == WindowsUpdater::State::Ready && !updater.restartPending() &&
+        require(updater.state_ == AppUpdater::State::Ready && !updater.restartPending() &&
                     updater.label_->text() == QStringLiteral("handoff failed") && updater.primary_->isEnabled() &&
-                    updater.primary_->text() == WindowsUpdater::tr("Restart and Update"),
+                    updater.primary_->text() == AppUpdater::tr("Restart and Update"),
                 "handoff failure releases the restart guard and offers restart, with the error visible");
         QFile staged(stagedPath);
         require(updater.package_->sha256 == package->sha256 && staged.open(QIODevice::ReadOnly) &&
                     staged.readAll() == body,
                 "retry retains the verified installer instead of requiring another download");
         updater.download();
-        require(updater.state_ == WindowsUpdater::State::Ready && !updater.reply_,
+        require(updater.state_ == AppUpdater::State::Ready && !updater.reply_,
                 "a retryable handoff failure cannot accidentally start another download");
       }
       if (updater.dialog_)
         delete updater.dialog_.data();
     }
-    WindowsUpdater updater;
+    AppUpdater updater;
     HttpFixture oversized(QByteArray(20000, 'a'));
-    updater.state_ = WindowsUpdater::State::Downloading;
+    updater.state_ = AppUpdater::State::Downloading;
     bool completed = false;
     updater.get(oversized.url(), 16384, [&](const QByteArray&) { completed = true; });
-    waitUntil([&] { return updater.state_ == WindowsUpdater::State::Failed; });
+    waitUntil([&] { return updater.state_ == AppUpdater::State::Failed; });
     require(!completed, "oversized manifest never reaches verification");
     HttpFixture proxyError(QByteArray(20000, '<'), 403);
-    updater.state_ = WindowsUpdater::State::Downloading;
+    updater.state_ = AppUpdater::State::Downloading;
     updater.get(proxyError.url(), 16384, [&](const QByteArray&) { completed = true; });
-    waitUntil([&] { return updater.state_ == WindowsUpdater::State::Failed; });
-    require(!completed && updater.error_ != WindowsUpdater::tr("The update manifest is too large."),
+    waitUntil([&] { return updater.state_ == AppUpdater::State::Failed; });
+    require(!completed && updater.error_ != AppUpdater::tr("The update manifest is too large."),
             "large proxy error pages remain network failures instead of being parsed as update manifests");
-    updater.state_ = WindowsUpdater::State::Downloading;
+    updater.state_ = AppUpdater::State::Downloading;
     updater.get(oversized.url(), 16384, [&](const QByteArray&) { completed = true; });
     updater.cancel();
     QCoreApplication::processEvents();
-    require(!completed && updater.state_ == WindowsUpdater::State::Available, "cancel cannot race into installation");
+    require(!completed && updater.state_ == AppUpdater::State::Available, "cancel cannot race into installation");
   }
 };
 } // namespace muffin
 
 int runWindowsUpdateHandoffTest() {
-  return muffin::WindowsUpdaterTestAccess::handoffChild();
+  return muffin::AppUpdaterTestAccess::handoffChild();
 }
 
 void runWindowsUpdateTests() {
+  runTest("dialogActions", muffin::AppUpdaterTestAccess::dialogActions);
   runTest("staticCatalogsAndBackoff", muffin::UpdateCheckerTestAccess::catalogs);
   runTest("assetSelection", assetSelection);
 #ifdef Q_OS_WIN
   runTest("signatureValidation", signatureValidation);
 #endif
-  runTest("downloads", muffin::WindowsUpdaterTestAccess::downloads);
-  runTest("handoffExit", muffin::WindowsUpdaterTestAccess::handoffExit);
+  runTest("downloads", muffin::AppUpdaterTestAccess::downloads);
+  runTest("handoffExit", muffin::AppUpdaterTestAccess::handoffExit);
 }

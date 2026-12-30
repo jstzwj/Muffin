@@ -546,10 +546,11 @@ jobs:
         with:
           path: release-artifacts
 
-      - name: Prepare static update catalogs
+      - name: Sign the macOS archive and prepare static update catalogs
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-        run: python scripts/publish_cnb_release.py --tag "$RELEASE_TAG" --assets release-artifacts --output update-metadata --prepare-only
+          MUFFIN_UPDATE_SIGNING_KEY: ${{ secrets.MUFFIN_UPDATE_SIGNING_KEY }}
+        run: python scripts/publish_cnb_release.py --tag "$RELEASE_TAG" --assets release-artifacts --output update-metadata --prepare-only --sign-macos
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2

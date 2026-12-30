@@ -60,32 +60,73 @@ def artifact_files(directory, tag):
     return result
 
 
-def verify_windows_packages(files, tag, public_key_path):
-    from cryptography.hazmat.primitives import hashes
-    from cryptography.hazmat.primitives.asymmetric import ec, utils
+def update_public_key(public_key_path):
+    from cryptography.hazmat.primitives.asymmetric import ec
 
     blob = bytes.fromhex(public_key_path.read_text().strip())
     if len(blob) != 72 or blob[:8] != bytes.fromhex("4543533120000000"):
         raise PublishError("Invalid embedded update public key")
-    key = ec.EllipticCurvePublicNumbers(int.from_bytes(blob[8:40], "big"), int.from_bytes(blob[40:], "big"), ec.SECP256R1()).public_key()
+    return ec.EllipticCurvePublicNumbers(int.from_bytes(blob[8:40], "big"), int.from_bytes(blob[40:], "big"), ec.SECP256R1()).public_key()
+
+
+def update_metadata(installer, tag, arch):
+    return {"schema": 1, "version": tag[1:], "architecture": arch, "fileName": installer.name,
+            "size": installer.stat().st_size, "sha256": sha256(installer)}
+
+
+def sign_macos_package(files, tag, public_key_path):
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    stem = f"Muffin-{tag}-macos-arm64"
+    archive = files.get(stem + ".tar.gz")
+    if not archive:
+        raise PublishError("Missing macOS arm64 archive")
+    # The existing Actions secret is a CNG P-256 private blob: header, X, Y, D.
+    blob = base64.b64decode(os.environ.get("MUFFIN_UPDATE_SIGNING_KEY", ""), validate=True)
+    if len(blob) != 104 or blob[:8] != bytes.fromhex("4543533220000000"):
+        raise PublishError("Missing or invalid update signing key")
+    key = ec.derive_private_key(int.from_bytes(blob[72:], "big"), ec.SECP256R1())
+    if key.public_key() != update_public_key(public_key_path):
+        raise PublishError("Signing key does not match the embedded update public key")
+    payload = json.dumps(update_metadata(archive, tag, "arm64"), separators=(",", ":")).encode()
+    # Security.framework accepts X9.62 DER signatures on all supported macOS versions.
+    signature = key.sign(payload, ec.ECDSA(hashes.SHA256(), deterministic_signing=True))
+    manifest = archive.with_name(stem + ".update.json")
+    envelope = {"payload": base64.b64encode(payload).decode(), "signature": base64.b64encode(signature).decode()}
+    manifest.write_text(json.dumps(envelope, separators=(",", ":")), encoding="utf-8")
+    files[manifest.name] = manifest
+
+
+def verify_packages(files, tag, public_key_path):
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.asymmetric import ec, utils
+
+    key = update_public_key(public_key_path)
+    packages = []
     for arch in ("x64", "arm64"):
         stem = f"Muffin-Setup-{tag[1:]}-windows-{arch}"
-        installer, manifest = files.get(stem + ".exe"), files.get(stem + ".update.json")
+        packages.append((stem, ".exe", arch))
+    mac_stem = f"Muffin-{tag}-macos-arm64"
+    if mac_stem + ".update.json" in files:
+        packages.append((mac_stem, ".tar.gz", "arm64"))
+    for stem, suffix, arch in packages:
+        installer, manifest = files.get(stem + suffix), files.get(stem + ".update.json")
         if not installer or not manifest:
-            raise PublishError(f"Missing signed Windows {arch} update")
+            raise PublishError(f"Missing signed update: {stem}")
         envelope = json.loads(manifest.read_bytes())
         payload = base64.b64decode(envelope["payload"], validate=True)
         signature = base64.b64decode(envelope["signature"], validate=True)
-        if len(signature) != 64:
-            raise PublishError(f"Invalid {arch} signature length")
+        if suffix == ".exe":
+            if len(signature) != 64:
+                raise PublishError(f"Invalid {arch} signature length")
+            signature = utils.encode_dss_signature(int.from_bytes(signature[:32], "big"), int.from_bytes(signature[32:], "big"))
         try:
-            key.verify(utils.encode_dss_signature(int.from_bytes(signature[:32], "big"), int.from_bytes(signature[32:], "big")), payload, ec.ECDSA(hashes.SHA256()))
+            key.verify(signature, payload, ec.ECDSA(hashes.SHA256()))
         except Exception as error:
-            raise PublishError(f"Invalid {arch} update signature") from error
-        expected = {"schema": 1, "version": tag[1:], "architecture": arch, "fileName": installer.name,
-                    "size": installer.stat().st_size, "sha256": sha256(installer)}
-        if json.loads(payload) != expected:
-            raise PublishError(f"Signed {arch} metadata does not match the installer")
+            raise PublishError(f"Invalid update signature: {stem}") from error
+        if json.loads(payload) != update_metadata(installer, tag, arch):
+            raise PublishError(f"Signed metadata does not match {installer.name}")
 
 
 def catalog(files, tag, source):
@@ -224,10 +265,13 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("update-metadata"))
     parser.add_argument("--public-key", type=Path, default=Path(__file__).resolve().parents[1] / "resources/update-public-key.txt")
     parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--sign-macos", action="store_true")
     args = parser.parse_args()
     version(args.tag)
     files = artifact_files(args.assets, args.tag)
-    verify_windows_packages(files, args.tag, args.public_key)
+    if args.sign_macos:
+        sign_macos_package(files, args.tag, args.public_key)
+    verify_packages(files, args.tag, args.public_key)
     write_catalog(args.output / "github", catalog(files, args.tag, "github"))
     cnb_catalog = write_catalog(args.output / "cnb", catalog(files, args.tag, "cnb"))
     if not args.prepare_only:
