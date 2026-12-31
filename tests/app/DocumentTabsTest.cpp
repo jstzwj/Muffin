@@ -3101,8 +3101,13 @@ void workspaceSidebarWidth() {
   toggle->trigger();
   waitUntil([&] { return !sidebar->isVisible(); }, "sidebar hide animation completes");
   find->trigger();
-  waitUntil([&] { return sidebar->isVisible() && sidebar->minimumWidth() == SidebarWidget::kMinimumWidth; },
-            "sidebar search opening animation completes");
+  // The animation locks both bounds to each frame's width, which can equal kMinimumWidth mid-slide.
+  waitUntil(
+      [&] {
+        return sidebar->isVisible() && sidebar->minimumWidth() == SidebarWidget::kMinimumWidth &&
+               sidebar->maximumWidth() == SidebarWidget::kMaximumWidth;
+      },
+      "sidebar search opening animation completes");
   require(sidebar->width() == width, "reopening search restores the user's sidebar width");
   files->click();
   require(sidebar->width() == width, "returning to files retains a wide search sidebar");
