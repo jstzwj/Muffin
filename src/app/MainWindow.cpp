@@ -541,12 +541,15 @@ void muffin::MainWindow::setupUi() {
 }
 
 void muffin::MainWindow::setupMenuBar() {
+#ifndef Q_OS_MACOS
+  // On macOS leave QMainWindow's default menu bar connected to the system menu.
   if (!integratedMenuBar_) {
     integratedMenuBar_ = new IntegratedMenuBar(this);
     integratedMenuBar_->setLogoIcon(windowIcon().isNull() ? QApplication::windowIcon() : windowIcon());
     integratedMenuBar_->setIntegratedChromeEnabled(integratedFrameEnabled_);
     setMenuBar(integratedMenuBar_);
   }
+#endif
   commands_.clearActions();
   menuBar()->clear();
   qDeleteAll(actionGroups_);
