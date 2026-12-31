@@ -4025,6 +4025,12 @@ void chromeAppearanceUsesSharedMetrics() {
   }
 #endif
   Fixture f;
+#ifdef Q_OS_MACOS
+  if (QGuiApplication::platformName() == "cocoa") {
+    require(f.window.menuBar()->isNativeMenuBar() && !f.window.menuBar()->actions().isEmpty(),
+            "macOS publishes the main window's menus to the system menu bar");
+  }
+#endif
   for (int i = 0; i < 48; ++i)
     f.file(QStringLiteral("笔记-%1.md").arg(i, 2, 10, QLatin1Char('0')), "# Note\n");
   auto* reading =
