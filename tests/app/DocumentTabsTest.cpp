@@ -1699,12 +1699,21 @@ void chineseSpacingCommand() {
     if (source)
       action(f.window, mode == DocumentViewMode::Source ? "Source Code Mode" : "Source and Preview")->trigger();
     auto* normalize = action(f.window, "Normalize Chinese Text Spacing");
+    const auto waitForCommand = [&] {
+      // The window refreshes actions on a queued turn after layout finishes.
+      // Triggering a still-disabled action after undo silently skips normalization.
+      waitUntil(
+          [&] {
+            return !tab->session.isBatchPending() && !tab->renderView->isLayoutPending() && normalize->isEnabled();
+          },
+          "manual spacing command is ready");
+    };
     const auto expect = [&](const QString& expected) {
-      waitUntil([&] { return !tab->session.isBatchPending() && !tab->renderView->isLayoutPending(); },
-                "manual spacing completes");
+      waitForCommand();
       require(tab->session.markdownText().toString() == expected,
               "manual spacing mismatch: " + tab->session.markdownText().toString());
     };
+    waitForCommand();
     const auto start = original.indexOf("第二");
     if (source)
       tab->editor->setSelection(start + 6, start);
