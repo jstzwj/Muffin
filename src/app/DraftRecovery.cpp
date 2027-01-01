@@ -100,7 +100,8 @@ QString DraftRecovery::snapshotPath(const QString& key) const {
   return directory_ + QLatin1Char('/') + key + QStringLiteral(".draft");
 }
 
-bool DraftRecovery::snapshot(const QString& markdownText, const QString& sourceFilePath, const QString& draftKey) {
+bool DraftRecovery::snapshot(const QString& markdownText, const QString& sourceFilePath, const QString& draftKey,
+                             const QDateTime& sourceModified, qint64 sourceSize) {
   muffin::diag::ScopedPerfProbe perf("draft.writeSnapshot", draftPerf());
   if (directory_.isEmpty() || !QDir().mkpath(directory_)) {
     return false;
@@ -113,6 +114,12 @@ bool DraftRecovery::snapshot(const QString& markdownText, const QString& sourceF
   }();
   QJsonObject meta;
   meta[QStringLiteral("sourcePath")] = sourceFilePath;
+  // Capture the baseline from the editing session. A fresh stat here could
+  // incorrectly bless an external change that happened before the snapshot.
+  if (sourceModified.isValid() && sourceSize >= 0) {
+    meta[QStringLiteral("sourceModified")] = sourceModified.toMSecsSinceEpoch();
+    meta[QStringLiteral("sourceSize")] = sourceSize;
+  }
   meta[QStringLiteral("timestamp")] = QDateTime::currentMSecsSinceEpoch();
   meta[QStringLiteral("charCount")] = qint64(markdownText.size());
   meta[QStringLiteral("bytes")] = qint64(bytes.size());
@@ -173,6 +180,9 @@ QVector<DraftRecovery::PendingDraft> DraftRecovery::pendingDrafts() const {
     d.key = key;
     d.atomicSnapshot = atomic;
     d.sourcePath = meta.value(QStringLiteral("sourcePath")).toString();
+    if (meta.value(QStringLiteral("sourceModified")).isDouble())
+      d.sourceModified = QDateTime::fromMSecsSinceEpoch(meta.value(QStringLiteral("sourceModified")).toInteger());
+    d.sourceSize = meta.value(QStringLiteral("sourceSize")).toInteger(-1);
     d.timestamp = qint64(meta.value(QStringLiteral("timestamp")).toDouble());
     d.charCount = qsizetype(meta.value(QStringLiteral("charCount")).toDouble());
     drafts.append(std::move(d));
@@ -247,5 +257,5 @@ bool muffin::DraftRecovery::snapshotSession(const DocumentSession& session, cons
     muffin::diag::ScopedPerfProbe perf("draft.materialize", draftPerf());
     return session.markdownText().toString();
   }();
-  return snapshot(text, session.filePath(), draftKey);
+  return snapshot(text, session.filePath(), draftKey, session.fileBaselineMtime(), session.fileBaselineSize());
 }

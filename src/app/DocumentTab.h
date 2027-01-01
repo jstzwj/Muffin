@@ -88,7 +88,7 @@ public:
   bool pendingImportCopy = false;
   QPointer<DocumentTab> openReturnTab;
   std::optional<QString> pendingRecoveredDraftText;
-  QString pendingRecoveredDraftKey;
+  DraftRecovery::PendingDraft pendingRecoveredDraft;
   QStackedWidget* viewStack = nullptr;
   QSplitter* viewSplitter = nullptr;
   EditorView* renderView = nullptr;

@@ -583,7 +583,24 @@ bool muffin::MainWindow::offerDraftRecovery() {
   // Drop crash-leftover half-pairs; complete drafts with missing sources can
   // still be recovered into untitled documents.
   drafts_.pruneOrphaned();
-  const QVector<DraftRecovery::PendingDraft> drafts = drafts_.pendingDrafts();
+  // Preferences can open this dialog while a live editor is still writing
+  // snapshots. Do not offer those keys for either restore or discard.
+  const auto activeKeys = [] {
+    QSet<QString> keys;
+    for (auto* widget : QApplication::topLevelWidgets()) {
+      if (auto* window = qobject_cast<MainWindow*>(widget)) {
+        for (const auto* document : window->documentTabs()) {
+          keys.insert(document->draftKey);
+          if (document->pendingRecoveredDraftText)
+            keys.insert(document->pendingRecoveredDraft.key);
+        }
+      }
+    }
+    return keys;
+  };
+  auto drafts = drafts_.pendingDrafts();
+  const auto active = activeKeys();
+  drafts.removeIf([&](const auto& draft) { return active.contains(draft.key); });
   if (drafts.isEmpty()) {
     return false;
   }
@@ -631,14 +648,19 @@ bool muffin::MainWindow::offerDraftRecovery() {
   QObject::connect(laterBtn, &QPushButton::clicked, &dialog, [&dialog] { dialog.done(int(QDialog::Rejected)); });
 
   const int result = dialog.exec();
+  // The modal event loop may have changed which windows own a draft.
+  const auto owned = activeKeys();
   bool restoredAny = false;
   if (result == Restore) {
     if (list->currentItem() != nullptr) {
-      restoredAny = restoreDraft(list->currentItem()->data(Qt::UserRole).value<DraftRecovery::PendingDraft>());
+      const auto draft = list->currentItem()->data(Qt::UserRole).value<DraftRecovery::PendingDraft>();
+      if (!owned.contains(draft.key))
+        restoredAny = restoreDraft(draft);
     }
   } else if (result == Discard) {
     for (const DraftRecovery::PendingDraft& d : drafts) {
-      drafts_.discard(d);
+      if (!owned.contains(d.key))
+        drafts_.discard(d);
     }
   }
   // Later / window close: leave the drafts in place for the next launch.
@@ -651,31 +673,39 @@ bool muffin::MainWindow::restoreDraft(const DraftRecovery::PendingDraft& draft) 
   if (!loaded) {
     return false;
   }
-  if (!draft.sourcePath.isEmpty() && QFileInfo(draft.sourcePath).isFile() && !isPathOpen(draft.sourcePath)) {
-    // Reopen the on-disk file (restores path and undo history), then overlay the
-    // recovered content and mark it modified — the recovered text is the newer version.
+  const QFileInfo source(draft.sourcePath);
+  if (!draft.sourcePath.isEmpty() && source.isFile() && draft.matchesSource(source.lastModified(), source.size()) &&
+      !isPathOpen(draft.sourcePath)) {
     if (!openFile(draft.sourcePath)) {
       return false;
     }
     if (!tab_->pendingOpenPath.isEmpty()) {
       // Keep the recovery snapshot intact if the user cancels the file warning.
       tab_->pendingRecoveredDraftText = content;
-      tab_->pendingRecoveredDraftKey = draft.key;
+      tab_->pendingRecoveredDraft = draft;
       return true;
     }
     tab_->pendingViewState.reset();
-    tab_->session.setMarkdownText(content, true);
-  } else {
-    // Untitled draft, or the source file no longer exists: load into a new untitled doc.
-    if (!startNewDocument()) {
-      return false;
-    }
-    tab_->session.setMarkdownText(content, true);
+  } else if (!startNewDocument()) {
+    return false;
   }
-  tab_->draftKey = draft.key;
+  applyRecoveredDraft(tab_, draft, content);
+  return true;
+}
+
+void muffin::MainWindow::applyRecoveredDraft(DocumentTab* document, const DraftRecovery::PendingDraft& draft,
+                                             QString content) {
+  // Recheck after reading, including when a file-open warning delayed the read.
+  // Never let either autosave path write an unverified draft to the source.
+  auto& session = document->session;
+  if (!session.filePath().isEmpty() && !draft.matchesSource(session.fileBaselineMtime(), session.fileBaselineSize())) {
+    session.setFilePath({});
+    session.setFileFormat({});
+  }
+  session.setMarkdownText(std::move(content), true);
+  document->draftKey = draft.key;
   // The restored draft becomes the active document; its key is reused by the next
   // snapshot, so we don't discard here.
-  return true;
 }
 
 bool muffin::MainWindow::isDocumentModified() const {
@@ -1283,8 +1313,7 @@ bool muffin::MainWindow::maybeSaveChanges() {
   if (choice == QMessageBox::Save) {
     return tab_->fileController.save(tab_->session, this) == SaveOutcome::Saved; // save() emits documentBecameClean.
   }
-  // Discard: the user explicitly abandoned the unsaved work — drop its recovery
-  // draft so the next launch doesn't offer to restore what was just thrown away.
-  clearDraftSnapshot(tab_->session.filePath(), tab_->draftKey);
+  // Consent to discard is provisional. A later tab can still cancel the close,
+  // update or deletion. Only the caller committing the operation retires drafts.
   return true;
 }

@@ -534,11 +534,12 @@ class AnswerPrompts {
 public:
   QTimer timer;
   int count = 0;
-  explicit AnswerPrompts(QMessageBox::StandardButton answer) {
+  explicit AnswerPrompts(QMessageBox::StandardButton first, QMessageBox::StandardButton next = QMessageBox::NoButton) {
     timer.setInterval(5);
-    QObject::connect(&timer, &QTimer::timeout, &timer, [this, answer] {
+    QObject::connect(&timer, &QTimer::timeout, &timer, [this, first, next] {
       if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
         ++count;
+        const auto answer = count == 1 || next == QMessageBox::NoButton ? first : next;
         require(box->button(answer) != nullptr,
                 QStringLiteral("Unexpected dialog: %1 — %2").arg(box->windowTitle(), box->text()));
         box->button(answer)->click();
@@ -4829,6 +4830,112 @@ void sourceStateAndKeyboardNavigation() {
           "opening a file preserves an empty draft's redo history");
 }
 
+void chooseDraftAction(MainWindow& window, const QString& label, int expectedCount = 1) {
+  QTimer::singleShot(0, &window, [label, expectedCount] {
+    auto* dialog = QApplication::activeModalWidget();
+    require(dialog, "draft dialog visible");
+    auto* list = dialog->findChild<QListWidget*>();
+    require(list && list->count() == expectedCount, "expected recoverable drafts");
+    for (auto* button : dialog->findChildren<QPushButton*>()) {
+      if (button->text() == label) {
+        button->click();
+        return;
+      }
+    }
+    require(false, "draft action found");
+  });
+}
+
+void recoveryUsesOriginalFileBaseline() {
+  SettingsOverride autosave("files/autoSave", true), onSwitch("files/autoSaveOnSwitch", true);
+  for (int scenario = 0; scenario < 3; ++scenario) {
+    Fixture f;
+    const auto path = f.file("note.md", "original\n");
+    const auto key = DraftRecovery::createDraftKey();
+    DraftRecovery recovery;
+    DocumentSession original;
+    original.setFilePath(path);
+    original.recordFileBaseline();
+    original.setMarkdownText("draft\n", true);
+    if (scenario == 1)
+      f.file("note.md", "external change\n");
+    if (scenario == 2) {
+      require(recovery.snapshot("draft\n", path, key), "legacy draft with no baseline");
+    } else {
+      DraftSnapshotWriter writer;
+      require(writer.request(original, key), "queue snapshot using the editing baseline");
+      writer.waitForDone();
+    }
+    chooseDraftAction(f.window, "Restore");
+    require(f.window.offerDraftRecovery(), "restore draft");
+    auto* restored = f.current();
+    require(restored->session.markdownText().toString() == "draft\n" && restored->session.document().isModified(),
+            "recover all unsaved content");
+    require(scenario == 0 ? restored->session.filePath() == path : restored->session.filePath().isEmpty(),
+            "only reattach drafts with a matching original baseline");
+    QMetaObject::invokeMethod(restored->autoSaveTimer, "timeout", Qt::DirectConnection);
+    f.open(f.file("next.md", "next\n"));
+    require(contents(path) == (scenario == 0   ? "draft\n"
+                               : scenario == 1 ? "external change\n"
+                                               : "original\n"),
+            "neither autosave path overwrites unverified disk content");
+  }
+}
+
+void cancelAfterDiscardPreservesRecovery() {
+  for (bool updating : {false, true}) {
+    Fixture f;
+    auto* a = f.open(f.file("a.md", "A\n"));
+    a->editorController.applyMarkdownTextWithUndo("dirty A", "edit");
+    auto* b = f.open(f.file("b.md", "B\n"));
+    b->editorController.applyMarkdownTextWithUndo("dirty B", "edit");
+    DraftRecovery recovery;
+    for (auto* tab : {a, b})
+      QMetaObject::invokeMethod(tab->draftTimer, "timeout", Qt::DirectConnection);
+    waitUntil(
+        [&] {
+          return a->lastDraftSnapshotRevision == a->session.document().revision() &&
+                 b->lastDraftSnapshotRevision == b->session.document().revision();
+        },
+        "drafts persisted before close");
+    {
+      AnswerPrompts answer(QMessageBox::Discard, QMessageBox::Cancel);
+      require(!(updating ? f.window.prepareUpdateClose() : f.window.close()) && answer.count == 2,
+              "second tab vetoes close");
+    }
+    // A newer B snapshot is a barrier for earlier operations on the serial writer.
+    b->editorController.applyMarkdownTextWithUndo("dirty B again", "edit");
+    QMetaObject::invokeMethod(b->draftTimer, "timeout", Qt::DirectConnection);
+    waitUntil([&] { return b->lastDraftSnapshotRevision == b->session.document().revision(); }, "writer settled");
+    require(recovery.pendingDrafts().size() == 2, "cancel keeps both recovery copies");
+    AnswerPrompts discard(QMessageBox::Discard);
+    f.close(a);
+    waitUntil([&] { return recovery.pendingDrafts().size() == 1; }, "an accepted tab close retires its draft");
+    require(f.window.close(), "accept window close");
+    waitUntil([&] { return recovery.pendingDrafts().isEmpty(); }, "accepted window close retires remaining drafts");
+  }
+}
+
+void recoveryExcludesLiveWindowDrafts() {
+  Fixture a, b;
+  DraftRecovery recovery;
+  auto* live = a.current();
+  live->editorController.applyMarkdownTextWithUndo("active", "edit");
+  QMetaObject::invokeMethod(live->draftTimer, "timeout", Qt::DirectConnection);
+  waitUntil([&] { return live->lastDraftSnapshotRevision == live->session.document().revision(); }, "live draft");
+  require(recovery.snapshot("old", {}, DraftRecovery::createDraftKey()), "previous-session snapshot");
+  chooseDraftAction(b.window, "Discard All");
+  require(!b.window.offerDraftRecovery(), "discard only old drafts");
+  const auto remaining = recovery.pendingDrafts();
+  require(remaining.size() == 1 && remaining.front().key == live->draftKey, "another window keeps its snapshot");
+  require(recovery.snapshot("restore me", {}, DraftRecovery::createDraftKey()), "additional old draft");
+  chooseDraftAction(a.window, "Restore");
+  require(a.window.offerDraftRecovery() && a.current()->draftKey != live->draftKey &&
+              a.current()->session.markdownText().toString() == "restore me",
+          "restore never shares the live key");
+  require(!b.window.offerDraftRecovery(), "restored and live drafts are both reserved");
+}
+
 void closesWithSaveDiscardAndCancel() {
   Fixture f;
   const QString path = f.file(QStringLiteral("a.md"), QStringLiteral("A\n"));
@@ -6081,6 +6188,9 @@ int main(int argc, char** argv) {
   runTest("retainsDocumentsAndRenderState", retainsDocumentsAndRenderState);
   runTest("sourceStateAndKeyboardNavigation", sourceStateAndKeyboardNavigation);
   runTest("sourceLayoutUsesAvailableWorkspace", sourceLayoutUsesAvailableWorkspace);
+  runTest("recoveryUsesOriginalFileBaseline", recoveryUsesOriginalFileBaseline);
+  runTest("cancelAfterDiscardPreservesRecovery", cancelAfterDiscardPreservesRecovery);
+  runTest("recoveryExcludesLiveWindowDrafts", recoveryExcludesLiveWindowDrafts);
   runTest("closesWithSaveDiscardAndCancel", closesWithSaveDiscardAndCancel);
   runTest("backgroundLoadingAndPersistence", backgroundLoadingAndPersistence);
   runTest("openFailuresAndConflictingSaveAs", openFailuresAndConflictingSaveAs);
