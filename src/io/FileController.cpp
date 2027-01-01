@@ -236,11 +236,10 @@ bool encodeLegacyText(const QString& text, const QString& encodingName, QByteArr
   return encodeWithIcu(text, encodingName, bytes);
 }
 
-bool decodeText(const QByteArray& raw, const QString& requestedEncoding, QString* text,
+bool decodeText(const QByteArray& payload, const QString& requestedEncoding, QString* text,
                 muffin::TextFileFormat* format) {
   if (!muffin::initializeIcuData())
     return false;
-  QByteArray payload = raw;
   QString encoding = requestedEncoding;
   bool bom = false;
 
@@ -260,19 +259,26 @@ bool decodeText(const QByteArray& raw, const QString& requestedEncoding, QString
     if (payload.startsWith(entry.bytes)) {
       bom = true;
       encoding = entry.name;
-      payload.remove(0, entry.bytes.size());
-      QStringDecoder decoder(entry.qtEncoding);
-      *text = decoder(payload);
-      if (decoder.hasError()) {
+      // This is the entire file. Reject incomplete final code units and consume
+      // exactly one signature, preserving a following U+FEFF as document text.
+      const auto body = QByteArrayView(payload).sliced(entry.bytes.size());
+      QStringDecoder decoder(entry.qtEncoding,
+                             QStringConverter::Flag::Stateless | QStringConverter::Flag::ConvertInitialBom);
+      const QString decoded = decoder(body);
+      if (decoder.hasError() || (entry.qtEncoding != QStringConverter::Utf8 &&
+                                 (body.size() % entry.bytes.size() != 0 || !decoded.isValidUtf16()))) {
         return false;
       }
+      *text = decoded;
       break;
     }
   }
 
-  if (text->isNull()) {
+  if (!bom) {
     if (encoding.isEmpty()) {
-      QStringDecoder utf8(QStringConverter::Utf8);
+      // A streaming decoder would buffer a final legacy byte such as 0xE9
+      // while waiting for another chunk, incorrectly accepting the UTF-8 prefix.
+      QStringDecoder utf8(QStringConverter::Utf8, QStringConverter::Flag::Stateless);
       const QString decoded = utf8(payload);
       if (!utf8.hasError()) {
         encoding = QStringLiteral("UTF-8");
@@ -555,6 +561,10 @@ bool muffin::FileController::readTextFile(const QString& path, QString* out, Tex
     muffin::diag::OpenPerfScope scope("open.read_bytes");
     return file.readAll();
   }();
+  if (file.error() != QFileDevice::NoError) {
+    QMessageBox::critical(parent, tr("Open Failed"), file.errorString());
+    return false;
+  }
   QString text;
   const bool decoded = [&] {
     muffin::diag::OpenPerfScope scope("open.decode");
@@ -644,8 +654,13 @@ bool muffin::FileController::readTextFileWithEncoding(const QString& path, QStri
     return false;
   }
 
+  const QByteArray raw = file.readAll();
+  if (file.error() != QFileDevice::NoError) {
+    QMessageBox::critical(parent, tr("Open Failed"), file.errorString());
+    return false;
+  }
   QString text;
-  if (!decodeText(file.readAll(), encodingName, &text, format)) {
+  if (!decodeText(raw, encodingName, &text, format)) {
     QMessageBox::critical(parent, tr("Encoding Error"),
                           tr("Failed to decode file with encoding: %1").arg(encodingName));
     return false;

@@ -817,12 +817,20 @@ void VirtualSourceEdit::moveLineEnd() {
 }
 
 void VirtualSourceEdit::moveLineVertical(int delta) {
-  const int currentLine = lineForOffset(cursor_);
-  if (preferredColumn_ < 0)
-    preferredColumn_ = cursorColumn() - 1;
-  const int targetLine = qBound(0, currentLine + delta, source().lineCount() - 1);
-  setCursorPosition(qMin(lineStart(targetLine) + preferredColumn_, lineEnd(targetLine)));
-  preferredColumn_ = qMax(0, preferredColumn_);
+  resetSelectionDrag();
+  moveCursorVertically(delta, false);
+  ensureCursorVisible();
+}
+
+void VirtualSourceEdit::moveCursorVertically(int delta, bool keepAnchor) {
+  const int column = preferredColumn_ >= 0 ? preferredColumn_ : cursorColumn() - 1;
+  const int targetLine = qBound(0, lineForOffset(cursor_) + delta, source().lineCount() - 1);
+  const auto start = lineStart(targetLine);
+  const auto target = qMin(start + column, lineEnd(targetLine));
+  // A UTF-16 column can land between surrogates. Step over the entire preceding
+  // character without scanning the line, retaining the requested column for the next move.
+  moveCursorTo(target > start ? nextCharacterOffset(target - 1) : start, keepAnchor);
+  preferredColumn_ = column;
 }
 
 void VirtualSourceEdit::selectNextOccurrence() {
@@ -1707,14 +1715,9 @@ void VirtualSourceEdit::keyPressEvent(QKeyEvent* event) {
       break;
     }
     case Qt::Key_Up:
-    case Qt::Key_Down: {
-      const int direction = event->key() == Qt::Key_Up ? -1 : 1;
-      const int column = preferredColumn_ >= 0 ? preferredColumn_ : cursorColumn() - 1;
-      const int targetLine = qBound(0, lineForOffset(cursor_) + direction, source().lineCount() - 1);
-      moveCursorTo(qMin(lineStart(targetLine) + column, lineEnd(targetLine)), shift);
-      preferredColumn_ = column;
+    case Qt::Key_Down:
+      moveCursorVertically(event->key() == Qt::Key_Up ? -1 : 1, shift);
       break;
-    }
     case Qt::Key_Home:
       moveCursorTo(control ? 0 : lineStart(lineForOffset(cursor_)), shift);
       break;
@@ -1724,9 +1727,7 @@ void VirtualSourceEdit::keyPressEvent(QKeyEvent* event) {
     case Qt::Key_PageUp:
     case Qt::Key_PageDown: {
       const int lines = qMax(1, viewport()->height() / baseLineHeight());
-      const int direction = event->key() == Qt::Key_PageUp ? -lines : lines;
-      const int targetLine = qBound(0, lineForOffset(cursor_) + direction, source().lineCount() - 1);
-      moveCursorTo(qMin(lineStart(targetLine) + cursorColumn() - 1, lineEnd(targetLine)), shift);
+      moveCursorVertically(event->key() == Qt::Key_PageUp ? -lines : lines, shift);
       break;
     }
     case Qt::Key_Backspace:
