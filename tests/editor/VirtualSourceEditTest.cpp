@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QClipboard>
 #include <QDir>
 #include <QFocusEvent>
 #include <QFontDatabase>
@@ -500,6 +501,26 @@ void testReplacementRetiresSourceHistory() {
   session.replaceDocument(QStringLiteral("other"));
   edit.redo();
   require(edit.text() == QStringLiteral("other") && !edit.canRedo(), "replacement must retire old redo too");
+}
+
+void testNonTextPastePreservesSelection() {
+  DocumentSession session;
+  session.setMarkdownText("ABCD", false);
+  VirtualSourceEdit edit;
+  edit.bindSession(&session);
+  edit.setSelection(3, 1);
+  auto* clipboard = QApplication::clipboard();
+  QImage image(4, 4, QImage::Format_RGB32);
+  image.fill(Qt::red);
+  clipboard->setImage(image);
+  edit.paste();
+  require(edit.text() == "ABCD" && edit.selectedText() == "BC" && !edit.canUndo() && !session.document().isModified(),
+          "image-only paste preserves selected source text and clean state");
+  clipboard->setText("x");
+  edit.paste();
+  require(edit.text() == "AxD", "text paste still replaces the selection");
+  edit.undo();
+  require(edit.text() == "ABCD" && edit.anchorPosition() == 3 && edit.cursorPosition() == 1, "undo restores selection");
 }
 
 void testEmptyReplacementDeletesSelection() {
@@ -1120,6 +1141,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testSaveNormalizationPreservesRenderedCaretAndHistory);
   RUN_TEST(testReplacementRetiresSourceHistory);
   RUN_TEST(testInlineMarkupPreservesSelectionAndHistory);
+  RUN_TEST(testNonTextPastePreservesSelection);
   RUN_TEST(testEmptyReplacementDeletesSelection);
   RUN_TEST(testHeadingsKeepSourceRowGeometry);
   RUN_TEST(testSelectedSourceInkOverridesSyntaxWithoutMovingText);

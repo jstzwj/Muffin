@@ -625,6 +625,15 @@ void VirtualSourceEdit::insertText(const QString& text, bool userInput) {
   applyEdit(selectionStart(), selectionEnd(), normalized, true, caret);
 }
 
+void VirtualSourceEdit::paste() {
+  if (isReadOnly())
+    return;
+  // A non-text clipboard is not an instruction to delete the selection.
+  const auto text = QApplication::clipboard()->text();
+  if (!text.isEmpty())
+    insertText(text, true);
+}
+
 void VirtualSourceEdit::replaceSelection(const QString& text) {
   if (hasSelection())
     insertText(text);
@@ -1663,8 +1672,7 @@ void VirtualSourceEdit::keyPressEvent(QKeyEvent* event) {
       applyEdit(selectionStart(), selectionEnd(), {}, true);
     }
   } else if (shortcuts.matches(*event, QStringLiteral("edit.paste"), QKeySequence::Paste)) {
-    if (!isReadOnly())
-      insertText(QApplication::clipboard()->text(), true);
+    paste();
   } else if (shortcuts.matches(*event, QStringLiteral("edit.undo"), QKeySequence::Undo)) {
     undo();
   } else if (shortcuts.matches(*event, QStringLiteral("edit.redo"), QKeySequence::Redo)) {
@@ -2031,7 +2039,7 @@ void VirtualSourceEdit::contextMenuEvent(QContextMenuEvent* event) {
       QApplication::clipboard()->setText(selectedText());
   });
   QAction* pasteAction = menu.addAction(QCoreApplication::translate("muffin::VirtualSourceEdit", "Paste"), this,
-                                        [this] { insertText(QApplication::clipboard()->text(), true); });
+                                        &VirtualSourceEdit::paste);
   cutAction->setEnabled(hasSelection());
   copyAction->setEnabled(hasSelection());
   if (isReadOnly()) {

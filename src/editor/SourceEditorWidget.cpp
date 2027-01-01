@@ -4,8 +4,6 @@
 #include "theme/FontRendering.h"
 #include "theme/RenderTheme.h"
 
-#include <QApplication>
-#include <QClipboard>
 #include <QCoreApplication>
 #include <QEvent>
 #include <QFont>
@@ -89,7 +87,7 @@ void muffin::SourceEditorWidget::insertText(const QString& text) {
   editor_->insertText(text);
 }
 void muffin::SourceEditorWidget::paste() {
-  editor_->insertText(QApplication::clipboard()->text(), true);
+  editor_->paste();
 }
 void muffin::SourceEditorWidget::replaceAllWithUndo(const QString& text) {
   editor_->replaceAllWithUndo(text);
