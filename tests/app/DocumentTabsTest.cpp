@@ -4829,6 +4829,58 @@ void sourceStateAndKeyboardNavigation() {
           "opening a file preserves an empty draft's redo history");
 }
 
+void chooseDraftAction(MainWindow& window, const QString& label, int expectedCount = 1) {
+  QTimer::singleShot(0, &window, [label, expectedCount] {
+    auto* dialog = QApplication::activeModalWidget();
+    require(dialog, "draft dialog visible");
+    auto* list = dialog->findChild<QListWidget*>();
+    require(list && list->count() == expectedCount, "expected recoverable drafts");
+    for (auto* button : dialog->findChildren<QPushButton*>()) {
+      if (button->text() == label) {
+        button->click();
+        return;
+      }
+    }
+    require(false, "draft action found");
+  });
+}
+
+void recoveryUsesOriginalFileBaseline() {
+  SettingsOverride autosave("files/autoSave", true), onSwitch("files/autoSaveOnSwitch", true);
+  for (int scenario = 0; scenario < 3; ++scenario) {
+    Fixture f;
+    const auto path = f.file("note.md", "original\n");
+    const auto key = DraftRecovery::createDraftKey();
+    DraftRecovery recovery;
+    DocumentSession original;
+    original.setFilePath(path);
+    original.recordFileBaseline();
+    original.setMarkdownText("draft\n", true);
+    if (scenario == 1)
+      f.file("note.md", "external change\n");
+    if (scenario == 2) {
+      require(recovery.snapshot("draft\n", path, key), "legacy draft with no baseline");
+    } else {
+      DraftSnapshotWriter writer;
+      require(writer.request(original, key), "queue snapshot using the editing baseline");
+      writer.waitForDone();
+    }
+    chooseDraftAction(f.window, "Restore");
+    require(f.window.offerDraftRecovery(), "restore draft");
+    auto* restored = f.current();
+    require(restored->session.markdownText().toString() == "draft\n" && restored->session.document().isModified(),
+            "recover all unsaved content");
+    require(scenario == 0 ? restored->session.filePath() == path : restored->session.filePath().isEmpty(),
+            "only reattach drafts with a matching original baseline");
+    QMetaObject::invokeMethod(restored->autoSaveTimer, "timeout", Qt::DirectConnection);
+    f.open(f.file("next.md", "next\n"));
+    require(contents(path) == (scenario == 0   ? "draft\n"
+                               : scenario == 1 ? "external change\n"
+                                               : "original\n"),
+            "neither autosave path overwrites unverified disk content");
+  }
+}
+
 void closesWithSaveDiscardAndCancel() {
   Fixture f;
   const QString path = f.file(QStringLiteral("a.md"), QStringLiteral("A\n"));
@@ -6081,6 +6133,7 @@ int main(int argc, char** argv) {
   runTest("retainsDocumentsAndRenderState", retainsDocumentsAndRenderState);
   runTest("sourceStateAndKeyboardNavigation", sourceStateAndKeyboardNavigation);
   runTest("sourceLayoutUsesAvailableWorkspace", sourceLayoutUsesAvailableWorkspace);
+  runTest("recoveryUsesOriginalFileBaseline", recoveryUsesOriginalFileBaseline);
   runTest("closesWithSaveDiscardAndCancel", closesWithSaveDiscardAndCancel);
   runTest("backgroundLoadingAndPersistence", backgroundLoadingAndPersistence);
   runTest("openFailuresAndConflictingSaveAs", openFailuresAndConflictingSaveAs);

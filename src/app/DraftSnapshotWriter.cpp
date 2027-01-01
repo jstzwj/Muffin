@@ -21,6 +21,8 @@ struct DraftSnapshotWriter::State {
     PieceTable text;
     QString path;
     quint64 revision = 0, generation = 0;
+    QDateTime sourceModified;
+    qint64 sourceSize = -1;
   };
   struct Entry {
     std::optional<Request> pending;
@@ -81,7 +83,8 @@ struct DraftSnapshotWriter::State {
         if (write)
           saved = write(request->text, request->path, key);
         else
-          saved = recovery.snapshot(request->text.toString(), request->path, key);
+          saved = recovery.snapshot(request->text.toString(), request->path, key, request->sourceModified,
+                                    request->sourceSize);
       }
       lock.lock();
       auto& finished = entries[key];
@@ -142,7 +145,9 @@ bool DraftSnapshotWriter::request(const DocumentSession& session, const QString&
   entry.path = session.filePath();
   // QString/QVector storage is implicitly shared; piece and prefix vectors are
   // copied. No full-document materialization or newline/word-index scan here.
-  entry.pending = State::Request{session.markdownText(), entry.path, revision, entry.generation};
+  entry.pending =
+      State::Request{session.markdownText(),    entry.path, revision, entry.generation, session.fileBaselineMtime(),
+                     session.fileBaselineSize()};
   state_->enqueue(key, entry);
   return true;
 }

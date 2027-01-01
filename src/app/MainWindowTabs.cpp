@@ -367,8 +367,8 @@ void muffin::MainWindow::confirmPendingFileOpen(DocumentTab* document) {
   document->openReturnTab.clear();
   document->session.setOpenConfirmationPending(false);
   if (document->pendingRecoveredDraftText) {
-    document->session.setMarkdownText(std::move(*document->pendingRecoveredDraftText), true);
-    document->draftKey = std::move(document->pendingRecoveredDraftKey);
+    applyRecoveredDraft(document, document->pendingRecoveredDraft, std::move(*document->pendingRecoveredDraftText));
+    document->pendingRecoveredDraft = {};
     document->pendingRecoveredDraftText.reset();
   }
   document->contentStack->setCurrentIndex(0);
@@ -390,7 +390,7 @@ void muffin::MainWindow::cancelPendingFileOpen(DocumentTab* document) {
   document->pendingViewState.reset();
   document->pendingImportCopy = false;
   document->pendingRecoveredDraftText.reset();
-  document->pendingRecoveredDraftKey.clear();
+  document->pendingRecoveredDraft = {};
   document->pendingSearchFingerprint.reset();
   document->session.setOpenConfirmationPending(false);
   document->contentStack->setCurrentIndex(0);

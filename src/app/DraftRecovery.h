@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QDateTime>
 #include <QMetaType>
 #include <QString>
 #include <QVector>
@@ -21,6 +22,12 @@ public:
     qint64 timestamp = 0; // msecs since epoch of the last snapshot
     qsizetype charCount = 0;
     bool atomicSnapshot = false;
+    QDateTime sourceModified;
+    qint64 sourceSize = -1;
+
+    bool matchesSource(const QDateTime& modified, qint64 size) const {
+      return sourceModified.isValid() && sourceModified == modified && sourceSize >= 0 && sourceSize == size;
+    }
   };
 
   // Production leaves `directory` empty to use ApplicationPaths::dataDirectory()/drafts; tests pass
@@ -34,7 +41,8 @@ public:
 
   // Write the latest state, including an intentionally emptied document.
   // Metadata and content are committed atomically in one snapshot file.
-  bool snapshot(const QString& markdownText, const QString& sourceFilePath, const QString& draftKey = QString());
+  bool snapshot(const QString& markdownText, const QString& sourceFilePath, const QString& draftKey = QString(),
+                const QDateTime& sourceModified = {}, qint64 sourceSize = -1);
 
   // Snapshot only a stable dirty document. During async open, its path and buffer
   // temporarily refer to different files; never persist that transitional state.

@@ -431,6 +431,7 @@ private:
   // crash while keeping the O(doc) encode + sync write off the typing path on large documents.
   int draftSnapshotIntervalMs(const DocumentTab* tab) const;
   bool restoreDraft(const DraftRecovery::PendingDraft& draft);
+  void applyRecoveredDraft(DocumentTab* document, const DraftRecovery::PendingDraft& draft, QString content);
 
   DraftRecovery drafts_;
   DraftSnapshotWriter draftWriter_;

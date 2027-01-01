@@ -651,31 +651,39 @@ bool muffin::MainWindow::restoreDraft(const DraftRecovery::PendingDraft& draft) 
   if (!loaded) {
     return false;
   }
-  if (!draft.sourcePath.isEmpty() && QFileInfo(draft.sourcePath).isFile() && !isPathOpen(draft.sourcePath)) {
-    // Reopen the on-disk file (restores path and undo history), then overlay the
-    // recovered content and mark it modified — the recovered text is the newer version.
+  const QFileInfo source(draft.sourcePath);
+  if (!draft.sourcePath.isEmpty() && source.isFile() && draft.matchesSource(source.lastModified(), source.size()) &&
+      !isPathOpen(draft.sourcePath)) {
     if (!openFile(draft.sourcePath)) {
       return false;
     }
     if (!tab_->pendingOpenPath.isEmpty()) {
       // Keep the recovery snapshot intact if the user cancels the file warning.
       tab_->pendingRecoveredDraftText = content;
-      tab_->pendingRecoveredDraftKey = draft.key;
+      tab_->pendingRecoveredDraft = draft;
       return true;
     }
     tab_->pendingViewState.reset();
-    tab_->session.setMarkdownText(content, true);
-  } else {
-    // Untitled draft, or the source file no longer exists: load into a new untitled doc.
-    if (!startNewDocument()) {
-      return false;
-    }
-    tab_->session.setMarkdownText(content, true);
+  } else if (!startNewDocument()) {
+    return false;
   }
-  tab_->draftKey = draft.key;
+  applyRecoveredDraft(tab_, draft, content);
+  return true;
+}
+
+void muffin::MainWindow::applyRecoveredDraft(DocumentTab* document, const DraftRecovery::PendingDraft& draft,
+                                             QString content) {
+  // Recheck after reading, including when a file-open warning delayed the read.
+  // Never let either autosave path write an unverified draft to the source.
+  auto& session = document->session;
+  if (!session.filePath().isEmpty() && !draft.matchesSource(session.fileBaselineMtime(), session.fileBaselineSize())) {
+    session.setFilePath({});
+    session.setFileFormat({});
+  }
+  session.setMarkdownText(std::move(content), true);
+  document->draftKey = draft.key;
   // The restored draft becomes the active document; its key is reused by the next
   // snapshot, so we don't discard here.
-  return true;
 }
 
 bool muffin::MainWindow::isDocumentModified() const {
