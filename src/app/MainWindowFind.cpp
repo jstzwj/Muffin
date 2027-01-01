@@ -19,6 +19,15 @@ QPair<qsizetype, qsizetype> selectedSourceRange(DocumentTab* tab) {
           qMax(range.anchor.text.sourceOffset, range.focus.text.sourceOffset)};
 }
 
+void rememberSearch(DocumentTab* tab, const QString& text, bool regex, bool caseSensitive, SearchResults results) {
+  tab->lastFindText = text;
+  tab->lastFindRegularExpression = regex;
+  tab->lastFindCaseSensitive = caseSensitive;
+  tab->findRevision = tab->session.document().revision();
+  tab->findCache = std::move(results);
+  tab->findCacheValid = true;
+}
+
 void showMatch(DocumentTab* tab, const SearchResults& results) {
   if (results.selectedIndex < 0) {
     tab->lastFindOffset = -1;
@@ -155,12 +164,7 @@ void muffin::MainWindow::performFind(const QString& text, bool forward, bool reg
           tab->findBar->setErrorText(tr("Invalid regular expression: %1").arg(result.search.error));
           return;
         }
-        tab->lastFindText = text;
-        tab->lastFindRegularExpression = regularExpression;
-        tab->lastFindCaseSensitive = caseSensitive;
-        tab->findRevision = tab->session.document().revision();
-        tab->findCacheValid = true;
-        tab->findCache = std::move(result.search);
+        rememberSearch(tab, text, regularExpression, caseSensitive, std::move(result.search));
         showMatch(tab, tab->findCache);
       });
 }
@@ -199,12 +203,12 @@ void muffin::MainWindow::performReplace(const QString& findText, const QString& 
           tab->findBar->setErrorText(tr("Invalid regular expression: %1").arg(result.search.error));
           return;
         }
-        const auto& match = result.search.selectedMatch;
-        tab->lastFindText = findText;
-        tab->lastFindRegularExpression = regularExpression;
-        tab->lastFindCaseSensitive = caseSensitive;
+        // Replace can select a match without editing. Its query and results must
+        // change together even when the document revision stays the same.
+        rememberSearch(tab, findText, regularExpression, caseSensitive, std::move(result.search));
+        const auto match = tab->findCache.selectedMatch;
         if (match.start < 0 || match.start != selected.first || match.start + match.length != selected.second) {
-          showMatch(tab, result.search);
+          showMatch(tab, tab->findCache);
           return;
         }
         const QString replacement = DocumentSearch::expandReplacement(replaceText, match, regularExpression);

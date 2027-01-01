@@ -3124,6 +3124,24 @@ void droppedMarkdownHonorsImportPreference() {
   require(f.current() == original && !original->session.document().isModified(), "Open reuses the original tab");
 }
 
+void replaceUpdatesFindCacheForChangedQuery() {
+  Fixture f;
+  auto* document = f.open(f.file("query.md", "cat dog dog\n"));
+  action(f.window, "Source Code Mode")->trigger();
+  document->editor->setCursorPosition(0);
+  auto* bar = document->findBar;
+  bar->setSearchText("cat");
+  bar->findRequested("cat", true, false, false);
+  waitUntil([&] { return document->editor->selectedText() == "cat"; }, "select first query");
+  bar->setSearchText("dog");
+  bar->replaceRequested("dog", "wolf", false, false);
+  waitUntil([&] { return document->editor->selectionStart() == 4; }, "replace first selects the new query");
+  bar->findRequested("dog", true, false, false);
+  waitUntil([&] { return document->editor->selectionStart() == 8; }, "next match belongs to new query");
+  require(document->editor->selectedText() == "dog" && !document->session.document().isModified(),
+          "navigating after replace must not edit the document");
+}
+
 void documentReplaceDiscardsStaleJobsAndPreservesUndo() {
   Fixture f;
   auto* document = f.open(f.file("replace-jobs.md", QStringLiteral("alpha beta\n\n").repeated(2000)));
@@ -6038,6 +6056,7 @@ int main(int argc, char** argv) {
     return 0;
   runTest("workspaceSearchAndReplace", workspaceSearchAndReplace);
   runTest("droppedMarkdownHonorsImportPreference", droppedMarkdownHonorsImportPreference);
+  runTest("replaceUpdatesFindCacheForChangedQuery", replaceUpdatesFindCacheForChangedQuery);
   runTest("documentReplaceDiscardsStaleJobsAndPreservesUndo", documentReplaceDiscardsStaleJobsAndPreservesUndo);
   runTest("batchPresentationSurvivesModeSwitchAndDeferredLiteralRestore",
           batchPresentationSurvivesModeSwitchAndDeferredLiteralRestore);
