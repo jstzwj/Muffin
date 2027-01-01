@@ -218,6 +218,7 @@ private:
   qsizetype offsetForPoint(const QPoint& viewportPoint) const;
   QRect cursorRectForOffset(qsizetype offset) const;
   void moveCursorTo(qsizetype position, bool keepAnchor);
+  void moveCursorVertically(int delta, bool keepAnchor);
   std::pair<qsizetype, qsizetype> wordRangeAt(qsizetype position) const;
   void resetCursorBlink();
   void onCaretTimerTick();

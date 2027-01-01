@@ -538,6 +538,48 @@ void testEmptyReplacementDeletesSelection() {
   require(edit.text() == QStringLiteral("abc") && !edit.canUndo(), "empty insertion without selection must be a no-op");
 }
 
+void testVerticalNavigationPreservesSurrogatePairs() {
+  for (const auto key : {Qt::Key_Up, Qt::Key_Down, Qt::Key_PageUp, Qt::Key_PageDown}) {
+    const bool down = key == Qt::Key_Down || key == Qt::Key_PageDown;
+    const QString original = down ? QString::fromUtf8("a\n😀b") : QString::fromUtf8("😀b\na");
+    const qsizetype start = down ? 1 : original.size();
+    const qsizetype target = original.indexOf('b');
+    DocumentSession session;
+    session.setMarkdownText(original, false);
+    VirtualSourceEdit edit;
+    edit.setSourceFont(fixtureSourceFont);
+    edit.bindSession(&session);
+    edit.setCursorPosition(start);
+    QTest::keyClick(&edit, key);
+    require(edit.cursorPosition() == target, "vertical navigation steps past the complete emoji");
+    QTest::keyClicks(&edit, "x");
+    QString expected = original;
+    expected.insert(target, 'x');
+    QByteArray bytes;
+    require(edit.text() == expected && FileController::encodeTextBytes(edit.text(), session.fileFormat(), &bytes) &&
+                bytes == expected.toUtf8(),
+            "typing after vertical navigation preserves the emoji in saved UTF-8");
+    edit.undo();
+    require(edit.text() == original && edit.cursorPosition() == target, "undo restores a valid caret");
+    QTest::keyClick(&edit, Qt::Key_Backspace);
+    require(edit.text() == (down ? "a\nb" : "b\na"), "backspace removes both surrogates");
+    edit.undo();
+    edit.setCursorPosition(start);
+    QTest::keyClick(&edit, key, Qt::ShiftModifier);
+    require(edit.anchorPosition() == start && edit.cursorPosition() == target && edit.selectedText().isValidUtf16(),
+            "vertical selection keeps both endpoints on character boundaries");
+  }
+
+  VirtualSourceEdit edit;
+  edit.setSourceFont(fixtureSourceFont);
+  edit.setStandaloneText(QString::fromUtf8("a\n𠀀b\ncd"));
+  edit.setCursorPosition(1);
+  edit.moveLineVertical(1);
+  require(edit.cursorPosition() == 4, "vertical command preserves a supplementary CJK character");
+  edit.moveLineVertical(1);
+  require(edit.cursorColumn() == 2, "snapping across a surrogate pair preserves the preferred column");
+}
+
 void testDocumentNavigationRevealsCaret() {
   const QString text = QStringLiteral("source line\n").repeated(200) + QStringLiteral("end");
   VirtualSourceEdit edit;
@@ -1125,6 +1167,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testSelectedSourceInkOverridesSyntaxWithoutMovingText);
   RUN_TEST(testSourcePreeditRendersWithoutOverlap);
   RUN_TEST(testSourcePreeditClearsOnFocusOut);
+  RUN_TEST(testVerticalNavigationPreservesSurrogatePairs);
   RUN_TEST(testDocumentNavigationRevealsCaret);
   RUN_TEST(testJumpToUnmeasuredDocumentEnd);
   RUN_TEST(testDocumentEndOnFullFinalRowOfLongLine);
