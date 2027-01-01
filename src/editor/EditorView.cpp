@@ -2226,6 +2226,13 @@ void EditorView::updateDragSelection(QPointF viewportPos) {
     const CursorPosition focusPos = focusHit.cursorPosition();
     const auto focusBeforeWordStart = [&]() {
       if (focusPos.blockId == dragWordStart_.blockId) {
+        // A table shares one block ID, but offsets are local to each cell.
+        if (focusHit.zone == HitTestResult::Zone::TableCell && dragAnchorHit_.zone == HitTestResult::Zone::TableCell) {
+          if (focusHit.tableRow != dragAnchorHit_.tableRow)
+            return focusHit.tableRow < dragAnchorHit_.tableRow;
+          if (focusHit.tableColumn != dragAnchorHit_.tableColumn)
+            return focusHit.tableColumn < dragAnchorHit_.tableColumn;
+        }
         return focusPos.text.textOffset < dragWordStart_.text.textOffset;
       }
       return editor_geometry::blockComesBefore(*layout_, focusPos.blockId, dragWordStart_.blockId) &&

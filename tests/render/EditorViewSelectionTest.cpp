@@ -1382,6 +1382,33 @@ void testListItemOwnSelectionRectsDoNotLeakToNested() {
 // Cross-cell table selections: two cells share the table's blockId but hold different text
 // nodes. Historically isCollapsed() compared only offsets, so cross-cell selections masqueraded
 // as collapsed — the caret stayed painted, copy/format paths ran with garbage mixed-cell ranges.
+void testWordDragAcrossCells() {
+  for (bool backward : {false, true}) {
+    DocumentSession session;
+    EditorView view;
+    EditorController controller;
+    controller.attach(&session, &view);
+    view.resize(900, 500);
+    session.setMarkdownText("| left | right |\n| --- | --- |\n| alpha | beta |\n", false);
+    view.setDocument(session.document());
+    const auto id = blockAt(session, 0)->id();
+    auto send = [&](QEvent::Type type, int column) {
+      const auto& cell = view.blockLayoutForNode(id)->tableRows()[1].cells[column];
+      const auto p = view.mapDocumentToViewport(cell.textOrigin() + cell.text.cursorRectForSourceOffset(2).center());
+      QMouseEvent event(type, p, view.viewport()->mapToGlobal(p),
+                        type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                        type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+      QApplication::sendEvent(view.viewport(), &event);
+    };
+    send(QEvent::MouseButtonPress, backward ? 1 : 0);
+    send(QEvent::MouseButtonDblClick, backward ? 1 : 0);
+    send(QEvent::MouseMove, backward ? 0 : 1);
+    send(QEvent::MouseButtonRelease, backward ? 0 : 1);
+    require(selectedMarkdown(session, controller.selection()) == (backward ? "pha | beta" : "alpha | be"),
+            "word drag keeps the entire starting word across cells");
+  }
+}
+
 void testCrossCellSelectionIsNotCollapsed() {
   DocumentSession session;
   EditorController controller;
@@ -2150,6 +2177,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testEditorViewDragFromTrailingParagraphSelectsBack);
   RUN_TEST(testEditorViewBackwardNestedSelectionCoversBothBlocks);
   RUN_TEST(testListItemOwnSelectionRectsDoNotLeakToNested);
+  RUN_TEST(testWordDragAcrossCells);
   RUN_TEST(testCrossCellSelectionIsNotCollapsed);
   RUN_TEST(testCrossCellSelectionCoversBothCells);
   RUN_TEST(testSourceRangeSelectionHighlightsTableText);
