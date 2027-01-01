@@ -14,6 +14,7 @@
 #include "editor/CursorMapper.h"
 #include "editor/EditorKeyRouting.h"
 #include "editor/EditorView.h"
+#include "editor/InputMethodReplacement.h"
 #include "editor/EmojiCompleter.h"
 #include "editor/EmojiProvider.h"
 #include "editor/SelectionController.h"
@@ -24,6 +25,7 @@
 #include "edit/UndoStack.h"
 #include "blocks/code/CodeFenceController.h"
 #include "blocks/literal/LiteralBlockController.h"
+#include "blocks/table/TableCellSourceEdit.h"
 #include "blocks/table/TableController.h"
 #include "editor/EditorViewGeometry.h"
 #include "render/BlockLayout.h"
@@ -38,6 +40,7 @@
 #include <QSettings>
 #include <QTextBoundaryFinder>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -552,10 +555,66 @@ int InputController::topLevelBlockIndex(const MarkdownNode& node) const {
 }
 
 bool InputController::handleInputMethod(QInputMethodEvent* event) {
-  if (!event || event->commitString().isEmpty()) {
+  return event && commitText(event->commitString(), event->replacementStart(), event->replacementLength());
+}
+
+bool InputController::commitText(QString text, int replacementStart, int replacementLength) {
+  if (!replacementStart && !replacementLength)
+    return insertText(std::move(text));
+  if (!ctx_.hasSession() || !ctx_.hasCursor() || !ctx_.session->isEditingAllowed() ||
+      (ctx_.view && ctx_.view->editingLocked()) || (text.isEmpty() && !replacementLength))
+    return false;
+
+  const auto selection = ctx_.selection->selection();
+  if (!selection.isSingleTextNode() || selection.focus.afterBlock || selection.focus.text.inMeta)
+    return false;
+  const auto* block = ctx_.session->document().node(selection.focus.blockId);
+  if (!block)
+    return false;
+
+  const auto resolver = contextResolver();
+  BlockEditContext context;
+  const bool literal = isLiteralBlockType(block->type());
+  if (literal) {
+    context.visibleText = block->literal();
+    context.contentRange.byteStart = resolver.literalContentStartOffset(*block);
+    if (ctx_.session->markdownText().mid(context.contentRange.byteStart, context.visibleText.size()) !=
+        context.visibleText)
+      return false;
+  } else if (!resolver.current(context)) {
     return false;
   }
-  return insertText(event->commitString());
+
+  auto edit = InputMethodReplacement::resolve(context.visibleText, selection.startOffset(), selection.endOffset(),
+                                              replacementStart, replacementLength, std::move(text));
+  if (!edit)
+    return false;
+  auto base = context.contentRange.byteStart;
+  if (!literal && context.contentText != context.visibleText) {
+    // The IME sees visible text, not syntax. Only replace a contiguous editable
+    // span, excluding any opening/closing markers folded into its source range.
+    const auto& spans = context.inlineProjection.spans();
+    const auto span = std::find_if(spans.cbegin(), spans.cend(), [&](const InlineProjectionSpan& s) {
+      return s.editable && s.visibleStart <= edit->start && edit->end <= s.visibleEnd &&
+             s.visibleEnd > s.visibleStart &&
+             s.visibleEnd - s.visibleStart == s.contentSourceEnd - s.contentSourceStart;
+    });
+    if (span == spans.cend())
+      return false;
+    base += span->contentSourceStart - span->visibleStart;
+  }
+  if (context.blockType == BlockType::TableCell)
+    edit->text = escapeTableCellInsertedText(std::move(edit->text));
+  const auto start = base + edit->start;
+  if (start < 0 || base + edit->end > ctx_.session->markdownText().size())
+    return false;
+  clearVerticalNavigationX();
+  hideEmojiPopup();
+  const auto caret = start + edit->prepare(literal ? nullptr : ctx_.session, base);
+  applyLocalEdit(EditTransaction::Kind::ReplaceDocumentText, QStringLiteral("Replace Text"), start,
+                 edit->end - edit->start, std::move(edit->text), {}, caret,
+                 {{block->id(), block->sourceRange().byteStart, block->type()}});
+  return true;
 }
 
 bool InputController::hasActiveLiteralEditor() const {

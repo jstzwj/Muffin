@@ -2,6 +2,7 @@
 #include <QSignalBlocker>
 #include "editor/EditorController.h"
 #include "editor/EditorKeyRouting.h"
+#include "editor/InputMethodReplacement.h"
 #include "editor/ShortcutSettings.h"
 #include "editor/TypewriterScroll.h"
 
@@ -1916,8 +1917,19 @@ void VirtualSourceEdit::inputMethodEvent(QInputMethodEvent* event) {
     event->ignore();
     return;
   }
-  if (!event->commitString().isEmpty())
+  if (event->replacementLength() || (event->replacementStart() && !event->commitString().isEmpty())) {
+    const auto line = lineForOffset(cursor_);
+    const auto base = lineStart(line);
+    auto edit =
+        InputMethodReplacement::resolve(lineText(line), selectionStart() - base, selectionEnd() - base,
+                                        event->replacementStart(), event->replacementLength(), event->commitString());
+    if (edit) {
+      const auto caret = edit->prepare(session_, base);
+      applyEdit(base + edit->start, base + edit->end, edit->text, true, caret);
+    }
+  } else if (!event->commitString().isEmpty()) {
     insertText(event->commitString(), true);
+  }
   preedit_ = event->preeditString();
   preeditFormats_.clear();
   preeditCursor_ = -1;

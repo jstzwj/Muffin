@@ -1612,6 +1612,55 @@ void testSelectionColorIsThemed() {
   require(distThemed < distOld, "selection overlay must derive from the theme, not the old hardcoded blue");
 }
 
+void testRenderedImeReplacesSurroundingText() {
+  DocumentSession session;
+  EditorView view;
+  EditorController controller;
+  controller.attach(&session, &view);
+  view.resize(900, 500);
+  const auto commit = [&](QString text, int from, int length) {
+    QInputMethodEvent event;
+    event.setCommitString(text, from, length);
+    QApplication::sendEvent(&view, &event);
+  };
+  const auto text = [&] { return session.markdownText().toString(); };
+  const QString original = QStringLiteral("before **甲乙**丙");
+  session.setMarkdownText(original, false);
+  view.setDocument(session.document());
+  const auto caret = original.indexOf(QStringLiteral("乙")) + 1;
+  controller.setCursorForSourceOffset(caret);
+  QInputMethodEvent composing(QStringLiteral("ding"), {});
+  QApplication::sendEvent(&view, &composing);
+  commit(QStringLiteral("丁"), -1, 1);
+  require(text() == QStringLiteral("before **甲丁**丙"), "IME replacement leaves the closing marker in place");
+  controller.undo();
+  require(text() == original && controller.selection().cursorPosition().text.sourceOffset == caret,
+          "one undo restores the original text and source caret");
+  commit({}, -1, 1);
+  require(text() == QStringLiteral("before **甲**丙"), "empty commit deletes the preceding visible character");
+  controller.undo();
+  controller.setCursorForSourceOffset(original.size());
+  commit(QStringLiteral("丁"), -1, 1);
+  require(text() == QStringLiteral("before **甲乙**丁"), "replacement after folded markup uses the visible offset");
+
+  const QString table = QStringLiteral("| A | B |\n| --- | --- |\n| 甲乙 | 丙 |");
+  session.setMarkdownText(table, false);
+  view.setDocument(session.document());
+  controller.activateHit(tableCellHit(view, blockAt(session, 0)->id(), 1, 0, 2));
+  commit("X", -3, 1);
+  require(text() == table, "an IME range cannot escape its cell");
+  commit(QStringLiteral("丁|戊"), -1, 1);
+  require(text() == QStringLiteral("| A | B |\n| --- | --- |\n| 甲丁\\|戊 | 丙 |"),
+          "table reconversion escapes delimiters and preserves surrounding cells");
+
+  const QString code = QStringLiteral("~~~\n甲乙\n~~~");
+  session.setMarkdownText(code, false);
+  view.setDocument(session.document());
+  controller.setCursorForSourceOffset(code.indexOf(QStringLiteral("乙")) + 1);
+  commit(QStringLiteral("丁"), -1, 1);
+  require(text() == QStringLiteral("~~~\n甲丁\n~~~"), "code reconversion preserves the fences");
+}
+
 // inputMethodQuery answers the full IME context (surrounding text in the VISIBLE projection,
 // cursor offset within it, same-node selection text) so conversion IMEs get real context.
 void testInputMethodQueryAnswersImeContext() {
@@ -2090,6 +2139,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testCrossCellSelectionCoversBothCells);
   RUN_TEST(testSourceRangeSelectionHighlightsTableText);
   RUN_TEST(testSelectionColorIsThemed);
+  RUN_TEST(testRenderedImeReplacesSurroundingText);
   RUN_TEST(testInputMethodQueryAnswersImeContext);
   RUN_TEST(testFocusOutResetsPreedit);
   RUN_TEST(testDragThresholdAndWordDragExtend);

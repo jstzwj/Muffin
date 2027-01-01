@@ -57,6 +57,7 @@ public:
   bool canSkipClosingSymbol() const;
   bool skipClosingSymbol();
   bool handleInputMethod(QInputMethodEvent* event);
+  bool commitText(QString text, int replacementStart, int replacementLength);
 
   // Select the next occurrence of the current selection (Ctrl+J). When the
   // selection is collapsed the caller is expected to expand to the current word
