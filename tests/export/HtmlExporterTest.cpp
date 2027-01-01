@@ -84,6 +84,36 @@ void testOutlineAndAdditionalContent() {
   require(!html.contains("<style>"), "plain export keeps theme CSS out when extra content is present");
 }
 
+void testAuthoredHeadingLinks() {
+  const auto markdown = QStringLiteral("[Go](#hello-world) [Next](#重复-1)\n\n"
+                                       "## Hello **World**!\n\n# 重复\n\n### [重复](notes.md)\n\n"
+                                       "## ![图](pic.png) & 示例\n\n~~~\n# Hello World\n~~~\n");
+  for (bool styled : {false, true}) {
+    for (bool outline : {false, true}) {
+      const auto html = muffin::renderDocumentHtml(markdown, "Doc", styled, {}, {.outline = outline});
+      require(html.contains("href=\"#hello-world\"") && html.count("id=\"hello-world\"") == 1 &&
+                  html.contains("<strong>World</strong>") && !html.contains("id=\"hello-world-1\""),
+              "Formatted headings get link targets without changing markup or matching fenced code");
+      require(html.contains("id=\"重复\"") && html.contains("id=\"重复-1\"") && html.contains("href=\"#重复-1\"") &&
+                  html.contains("href=\"notes.md\""),
+              "Repeated Chinese titles use the same suffixes as the editor");
+      require(html.contains("id=\"图--示例\""), "Image alt text and decoded entities contribute to the heading slug");
+      require(html.contains("<nav ") == outline, "Authored links must not force an outline");
+    }
+  }
+}
+
+void testHeadingIdCollisions() {
+  const auto html = muffin::renderDocumentHtml(
+      "[Jump](#write)\n\n# Write\n\n# Muffin heading 1\n\n# Same\n\n# Same-1\n\n# Same\n\n# !!!", "Doc", true, {},
+      {.outline = true});
+  require(html.count("id=\"write\"") == 1 && html.contains("href=\"#muffin-heading-1-1\">Jump</a>") &&
+              html.count("id=\"muffin-heading-1-1\"") == 1 && html.count("id=\"muffin-heading-1\"") == 1,
+          "The theme wrapper and numbered outline anchors must not shadow authored headings");
+  require(html.contains("id=\"same-2\"") && html.count("id=\"same-1\"") == 1 && !html.contains("id=\"\""),
+          "Numbered titles and punctuation-only headings must not create duplicate or empty IDs");
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -94,5 +124,7 @@ int main(int argc, char** argv) {
   testEmptyMarkdownStillWraps();
   testThemeCssEmbeddedAndWriteWrapped();
   testOutlineAndAdditionalContent();
+  testAuthoredHeadingLinks();
+  testHeadingIdCollisions();
   return 0;
 }

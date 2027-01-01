@@ -1,4 +1,5 @@
 #include "app/NoteLinks.h"
+#include "document/HeadingSlugs.h"
 #include "document/ImageSyntaxOps.h"
 #include "document/LinkSyntaxOps.h"
 #include "editor/ResourceUrl.h"
@@ -10,16 +11,6 @@
 #include <algorithm>
 
 namespace {
-QString headingSlug(const QString& title) {
-  QString result;
-  for (const auto c : title.toLower()) {
-    if (c.isSpace())
-      result += '-';
-    else if (c.isLetterOrNumber() || c == '-' || c == '_' || c.isMark() || c.isSurrogate())
-      result += c;
-  }
-  return result;
-}
 QString movedHref(const QString& href, const QString& source, const QString& oldPath, const QString& newPath) {
   if (href.isEmpty() || href.startsWith('#'))
     return {};
@@ -88,15 +79,9 @@ bool muffin::NoteLinks::isMarkdownPath(const QString& path) {
 }
 
 muffin::NodeId muffin::NoteLinks::headingTarget(const QVector<OutlineEntry>& outline, const QString& fragment) {
-  QSet<QString> used;
+  HeadingSlugs slugs;
   for (const auto& entry : outline) {
-    const auto base = headingSlug(entry.title);
-    QString slug = base;
-    int suffix = 0;
-    while (used.contains(slug))
-      slug = base + '-' + QString::number(++suffix);
-    used.insert(slug);
-    if (slug == fragment)
+    if (slugs.next(entry.title) == fragment)
       return entry.nodeId;
   }
   // Also accept the heading as written, including spaces and punctuation.

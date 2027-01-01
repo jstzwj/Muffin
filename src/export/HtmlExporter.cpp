@@ -1,8 +1,11 @@
 #include "export/HtmlExporter.h"
 
+#include "document/HeadingSlugs.h"
 #include "projection/SelectionSerializer.h"
 #include <QRegularExpression>
 #include <QTextDocumentFragment>
+#include <QVector>
+#include <utility>
 
 namespace muffin {
 
@@ -81,33 +84,73 @@ QString escapeHtmlText(const QString& text) {
   return out;
 }
 
+QString headingText(QString html) {
+  if (!html.contains('<') && !html.contains('&'))
+    return html.simplified();
+  // The editor includes image alt text in heading titles. The HTML importer
+  // would otherwise turn the image into an object replacement character.
+  static const QRegularExpression image(QStringLiteral("<img src=\"[^\"]*\" alt=\"([^\"]*)\"[^>]*>"));
+  html.replace(image, QStringLiteral("\\1"));
+  return QTextDocumentFragment::fromHtml(html).toPlainText().simplified();
+}
+
+QString addHeadingAnchors(QString& body, bool styled, bool includeOutline) {
+  struct Heading {
+    qsizetype tagEnd;
+    QString title;
+    QString slug;
+  };
+  static const QRegularExpression pattern(QStringLiteral("<h([1-6])>(.*?)</h\\1>"),
+                                          QRegularExpression::DotMatchesEverythingOption);
+  auto matches = pattern.globalMatch(body);
+  HeadingSlugs slugs;
+  QVector<Heading> headings;
+  while (matches.hasNext()) {
+    const auto match = matches.next();
+    const auto title = headingText(match.captured(2));
+    headings.append({match.capturedEnd(1), title, slugs.next(title)});
+  }
+  if (headings.isEmpty())
+    return {};
+
+  // Allocate the existing numbered TOC targets after all authored headings.
+  // A heading literally named "Muffin heading 1" owns its slug first.
+  QString outline, rewritten, writeTarget;
+  rewritten.reserve(body.size());
+  qsizetype cursor = 0;
+  int index = 0;
+  for (const auto& heading : headings) {
+    ++index;
+    const bool wrapper = styled && heading.slug == QLatin1String("write");
+    const auto id = includeOutline || heading.slug.isEmpty() || wrapper
+                        ? slugs.next(QStringLiteral("muffin-heading-%1").arg(index))
+                        : heading.slug;
+    rewritten += QStringView(body).mid(cursor, heading.tagEnd - cursor);
+    rewritten += QStringLiteral(" id=\"%1\">").arg(id);
+    cursor = heading.tagEnd + 1;
+    if (wrapper)
+      writeTarget = id;
+    else if (includeOutline && !heading.slug.isEmpty())
+      rewritten += QStringLiteral("<span id=\"%1\"></span>").arg(heading.slug);
+    if (includeOutline)
+      outline += QStringLiteral("<li data-level=\"%1\"><a href=\"#%2\">%3</a></li>\n")
+                     .arg(QString(body.at(heading.tagEnd - 1)), id, escapeHtmlText(heading.title));
+  }
+  rewritten += QStringView(body).mid(cursor);
+  if (!writeTarget.isEmpty())
+    rewritten.replace(QStringLiteral("<a href=\"#write\""), QStringLiteral("<a href=\"#%1\"").arg(writeTarget));
+  body = std::move(rewritten);
+  if (outline.isEmpty())
+    return {};
+  return QStringLiteral("<nav aria-label=\"Contents\"><ul>\n") + outline + QStringLiteral("</ul></nav>\n");
+}
+
 } // namespace
 
 QString renderDocumentHtml(const QString& markdownSource, const QString& title, bool styled, const QString& themeCss,
                            const HtmlExportOptions& options) {
   QString body = SelectionSerializer::renderMarkdownToHtml(markdownSource);
-  QString outline;
-  if (options.outline) {
-    const QRegularExpression headings(QStringLiteral("<h([1-6])>(.*?)</h\\1>"),
-                                      QRegularExpression::DotMatchesEverythingOption);
-    auto matches = headings.globalMatch(body);
-    QString rewritten;
-    qsizetype cursor = 0;
-    int index = 0;
-    while (matches.hasNext()) {
-      const auto match = matches.next();
-      const auto id = QStringLiteral("muffin-heading-%1").arg(++index);
-      rewritten += body.mid(cursor, match.capturedStart() - cursor);
-      rewritten += QStringLiteral("<h%1 id=\"%2\">%3</h%1>").arg(match.captured(1), id, match.captured(2));
-      outline += QStringLiteral("<li data-level=\"%1\"><a href=\"#%2\">%3</a></li>\n")
-                     .arg(match.captured(1), id,
-                          escapeHtmlText(QTextDocumentFragment::fromHtml(match.captured(2)).toPlainText()));
-      cursor = match.capturedEnd();
-    }
-    body = rewritten + body.mid(cursor);
-    if (!outline.isEmpty())
-      outline = QStringLiteral("<nav aria-label=\"Contents\"><ul>\n") + outline + QStringLiteral("</ul></nav>\n");
-  }
+  const auto outline = addHeadingAnchors(body, styled, options.outline);
 
   const bool useTheme = styled && !themeCss.isEmpty();
   QString html;
