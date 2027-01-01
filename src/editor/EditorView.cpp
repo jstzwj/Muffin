@@ -2202,6 +2202,16 @@ void EditorView::updateDragSelection(QPointF viewportPos) {
     focusHit = hitForCursorPosition(documentSelectionBoundary(*document_, before));
   } else if (!isDragSelectableZone(focusHit.zone)) {
     return;
+  } else if (!dragFromWord_ && focusHit.zone == HitTestResult::Zone::Text && focusHit.textOffset == 0 &&
+             focusHit.sourceOffset > 0) {
+    // Margin hit testing clamps x to the first caret, which may be inside a
+    // folded opening delimiter. A drag reaching the left edge includes that
+    // delimiter, without changing click placement or including block prefixes.
+    const auto* block = blockLayoutForNode(focusHit.blockId);
+    if (block && block->inlineLayout() && block->contentSourceStart() >= 0 &&
+        focusHit.sourceOffset > block->contentSourceStart() &&
+        viewportPos.x() <= block->inlineTextOrigin().x() + block->inlineLayout()->firstLineX())
+      focusHit.sourceOffset = block->contentSourceStart();
   }
   if (!focusHit.isValid())
     return;

@@ -333,6 +333,37 @@ void testDragReturningToAnchor() {
   require(session.markdownText().toString() == "abcdexfghij", "typing must not replace the former selection");
 }
 
+void testBackwardDragIncludesLeadingStrongMarker() {
+  for (const auto& text : {QStringLiteral("**这里是一个加粗的测试**"), QStringLiteral("**Hello world**"),
+                           QStringLiteral("plain **word**")}) {
+    for (const auto& prefix : {QString(), QStringLiteral("Earlier paragraph\n\n")}) {
+      DocumentSession session;
+      EditorView view;
+      EditorController controller;
+      controller.attach(&session, &view);
+      view.resize(900, 500);
+      session.setMarkdownText(prefix + text, false);
+      view.setDocument(session.document());
+      const auto id = blockAt(session, prefix.isEmpty() ? 0 : 1)->id();
+      const auto* block = view.blockLayoutForNode(id);
+      const auto start = view.mapDocumentToViewport(
+          block->inlineTextOrigin() + block->inlineLayout()->cursorRectForSourceOffset(text.size()).center());
+      const QPointF end(block->rect().left() - 10, start.y());
+      auto send = [&](QEvent::Type type, const QPointF& p) {
+        QMouseEvent event(type, p, view.viewport()->mapToGlobal(p),
+                          type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                          type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(view.viewport(), &event);
+      };
+      send(QEvent::MouseButtonPress, start);
+      send(QEvent::MouseMove, end);
+      send(QEvent::MouseButtonRelease, end);
+      require(selectedMarkdown(session, controller.selection()) == text,
+              "horizontal drag copies the complete Markdown");
+    }
+  }
+}
+
 void testEditorViewVerticalDragSelectionHitsWrappedLine() {
   const QString markdown = QStringLiteral(
       "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau");
@@ -2101,6 +2132,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testEditorViewInlineClickDoesNotSelectAfterMarkerExpansion);
   RUN_TEST(testEditorViewDragSelectionContinuesAcrossMoves);
   RUN_TEST(testDragReturningToAnchor);
+  RUN_TEST(testBackwardDragIncludesLeadingStrongMarker);
   RUN_TEST(testEditorViewVerticalDragSelectionHitsWrappedLine);
   RUN_TEST(testDragFromWrappedParagraphMargin);
   RUN_TEST(testKeyboardDownMovesWithinWrappedParagraphLine);
