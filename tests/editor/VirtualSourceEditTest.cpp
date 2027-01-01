@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QClipboard>
 #include <QDir>
 #include <QFocusEvent>
 #include <QFontDatabase>
@@ -502,6 +503,26 @@ void testReplacementRetiresSourceHistory() {
   require(edit.text() == QStringLiteral("other") && !edit.canRedo(), "replacement must retire old redo too");
 }
 
+void testNonTextPastePreservesSelection() {
+  DocumentSession session;
+  session.setMarkdownText("ABCD", false);
+  VirtualSourceEdit edit;
+  edit.bindSession(&session);
+  edit.setSelection(3, 1);
+  auto* clipboard = QApplication::clipboard();
+  QImage image(4, 4, QImage::Format_RGB32);
+  image.fill(Qt::red);
+  clipboard->setImage(image);
+  edit.paste();
+  require(edit.text() == "ABCD" && edit.selectedText() == "BC" && !edit.canUndo() && !session.document().isModified(),
+          "image-only paste preserves selected source text and clean state");
+  clipboard->setText("x");
+  edit.paste();
+  require(edit.text() == "AxD", "text paste still replaces the selection");
+  edit.undo();
+  require(edit.text() == "ABCD" && edit.anchorPosition() == 3 && edit.cursorPosition() == 1, "undo restores selection");
+}
+
 void testEmptyReplacementDeletesSelection() {
   for (const bool bound : {false, true}) {
     DocumentSession session;
@@ -819,6 +840,47 @@ void testEmptySourceCaretSurvivesFocusInputUndoAndLock() {
   QApplication::setCursorFlashTime(flashTime);
 }
 
+void testSourceImeReplacesSurroundingText() {
+  DocumentSession session;
+  const QString original = QStringLiteral("first\n甲乙丙😀");
+  session.setMarkdownText(original, false);
+  VirtualSourceEdit edit;
+  edit.setSourceFont(fixtureSourceFont);
+  edit.bindSession(&session);
+  const auto commit = [&](QString text, int from, int length) {
+    QInputMethodEvent event;
+    event.setCommitString(text, from, length);
+    QApplication::sendEvent(&edit, &event);
+  };
+  const auto caret = original.indexOf(QStringLiteral("丙"));
+  edit.setCursorPosition(caret);
+  QInputMethodEvent composing(QStringLiteral("ding"), {});
+  QApplication::sendEvent(&edit, &composing);
+  require(edit.text() == original && !edit.canUndo(), "preedit is outside the source text");
+  commit(QStringLiteral("丁"), -1, 1);
+  require(edit.text() == QStringLiteral("first\n甲丁丙😀") && edit.cursorPosition() == caret,
+          "source IME reconverts one preceding character");
+  edit.undo();
+  require(edit.text() == original && edit.cursorPosition() == caret && !edit.canUndo(), "one undo restores the caret");
+  commit({}, -1, 2);
+  require(edit.text() == QStringLiteral("first\n甲😀"), "empty commit deletes text on both sides");
+  edit.undo();
+  commit("!", 1, 0);
+  require(edit.text() == QStringLiteral("first\n甲乙丙!😀"), "a nonzero offset also applies to insertion");
+  edit.undo();
+  commit("X", 1, 1);
+  commit("X", -3, 1);
+  require(edit.text() == original && !edit.canUndo(), "an invalid range cannot split UTF-16 or cross the line");
+  edit.setSelection(caret, caret - 1);
+  commit(QStringLiteral("丁"), -1, 1);
+  require(edit.text() == QStringLiteral("first\n丁丙😀"), "explicit replacement follows removal of the selection");
+  edit.undo();
+  require(edit.text() == original && edit.anchorPosition() == caret && edit.cursorPosition() == caret - 1,
+          "undo restores the reversed selection");
+  commit(QStringLiteral("丁"), 1, 2);
+  require(edit.text() == QStringLiteral("first\n甲丙丁"), "a gap between selection and replacement is preserved");
+}
+
 void testEmptySourcePreeditReplacesPlaceholder() {
   const int flashTime = QApplication::cursorFlashTime();
   QApplication::setCursorFlashTime(0);
@@ -1114,12 +1176,14 @@ int main(int argc, char** argv) {
 
 #define RUN_TEST(test) runTest(#test, test)
   RUN_TEST(testEmptySourceCaretSurvivesFocusInputUndoAndLock);
+  RUN_TEST(testSourceImeReplacesSurroundingText);
   RUN_TEST(testEmptySourcePreeditReplacesPlaceholder);
   RUN_TEST(testEmptySourceCaretBlinksWithPlaceholder);
   RUN_TEST(testSharedHistoryAcrossViewsAndSavePoints);
   RUN_TEST(testSaveNormalizationPreservesRenderedCaretAndHistory);
   RUN_TEST(testReplacementRetiresSourceHistory);
   RUN_TEST(testInlineMarkupPreservesSelectionAndHistory);
+  RUN_TEST(testNonTextPastePreservesSelection);
   RUN_TEST(testEmptyReplacementDeletesSelection);
   RUN_TEST(testHeadingsKeepSourceRowGeometry);
   RUN_TEST(testSelectedSourceInkOverridesSyntaxWithoutMovingText);

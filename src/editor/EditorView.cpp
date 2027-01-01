@@ -1701,7 +1701,7 @@ void EditorView::inputMethodEvent(QInputMethodEvent* event) {
     return;
   }
   // Composition is a temporary display splice in the caret block's layout.
-  // Only the eventual commitString changes the document.
+  // A commit may delete surrounding text even when it inserts nothing.
   const QString previousPreedit = preedit_;
   const int previousPreeditCursor = preeditCursor_;
   const auto previousPreeditFormats = preeditFormats_;
@@ -1723,16 +1723,17 @@ void EditorView::inputMethodEvent(QInputMethodEvent* event) {
     }
   }
 
-  if (!event->commitString().isEmpty()) {
+  const bool committed = !event->commitString().isEmpty() || event->replacementLength() > 0;
+  if (committed) {
     // Clear the splice then commit: the edit-driven refresh rebuilds the caret block without a
     // preedit, so the old composition is erased and the committed text lands at the caret.
     if (layout_) {
       layout_->setPreedit({}, {}, -1);
     }
-    emit textCommitted(event->commitString());
+    emit textCommitted(event->commitString(), event->replacementStart(), event->replacementLength());
   }
   if (preedit_ != previousPreedit || preeditCursor_ != previousPreeditCursor ||
-      preeditFormats_ != previousPreeditFormats || !event->commitString().isEmpty()) {
+      preeditFormats_ != previousPreeditFormats || committed) {
     // Push the preedit to the layout and rebuild the caret block so its
     // text layout re-splices the preedit (following text shifts/wraps) and repaints. The block's
     // BuiltStamp is dropped so the cached build is discarded; refreshBlocks resolves a nested caret

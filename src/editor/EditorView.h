@@ -165,7 +165,7 @@ signals:
   // invent a display-only caret disconnected from keyboard/IME editing.
   void initialCursorRequested();
   void selectionChanged(SelectionRange selection, HitTestResult focusHit);
-  void textCommitted(QString text);
+  void textCommitted(QString text, int replacementStart = 0, int replacementLength = 0);
   void folderDropped(QString path);
   void markdownFileDropped(QString path);
   void importableFileDropped(QString path);

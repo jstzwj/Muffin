@@ -102,6 +102,7 @@ public:
   void selectWord();
 
   void insertText(const QString& text, bool userInput = false);
+  void paste();
   void toggleInlineMarkup(const QString& prefix, const QString& suffix);
   void replaceAllWithUndo(const QString& text);
   void replaceSelection(const QString& text);

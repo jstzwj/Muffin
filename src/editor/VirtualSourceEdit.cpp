@@ -2,6 +2,7 @@
 #include <QSignalBlocker>
 #include "editor/EditorController.h"
 #include "editor/EditorKeyRouting.h"
+#include "editor/InputMethodReplacement.h"
 #include "editor/ShortcutSettings.h"
 #include "editor/TypewriterScroll.h"
 
@@ -623,6 +624,15 @@ void VirtualSourceEdit::insertText(const QString& text, bool userInput) {
                          ? prose_spacing::prepareInput(*session_, selectionStart(), selectionEnd(), normalized)
                          : normalized.size();
   applyEdit(selectionStart(), selectionEnd(), normalized, true, caret);
+}
+
+void VirtualSourceEdit::paste() {
+  if (isReadOnly())
+    return;
+  // A non-text clipboard is not an instruction to delete the selection.
+  const auto text = QApplication::clipboard()->text();
+  if (!text.isEmpty())
+    insertText(text, true);
 }
 
 void VirtualSourceEdit::replaceSelection(const QString& text) {
@@ -1663,8 +1673,7 @@ void VirtualSourceEdit::keyPressEvent(QKeyEvent* event) {
       applyEdit(selectionStart(), selectionEnd(), {}, true);
     }
   } else if (shortcuts.matches(*event, QStringLiteral("edit.paste"), QKeySequence::Paste)) {
-    if (!isReadOnly())
-      insertText(QApplication::clipboard()->text(), true);
+    paste();
   } else if (shortcuts.matches(*event, QStringLiteral("edit.undo"), QKeySequence::Undo)) {
     undo();
   } else if (shortcuts.matches(*event, QStringLiteral("edit.redo"), QKeySequence::Redo)) {
@@ -1908,8 +1917,19 @@ void VirtualSourceEdit::inputMethodEvent(QInputMethodEvent* event) {
     event->ignore();
     return;
   }
-  if (!event->commitString().isEmpty())
+  if (event->replacementLength() || (event->replacementStart() && !event->commitString().isEmpty())) {
+    const auto line = lineForOffset(cursor_);
+    const auto base = lineStart(line);
+    auto edit =
+        InputMethodReplacement::resolve(lineText(line), selectionStart() - base, selectionEnd() - base,
+                                        event->replacementStart(), event->replacementLength(), event->commitString());
+    if (edit) {
+      const auto caret = edit->prepare(session_, base);
+      applyEdit(base + edit->start, base + edit->end, edit->text, true, caret);
+    }
+  } else if (!event->commitString().isEmpty()) {
     insertText(event->commitString(), true);
+  }
   preedit_ = event->preeditString();
   preeditFormats_.clear();
   preeditCursor_ = -1;
@@ -2031,7 +2051,7 @@ void VirtualSourceEdit::contextMenuEvent(QContextMenuEvent* event) {
       QApplication::clipboard()->setText(selectedText());
   });
   QAction* pasteAction = menu.addAction(QCoreApplication::translate("muffin::VirtualSourceEdit", "Paste"), this,
-                                        [this] { insertText(QApplication::clipboard()->text(), true); });
+                                        &VirtualSourceEdit::paste);
   cutAction->setEnabled(hasSelection());
   copyAction->setEnabled(hasSelection());
   if (isReadOnly()) {
