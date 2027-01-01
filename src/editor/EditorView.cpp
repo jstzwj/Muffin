@@ -687,6 +687,10 @@ void EditorView::setCursorHit(HitTestResult hit) {
 }
 
 void EditorView::setCursorPosition(CursorPosition position) {
+  // A collapsed selection echoed by the controller is still part of the drag.
+  // The pointer can cross the anchor and continue in the opposite direction.
+  if (dragState_ == DragState::Dragging && selection_.isCollapsed() && position == selection_.focus)
+    return;
   resetSelectionDrag();
   if (layoutBuild_) {
     // Only the selection is stored here: the document is being re-laid out, and setDocument
@@ -2166,8 +2170,13 @@ void EditorView::resetSelectionDrag() {
 void EditorView::finishSelectionDrag() {
   // Rebuilding inline markers resolves the final caret and can itself request
   // scrolling. Keep the mouse in control until that rebuild is complete.
-  if (dragState_ == DragState::Dragging)
+  if (dragState_ == DragState::Dragging) {
     refreshInlineProjectionForSelectionChange(preDragSelection_);
+    if (selection_.isCollapsed()) {
+      resetCaretBlink();
+      updateVisualCaretTarget();
+    }
+  }
   resetSelectionDrag();
 }
 
@@ -2215,7 +2224,7 @@ void EditorView::updateDragSelection(QPointF viewportPos) {
     range.anchor = focusBeforeWordStart ? dragWordEnd_ : dragWordStart_;
     range.focus = focusPos;
   }
-  if (range.isCollapsed() || sameSelectionRange(range, selection_)) {
+  if (sameSelectionRange(range, selection_)) {
     return;
   }
   applySelectionRange(range);

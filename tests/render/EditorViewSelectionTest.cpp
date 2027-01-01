@@ -302,6 +302,37 @@ void testDragFromWrappedParagraphMargin() {
           "cross-paragraph drag must copy the complete wrapped paragraph");
 }
 
+void testDragReturningToAnchor() {
+  DocumentSession session;
+  EditorView view;
+  EditorController controller;
+  controller.attach(&session, &view);
+  view.resize(900, 500);
+  session.setMarkdownText("abcdefghij", false);
+  view.setDocument(session.document());
+  auto send = [&](QEvent::Type type, int offset) {
+    const auto* block = view.blockLayoutForNode(blockAt(session, 0)->id());
+    const auto point = view.mapDocumentToViewport(block->inlineTextOrigin() +
+                                                  block->inlineLayout()->cursorRectForSourceOffset(offset).center());
+    QMouseEvent event(type, point, view.viewport()->mapToGlobal(point),
+                      type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                      type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &event);
+  };
+  send(QEvent::MouseButtonPress, 5);
+  send(QEvent::MouseMove, 9);
+  require(selectedMarkdown(session, controller.selection()) == "fghi", "select to the right");
+  send(QEvent::MouseMove, 5);
+  require(controller.selection().selection().isCollapsed(), "returning to the anchor clears selection");
+  send(QEvent::MouseMove, 1);
+  require(selectedMarkdown(session, controller.selection()) == "bcde", "continue past the anchor");
+  send(QEvent::MouseButtonRelease, 5);
+  require(controller.selection().selection().isCollapsed(), "release at anchor leaves a caret");
+  QKeyEvent key(QEvent::KeyPress, Qt::Key_X, Qt::NoModifier, "x");
+  QApplication::sendEvent(&view, &key);
+  require(session.markdownText().toString() == "abcdexfghij", "typing must not replace the former selection");
+}
+
 void testEditorViewVerticalDragSelectionHitsWrappedLine() {
   const QString markdown = QStringLiteral(
       "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau");
@@ -2069,6 +2100,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testEditorViewInlineMarkerSourceSelection);
   RUN_TEST(testEditorViewInlineClickDoesNotSelectAfterMarkerExpansion);
   RUN_TEST(testEditorViewDragSelectionContinuesAcrossMoves);
+  RUN_TEST(testDragReturningToAnchor);
   RUN_TEST(testEditorViewVerticalDragSelectionHitsWrappedLine);
   RUN_TEST(testDragFromWrappedParagraphMargin);
   RUN_TEST(testKeyboardDownMovesWithinWrappedParagraphLine);
