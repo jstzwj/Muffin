@@ -489,6 +489,8 @@ bool muffin::MainWindow::closeTab(int index) {
     tabs_->setCurrentWidget(original);
     return false;
   }
+  if (document->session.document().isModified())
+    clearDraftSnapshot(document->session.filePath(), document->draftKey);
   // Remember only accepted closes of real files. Discarded edits stay
   // discarded; reopening reads the current disk file through the usual guard.
   if (!document->session.filePath().isEmpty() && document->pendingOpenPath.isEmpty()) {

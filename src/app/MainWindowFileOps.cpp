@@ -1291,8 +1291,7 @@ bool muffin::MainWindow::maybeSaveChanges() {
   if (choice == QMessageBox::Save) {
     return tab_->fileController.save(tab_->session, this) == SaveOutcome::Saved; // save() emits documentBecameClean.
   }
-  // Discard: the user explicitly abandoned the unsaved work — drop its recovery
-  // draft so the next launch doesn't offer to restore what was just thrown away.
-  clearDraftSnapshot(tab_->session.filePath(), tab_->draftKey);
+  // Consent to discard is provisional. A later tab can still cancel the close,
+  // update or deletion. Only the caller committing the operation retires drafts.
   return true;
 }

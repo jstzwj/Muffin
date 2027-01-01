@@ -534,11 +534,12 @@ class AnswerPrompts {
 public:
   QTimer timer;
   int count = 0;
-  explicit AnswerPrompts(QMessageBox::StandardButton answer) {
+  explicit AnswerPrompts(QMessageBox::StandardButton first, QMessageBox::StandardButton next = QMessageBox::NoButton) {
     timer.setInterval(5);
-    QObject::connect(&timer, &QTimer::timeout, &timer, [this, answer] {
+    QObject::connect(&timer, &QTimer::timeout, &timer, [this, first, next] {
       if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
         ++count;
+        const auto answer = count == 1 || next == QMessageBox::NoButton ? first : next;
         require(box->button(answer) != nullptr,
                 QStringLiteral("Unexpected dialog: %1 — %2").arg(box->windowTitle(), box->text()));
         box->button(answer)->click();
@@ -4881,6 +4882,40 @@ void recoveryUsesOriginalFileBaseline() {
   }
 }
 
+void cancelAfterDiscardPreservesRecovery() {
+  for (bool updating : {false, true}) {
+    Fixture f;
+    auto* a = f.open(f.file("a.md", "A\n"));
+    a->editorController.applyMarkdownTextWithUndo("dirty A", "edit");
+    auto* b = f.open(f.file("b.md", "B\n"));
+    b->editorController.applyMarkdownTextWithUndo("dirty B", "edit");
+    DraftRecovery recovery;
+    for (auto* tab : {a, b})
+      QMetaObject::invokeMethod(tab->draftTimer, "timeout", Qt::DirectConnection);
+    waitUntil(
+        [&] {
+          return a->lastDraftSnapshotRevision == a->session.document().revision() &&
+                 b->lastDraftSnapshotRevision == b->session.document().revision();
+        },
+        "drafts persisted before close");
+    {
+      AnswerPrompts answer(QMessageBox::Discard, QMessageBox::Cancel);
+      require(!(updating ? f.window.prepareUpdateClose() : f.window.close()) && answer.count == 2,
+              "second tab vetoes close");
+    }
+    // A newer B snapshot is a barrier for earlier operations on the serial writer.
+    b->editorController.applyMarkdownTextWithUndo("dirty B again", "edit");
+    QMetaObject::invokeMethod(b->draftTimer, "timeout", Qt::DirectConnection);
+    waitUntil([&] { return b->lastDraftSnapshotRevision == b->session.document().revision(); }, "writer settled");
+    require(recovery.pendingDrafts().size() == 2, "cancel keeps both recovery copies");
+    AnswerPrompts discard(QMessageBox::Discard);
+    f.close(a);
+    waitUntil([&] { return recovery.pendingDrafts().size() == 1; }, "an accepted tab close retires its draft");
+    require(f.window.close(), "accept window close");
+    waitUntil([&] { return recovery.pendingDrafts().isEmpty(); }, "accepted window close retires remaining drafts");
+  }
+}
+
 void closesWithSaveDiscardAndCancel() {
   Fixture f;
   const QString path = f.file(QStringLiteral("a.md"), QStringLiteral("A\n"));
@@ -6134,6 +6169,7 @@ int main(int argc, char** argv) {
   runTest("sourceStateAndKeyboardNavigation", sourceStateAndKeyboardNavigation);
   runTest("sourceLayoutUsesAvailableWorkspace", sourceLayoutUsesAvailableWorkspace);
   runTest("recoveryUsesOriginalFileBaseline", recoveryUsesOriginalFileBaseline);
+  runTest("cancelAfterDiscardPreservesRecovery", cancelAfterDiscardPreservesRecovery);
   runTest("closesWithSaveDiscardAndCancel", closesWithSaveDiscardAndCancel);
   runTest("backgroundLoadingAndPersistence", backgroundLoadingAndPersistence);
   runTest("openFailuresAndConflictingSaveAs", openFailuresAndConflictingSaveAs);
