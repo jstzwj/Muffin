@@ -889,6 +889,13 @@ void testInstallCssThemeMirrorsFolder() {
           QStringLiteral("installed theme's @font-face should resolve from the dest dir"));
   require(sheet.fontFaces().at(0).srcPath == QDir::cleanPath(destDir.path() + QStringLiteral("/sub/font.ttf")),
           QStringLiteral("font src should resolve to the mirrored dest file"));
+  require(ThemeManager::installCssTheme(installedTop.fileName(), destDir.path()),
+          QStringLiteral("re-importing the installed CSS should succeed"));
+  QFile installedFont(destDir.filePath("sub/font.ttf"));
+  require(installedTop.open(QIODevice::ReadOnly) && installedTop.readAll() == installedText.toUtf8() &&
+              QFileInfo::exists(destDir.filePath("sub/base.css")) && installedFont.open(QIODevice::ReadOnly) &&
+              installedFont.readAll() == "x",
+          QStringLiteral("re-import must preserve the top sheet, imported sheets and fonts"));
 }
 
 // Intrinsic-sizing keywords (max-content/fit-content/min-content/none) mean

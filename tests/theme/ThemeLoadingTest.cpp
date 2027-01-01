@@ -38,6 +38,28 @@ void overwritePreservingTime(const QString& path, const QByteArray& text) {
   require(file.open(QIODevice::ReadWrite) && file.setFileTime(timestamp, QFileDevice::FileModificationTime),
           "replacement fixture preserves modification time");
 }
+void testInstallJsonTheme() {
+  QTemporaryDir src;
+  QTemporaryDir dest;
+  require(src.isValid() && dest.isValid(), "create theme directories");
+  const auto source = src.filePath("MyTheme.json");
+  const auto installed = dest.filePath("mytheme.json");
+  const QByteArray json = R"({"colors":{"text":"#123456","background":"#ffffff"}})";
+  const auto expected = themeContentDigest(json);
+  write(source, json);
+  require(ThemeManager::installJsonTheme(source, dest.path()) && themeResourceDigest(installed) == expected,
+          "install the JSON theme under its lowercase name");
+  require(ThemeManager::installJsonTheme(installed, dest.path()) && themeResourceDigest(installed) == expected,
+          "re-importing the installed theme leaves its contents intact");
+  require(QFile::remove(source) && !ThemeManager::installJsonTheme(source, dest.path()) &&
+              themeResourceDigest(installed) == expected,
+          "a missing source cannot remove the installed theme");
+  const QByteArray replacement = R"({"colors":{"text":"#654321","background":"#ffffff"}})";
+  write(source, replacement);
+  require(ThemeManager::installJsonTheme(source, dest.path()) &&
+              themeResourceDigest(installed) == themeContentDigest(replacement),
+          "replacing the theme from another directory updates the installed file");
+}
 void testResourceDigest() {
   QTemporaryDir dir;
   const auto path = dir.filePath(QString::fromUtf8("字体资源.bin"));
@@ -395,6 +417,7 @@ int main(int argc, char** argv) {
   QApplication app(argc, argv);
   QCoreApplication::setOrganizationName("MuffinTests");
   QCoreApplication::setApplicationName("ThemeLoading");
+  testInstallJsonTheme();
   testResourceDigest();
   testSelectionReadScope();
   testLazyLoadingAndContentInvalidation();

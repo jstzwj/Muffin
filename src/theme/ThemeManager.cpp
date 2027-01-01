@@ -1,5 +1,6 @@
 #include "theme/ThemeManager.h"
 #include "diagnostics/ScopedPerfProbe.h"
+#include "io/AtomicWrite.h"
 
 #include "theme/CssThemeParser.h"
 #include "theme/ThemeResourceDigest.h"
@@ -10,6 +11,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSet>
 #include <QStandardPaths>
 #include "io/ApplicationPaths.h"
@@ -19,6 +21,31 @@ namespace muffin {
 
 namespace {
 Q_LOGGING_CATEGORY(managerLoadPerf, "muffin.perf.detail", QtWarningMsg)
+
+// Re-selecting an installed theme (including its imported sheets and fonts)
+// must leave the original intact. Stage replacements beside the destination.
+bool installThemeFile(const QString& srcPath, const QString& destination) {
+  QFile source(srcPath);
+  if (!source.open(QIODevice::ReadOnly))
+    return false;
+  const QFileInfo target(destination);
+  if (QFileInfo(srcPath) == target)
+    return true;
+  if (target.isSymLink() || !QDir().mkpath(target.absolutePath()))
+    return false;
+  return AtomicWrite::write(destination, [&](QSaveFile& output) {
+           if (!source.seek(0)) // A transient Windows refusal can replay the copy.
+             return false;
+           QByteArray buffer(64 * 1024, Qt::Uninitialized);
+           for (;;) {
+             const auto size = source.read(buffer.data(), buffer.size());
+             if (size <= 0)
+               return size == 0;
+             if (output.write(buffer.constData(), size) != size)
+               return false;
+           }
+         }) == AtomicWrite::Result::Written;
+}
 
 QHash<QString, QByteArray> sourceManifest(const QString& path) {
   diag::ScopedPerfProbe perf("theme.sourceManifest", managerLoadPerf());
@@ -138,25 +165,22 @@ QString ThemeManager::themesDirectory() {
   return ApplicationPaths::dataDirectory() + QStringLiteral("/themes");
 }
 
+bool ThemeManager::installJsonTheme(const QString& srcPath, const QString& destDir) {
+  return installThemeFile(srcPath, QDir(destDir).absoluteFilePath(QFileInfo(srcPath).fileName().toLower()));
+}
+
 bool ThemeManager::installCssTheme(const QString& srcPath, const QString& destDir) {
   QFile src(srcPath);
   if (!src.open(QIODevice::ReadOnly | QIODevice::Text)) {
     return false;
   }
   const QString text = QString::fromUtf8(src.readAll());
+  if (src.error() != QFileDevice::NoError)
+    return false;
   src.close();
 
-  QDir().mkpath(destDir);
   const QString rootDir = QDir::cleanPath(QFileInfo(srcPath).absolutePath());
   const QDir destRoot(destDir);
-
-  // Copy the top file verbatim — keep its @import, do NOT inline (inlining
-  // would drop the folder structure and break @font-face url() in the base).
-  const QString destFile = destRoot.absoluteFilePath(QFileInfo(srcPath).fileName().toLower());
-  if (QFileInfo::exists(destFile)) {
-    QFile::remove(destFile);
-  }
-  QFile::copy(srcPath, destFile);
 
   // Mirror every local file the theme transitively references (@import'd base
   // sheets + @font-face fonts + url() images), preserving each one's path
@@ -169,14 +193,11 @@ bool ThemeManager::installCssTheme(const QString& srcPath, const QString& destDi
     if (rel.startsWith(QStringLiteral(".."))) {
       continue;
     } // outside the theme folder
-    const QString target = destRoot.absoluteFilePath(rel);
-    QDir().mkpath(QFileInfo(target).absolutePath());
-    if (QFileInfo::exists(target)) {
-      QFile::remove(target);
-    }
-    QFile::copy(cleaned, target);
+    if (!installThemeFile(cleaned, destRoot.absoluteFilePath(rel)))
+      return false;
   }
-  return true;
+  // Publish the top sheet verbatim only once its local resources are in place.
+  return installThemeFile(srcPath, destRoot.absoluteFilePath(QFileInfo(srcPath).fileName().toLower()));
 }
 
 ThemeManager::ThemeManager(QObject* parent) : ThemeManager(themesDirectory(), parent) {

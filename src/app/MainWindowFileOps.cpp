@@ -224,15 +224,9 @@ void muffin::MainWindow::importTheme() {
       QMessageBox::warning(this, tr("Import Theme"), tr("Could not read the selected file."));
       return;
     }
-  } else {
-    const QString dest = dir + QDir::separator() + QFileInfo(src).fileName().toLower();
-    if (QFileInfo::exists(dest)) {
-      QFile::remove(dest);
-    }
-    if (!QFile::copy(src, dest)) {
-      QMessageBox::warning(this, tr("Import Theme"), tr("Could not copy the theme into the themes folder."));
-      return;
-    }
+  } else if (!ThemeManager::installJsonTheme(src, dir)) {
+    QMessageBox::warning(this, tr("Import Theme"), tr("Could not copy the theme into the themes folder."));
+    return;
   }
 
   themeManager_.reloadCustomThemes();

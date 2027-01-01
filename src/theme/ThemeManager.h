@@ -57,13 +57,16 @@ public:
   // Static — it depends only on the standard writable location, not on state.
   static QString themesDirectory();
 
+  // Install an already validated JSON theme. Re-importing the installed file is a no-op.
+  static bool installJsonTheme(const QString& srcPath, const QString& destDir);
+
   // Install a community CSS theme as a faithful multi-file mirror: copy the top
   // .css verbatim into `destDir` (preserving its @import), then copy every local
   // file it transitively references (@import'd base sheets + @font-face fonts +
   // url() images) next to it, preserving relative paths — so the theme resolves
   // identically to its source folder (e.g. my-theme.css + a my-theme/ folder
-  // carrying the base CSS and .ttf fonts). Returns false only if the top file can't
-  // be read. Static + destDir-parametrised so it is unit-testable with a temp
+  // carrying the base CSS and .ttf fonts). Each file is replaced atomically.
+  // Static + destDir-parametrised so it is unit-testable with a temp
   // dir (no GUI). Replaces the former @import-inlining import, which flattened
   // the theme to one file and broke the font/image urls in its @import'd base.
   static bool installCssTheme(const QString& srcPath, const QString& destDir);
