@@ -583,7 +583,24 @@ bool muffin::MainWindow::offerDraftRecovery() {
   // Drop crash-leftover half-pairs; complete drafts with missing sources can
   // still be recovered into untitled documents.
   drafts_.pruneOrphaned();
-  const QVector<DraftRecovery::PendingDraft> drafts = drafts_.pendingDrafts();
+  // Preferences can open this dialog while a live editor is still writing
+  // snapshots. Do not offer those keys for either restore or discard.
+  const auto activeKeys = [] {
+    QSet<QString> keys;
+    for (auto* widget : QApplication::topLevelWidgets()) {
+      if (auto* window = qobject_cast<MainWindow*>(widget)) {
+        for (const auto* document : window->documentTabs()) {
+          keys.insert(document->draftKey);
+          if (document->pendingRecoveredDraftText)
+            keys.insert(document->pendingRecoveredDraft.key);
+        }
+      }
+    }
+    return keys;
+  };
+  auto drafts = drafts_.pendingDrafts();
+  const auto active = activeKeys();
+  drafts.removeIf([&](const auto& draft) { return active.contains(draft.key); });
   if (drafts.isEmpty()) {
     return false;
   }
@@ -631,14 +648,19 @@ bool muffin::MainWindow::offerDraftRecovery() {
   QObject::connect(laterBtn, &QPushButton::clicked, &dialog, [&dialog] { dialog.done(int(QDialog::Rejected)); });
 
   const int result = dialog.exec();
+  // The modal event loop may have changed which windows own a draft.
+  const auto owned = activeKeys();
   bool restoredAny = false;
   if (result == Restore) {
     if (list->currentItem() != nullptr) {
-      restoredAny = restoreDraft(list->currentItem()->data(Qt::UserRole).value<DraftRecovery::PendingDraft>());
+      const auto draft = list->currentItem()->data(Qt::UserRole).value<DraftRecovery::PendingDraft>();
+      if (!owned.contains(draft.key))
+        restoredAny = restoreDraft(draft);
     }
   } else if (result == Discard) {
     for (const DraftRecovery::PendingDraft& d : drafts) {
-      drafts_.discard(d);
+      if (!owned.contains(d.key))
+        drafts_.discard(d);
     }
   }
   // Later / window close: leave the drafts in place for the next launch.

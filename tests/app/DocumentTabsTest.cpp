@@ -4916,6 +4916,26 @@ void cancelAfterDiscardPreservesRecovery() {
   }
 }
 
+void recoveryExcludesLiveWindowDrafts() {
+  Fixture a, b;
+  DraftRecovery recovery;
+  auto* live = a.current();
+  live->editorController.applyMarkdownTextWithUndo("active", "edit");
+  QMetaObject::invokeMethod(live->draftTimer, "timeout", Qt::DirectConnection);
+  waitUntil([&] { return live->lastDraftSnapshotRevision == live->session.document().revision(); }, "live draft");
+  require(recovery.snapshot("old", {}, DraftRecovery::createDraftKey()), "previous-session snapshot");
+  chooseDraftAction(b.window, "Discard All");
+  require(!b.window.offerDraftRecovery(), "discard only old drafts");
+  const auto remaining = recovery.pendingDrafts();
+  require(remaining.size() == 1 && remaining.front().key == live->draftKey, "another window keeps its snapshot");
+  require(recovery.snapshot("restore me", {}, DraftRecovery::createDraftKey()), "additional old draft");
+  chooseDraftAction(a.window, "Restore");
+  require(a.window.offerDraftRecovery() && a.current()->draftKey != live->draftKey &&
+              a.current()->session.markdownText().toString() == "restore me",
+          "restore never shares the live key");
+  require(!b.window.offerDraftRecovery(), "restored and live drafts are both reserved");
+}
+
 void closesWithSaveDiscardAndCancel() {
   Fixture f;
   const QString path = f.file(QStringLiteral("a.md"), QStringLiteral("A\n"));
@@ -6170,6 +6190,7 @@ int main(int argc, char** argv) {
   runTest("sourceLayoutUsesAvailableWorkspace", sourceLayoutUsesAvailableWorkspace);
   runTest("recoveryUsesOriginalFileBaseline", recoveryUsesOriginalFileBaseline);
   runTest("cancelAfterDiscardPreservesRecovery", cancelAfterDiscardPreservesRecovery);
+  runTest("recoveryExcludesLiveWindowDrafts", recoveryExcludesLiveWindowDrafts);
   runTest("closesWithSaveDiscardAndCancel", closesWithSaveDiscardAndCancel);
   runTest("backgroundLoadingAndPersistence", backgroundLoadingAndPersistence);
   runTest("openFailuresAndConflictingSaveAs", openFailuresAndConflictingSaveAs);
