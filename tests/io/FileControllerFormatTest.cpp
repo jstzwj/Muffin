@@ -143,6 +143,43 @@ void testLegacyEncodingRoundTrips(const QString& path) {
   require(saved.contains("\r\n"), QStringLiteral("CRLF was not preserved"));
 }
 
+void testFinalLegacyByteSurvivesEdit(const QString& path) {
+  const QByteArray legacy = QByteArray::fromHex("636166e9"); // Windows-1252 café without a trailing newline
+  writeBytes(path, legacy);
+  DocumentSession session;
+  FileController controller;
+  require(controller.open(session, nullptr, path), QStringLiteral("Could not open legacy file without newline"));
+  waitForParse(session);
+  require(session.markdownText().toString() == QStringLiteral("caf\u00e9") &&
+              session.fileFormat().encodingName == QStringLiteral("windows-1252"),
+          QStringLiteral("A trailing legacy byte must not disappear into UTF-8 decoder state"));
+  require(session.applyTextEdit(0, 0, QStringLiteral("x")) != TextEditResult::Rejected,
+          QStringLiteral("Could not edit legacy file"));
+  require(controller.save(session, nullptr) == SaveOutcome::Saved && readBytes(path) == "x" + legacy,
+          QStringLiteral("Saving an unrelated edit must preserve the final byte"));
+}
+
+void testWholeFileUnicodeDecoding() {
+  QString text;
+  TextFileFormat format;
+  require(FileController::decodeTextBytes(QByteArray::fromHex("636166c3a9"), &text, &format) &&
+              format.encodingName == QStringLiteral("UTF-8") && text == QStringLiteral("caf\u00e9"),
+          QStringLiteral("A complete UTF-8 sequence at EOF must decode normally"));
+
+  for (const char* hex : {"efbbbf41e4b8", "fffe410042", "feff0041d800", "fffe00004100000042", "0000feff0000004100"}) {
+    require(!FileController::decodeTextBytes(QByteArray::fromHex(hex), &text, &format),
+            QStringLiteral("BOM-marked files with truncated Unicode must be rejected: %1").arg(QLatin1String(hex)));
+  }
+  for (const char* hex : {"efbbbf", "fffe", "feff", "fffe0000", "0000feff"}) {
+    const auto bom = QByteArray::fromHex(hex);
+    QByteArray encoded;
+    require(FileController::decodeTextBytes(bom + bom, &text, &format) && format.writeBom &&
+                text == QStringLiteral("\ufeff") && FileController::encodeTextBytes(text, format, &encoded) &&
+                encoded == bom + bom,
+            QStringLiteral("Only the initial signature may be consumed: %1").arg(QLatin1String(hex)));
+  }
+}
+
 void testWindows1252PunctuationRoundTrips(const QString& path) {
   QByteArray raw("say ", 4);
   raw.append(QByteArray::fromHex("93"));
@@ -213,6 +250,8 @@ int main(int argc, char** argv) {
   testExistingLfFileIgnoresNewFileDefault(dir.filePath(QStringLiteral("lf.md")));
   testDoubleDollarMathSaveRoundTrip(dir.filePath(QStringLiteral("double-dollar.md")));
   testLegacyEncodingRoundTrips(dir.filePath(QStringLiteral("legacy.md")));
+  testFinalLegacyByteSurvivesEdit(dir.filePath(QStringLiteral("legacy-no-newline.md")));
+  testWholeFileUnicodeDecoding();
   testWindows1252PunctuationRoundTrips(dir.filePath(QStringLiteral("windows1252.md")));
   testWindows1252UndefinedBytesRoundTrip(dir.filePath(QStringLiteral("windows1252-c1.md")));
   return 0;
