@@ -687,6 +687,10 @@ void EditorView::setCursorHit(HitTestResult hit) {
 }
 
 void EditorView::setCursorPosition(CursorPosition position) {
+  // A collapsed selection echoed by the controller is still part of the drag.
+  // The pointer can cross the anchor and continue in the opposite direction.
+  if (dragState_ == DragState::Dragging && selection_.isCollapsed() && position == selection_.focus)
+    return;
   resetSelectionDrag();
   if (layoutBuild_) {
     // Only the selection is stored here: the document is being re-laid out, and setDocument
@@ -2166,8 +2170,13 @@ void EditorView::resetSelectionDrag() {
 void EditorView::finishSelectionDrag() {
   // Rebuilding inline markers resolves the final caret and can itself request
   // scrolling. Keep the mouse in control until that rebuild is complete.
-  if (dragState_ == DragState::Dragging)
+  if (dragState_ == DragState::Dragging) {
     refreshInlineProjectionForSelectionChange(preDragSelection_);
+    if (selection_.isCollapsed()) {
+      resetCaretBlink();
+      updateVisualCaretTarget();
+    }
+  }
   resetSelectionDrag();
 }
 
@@ -2193,6 +2202,16 @@ void EditorView::updateDragSelection(QPointF viewportPos) {
     focusHit = hitForCursorPosition(documentSelectionBoundary(*document_, before));
   } else if (!isDragSelectableZone(focusHit.zone)) {
     return;
+  } else if (!dragFromWord_ && focusHit.zone == HitTestResult::Zone::Text && focusHit.textOffset == 0 &&
+             focusHit.sourceOffset > 0) {
+    // Margin hit testing clamps x to the first caret, which may be inside a
+    // folded opening delimiter. A drag reaching the left edge includes that
+    // delimiter, without changing click placement or including block prefixes.
+    const auto* block = blockLayoutForNode(focusHit.blockId);
+    if (block && block->inlineLayout() && block->contentSourceStart() >= 0 &&
+        focusHit.sourceOffset > block->contentSourceStart() &&
+        viewportPos.x() <= block->inlineTextOrigin().x() + block->inlineLayout()->firstLineX())
+      focusHit.sourceOffset = block->contentSourceStart();
   }
   if (!focusHit.isValid())
     return;
@@ -2207,6 +2226,13 @@ void EditorView::updateDragSelection(QPointF viewportPos) {
     const CursorPosition focusPos = focusHit.cursorPosition();
     const auto focusBeforeWordStart = [&]() {
       if (focusPos.blockId == dragWordStart_.blockId) {
+        // A table shares one block ID, but offsets are local to each cell.
+        if (focusHit.zone == HitTestResult::Zone::TableCell && dragAnchorHit_.zone == HitTestResult::Zone::TableCell) {
+          if (focusHit.tableRow != dragAnchorHit_.tableRow)
+            return focusHit.tableRow < dragAnchorHit_.tableRow;
+          if (focusHit.tableColumn != dragAnchorHit_.tableColumn)
+            return focusHit.tableColumn < dragAnchorHit_.tableColumn;
+        }
         return focusPos.text.textOffset < dragWordStart_.text.textOffset;
       }
       return editor_geometry::blockComesBefore(*layout_, focusPos.blockId, dragWordStart_.blockId) &&
@@ -2215,7 +2241,7 @@ void EditorView::updateDragSelection(QPointF viewportPos) {
     range.anchor = focusBeforeWordStart ? dragWordEnd_ : dragWordStart_;
     range.focus = focusPos;
   }
-  if (range.isCollapsed() || sameSelectionRange(range, selection_)) {
+  if (sameSelectionRange(range, selection_)) {
     return;
   }
   applySelectionRange(range);

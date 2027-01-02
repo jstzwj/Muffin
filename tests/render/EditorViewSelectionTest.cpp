@@ -302,6 +302,68 @@ void testDragFromWrappedParagraphMargin() {
           "cross-paragraph drag must copy the complete wrapped paragraph");
 }
 
+void testDragReturningToAnchor() {
+  DocumentSession session;
+  EditorView view;
+  EditorController controller;
+  controller.attach(&session, &view);
+  view.resize(900, 500);
+  session.setMarkdownText("abcdefghij", false);
+  view.setDocument(session.document());
+  auto send = [&](QEvent::Type type, int offset) {
+    const auto* block = view.blockLayoutForNode(blockAt(session, 0)->id());
+    const auto point = view.mapDocumentToViewport(block->inlineTextOrigin() +
+                                                  block->inlineLayout()->cursorRectForSourceOffset(offset).center());
+    QMouseEvent event(type, point, view.viewport()->mapToGlobal(point),
+                      type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                      type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+    QApplication::sendEvent(view.viewport(), &event);
+  };
+  send(QEvent::MouseButtonPress, 5);
+  send(QEvent::MouseMove, 9);
+  require(selectedMarkdown(session, controller.selection()) == "fghi", "select to the right");
+  send(QEvent::MouseMove, 5);
+  require(controller.selection().selection().isCollapsed(), "returning to the anchor clears selection");
+  send(QEvent::MouseMove, 1);
+  require(selectedMarkdown(session, controller.selection()) == "bcde", "continue past the anchor");
+  send(QEvent::MouseButtonRelease, 5);
+  require(controller.selection().selection().isCollapsed(), "release at anchor leaves a caret");
+  QKeyEvent key(QEvent::KeyPress, Qt::Key_X, Qt::NoModifier, "x");
+  QApplication::sendEvent(&view, &key);
+  require(session.markdownText().toString() == "abcdexfghij", "typing must not replace the former selection");
+}
+
+void testBackwardDragIncludesLeadingStrongMarker() {
+  for (const auto& text : {QStringLiteral("**这里是一个加粗的测试**"), QStringLiteral("**Hello world**"),
+                           QStringLiteral("plain **word**")}) {
+    for (const auto& prefix : {QString(), QStringLiteral("Earlier paragraph\n\n")}) {
+      DocumentSession session;
+      EditorView view;
+      EditorController controller;
+      controller.attach(&session, &view);
+      view.resize(900, 500);
+      session.setMarkdownText(prefix + text, false);
+      view.setDocument(session.document());
+      const auto id = blockAt(session, prefix.isEmpty() ? 0 : 1)->id();
+      const auto* block = view.blockLayoutForNode(id);
+      const auto start = view.mapDocumentToViewport(
+          block->inlineTextOrigin() + block->inlineLayout()->cursorRectForSourceOffset(text.size()).center());
+      const QPointF end(block->rect().left() - 10, start.y());
+      auto send = [&](QEvent::Type type, const QPointF& p) {
+        QMouseEvent event(type, p, view.viewport()->mapToGlobal(p),
+                          type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                          type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(view.viewport(), &event);
+      };
+      send(QEvent::MouseButtonPress, start);
+      send(QEvent::MouseMove, end);
+      send(QEvent::MouseButtonRelease, end);
+      require(selectedMarkdown(session, controller.selection()) == text,
+              "horizontal drag copies the complete Markdown");
+    }
+  }
+}
+
 void testEditorViewVerticalDragSelectionHitsWrappedLine() {
   const QString markdown = QStringLiteral(
       "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau");
@@ -1320,6 +1382,33 @@ void testListItemOwnSelectionRectsDoNotLeakToNested() {
 // Cross-cell table selections: two cells share the table's blockId but hold different text
 // nodes. Historically isCollapsed() compared only offsets, so cross-cell selections masqueraded
 // as collapsed — the caret stayed painted, copy/format paths ran with garbage mixed-cell ranges.
+void testWordDragAcrossCells() {
+  for (bool backward : {false, true}) {
+    DocumentSession session;
+    EditorView view;
+    EditorController controller;
+    controller.attach(&session, &view);
+    view.resize(900, 500);
+    session.setMarkdownText("| left | right |\n| --- | --- |\n| alpha | beta |\n", false);
+    view.setDocument(session.document());
+    const auto id = blockAt(session, 0)->id();
+    auto send = [&](QEvent::Type type, int column) {
+      const auto& cell = view.blockLayoutForNode(id)->tableRows()[1].cells[column];
+      const auto p = view.mapDocumentToViewport(cell.textOrigin() + cell.text.cursorRectForSourceOffset(2).center());
+      QMouseEvent event(type, p, view.viewport()->mapToGlobal(p),
+                        type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton,
+                        type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+      QApplication::sendEvent(view.viewport(), &event);
+    };
+    send(QEvent::MouseButtonPress, backward ? 1 : 0);
+    send(QEvent::MouseButtonDblClick, backward ? 1 : 0);
+    send(QEvent::MouseMove, backward ? 0 : 1);
+    send(QEvent::MouseButtonRelease, backward ? 0 : 1);
+    require(selectedMarkdown(session, controller.selection()) == (backward ? "pha | beta" : "alpha | be"),
+            "word drag keeps the entire starting word across cells");
+  }
+}
+
 void testCrossCellSelectionIsNotCollapsed() {
   DocumentSession session;
   EditorController controller;
@@ -2069,6 +2158,8 @@ int main(int argc, char** argv) {
   RUN_TEST(testEditorViewInlineMarkerSourceSelection);
   RUN_TEST(testEditorViewInlineClickDoesNotSelectAfterMarkerExpansion);
   RUN_TEST(testEditorViewDragSelectionContinuesAcrossMoves);
+  RUN_TEST(testDragReturningToAnchor);
+  RUN_TEST(testBackwardDragIncludesLeadingStrongMarker);
   RUN_TEST(testEditorViewVerticalDragSelectionHitsWrappedLine);
   RUN_TEST(testDragFromWrappedParagraphMargin);
   RUN_TEST(testKeyboardDownMovesWithinWrappedParagraphLine);
@@ -2086,6 +2177,7 @@ int main(int argc, char** argv) {
   RUN_TEST(testEditorViewDragFromTrailingParagraphSelectsBack);
   RUN_TEST(testEditorViewBackwardNestedSelectionCoversBothBlocks);
   RUN_TEST(testListItemOwnSelectionRectsDoNotLeakToNested);
+  RUN_TEST(testWordDragAcrossCells);
   RUN_TEST(testCrossCellSelectionIsNotCollapsed);
   RUN_TEST(testCrossCellSelectionCoversBothCells);
   RUN_TEST(testSourceRangeSelectionHighlightsTableText);
