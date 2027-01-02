@@ -306,7 +306,9 @@ void testQuickOpenCommandPaletteFramelessCard() {
   const auto darkDef = ThemeDefinition::builtIn(QStringLiteral("muffin-dark")).value();
   dialog.setThemeDefinition(darkDef);
   dialog.setSmoothAnimationsEnabled(false);
-  dialog.setCandidates({a, b});
+  // Match workspace-relative names. A fuzzy search of absolute paths can
+  // also find "beta" in the runner's temporary directory.
+  dialog.setWorkspace(dir.path(), {QStringLiteral("md")});
 
   require(dialog.windowFlags().testFlag(Qt::FramelessWindowHint),
           "QuickOpenDialog should be frameless command palette");
@@ -316,6 +318,7 @@ void testQuickOpenCommandPaletteFramelessCard() {
   auto* results = dialog.findChild<QListWidget*>(QStringLiteral("QuickOpenResults"));
   require(filter && results, "QuickOpenDialog preserves filter and results object names");
 
+  waitUntil([&] { return results->count() == 2; }, "QuickOpenDialog lists both workspace files");
   filter->setText(QStringLiteral("beta"));
   waitUntil([&] { return results->count() == 1; }, "QuickOpenDialog filters candidates");
   require(dialog.selectedPath() == b, "QuickOpenDialog selects matched file");

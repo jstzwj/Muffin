@@ -1699,17 +1699,27 @@ void chineseSpacingCommand() {
     if (source)
       action(f.window, mode == DocumentViewMode::Source ? "Source Code Mode" : "Source and Preview")->trigger();
     auto* normalize = action(f.window, "Normalize Chinese Text Spacing");
+    // Loading and batch edits can finish a turn before the queued menu
+    // refresh. A disabled QAction silently ignores trigger().
+    const auto waitForEditor = [&] {
+      waitUntil(
+          [&] {
+            return tab->viewMode() == mode && !tab->session.isBatchPending() && !tab->renderView->isLayoutPending() &&
+                   tab->session.isEditingAllowed() && normalize->isEnabled();
+          },
+          "editor and manual spacing action are ready");
+    };
     const auto expect = [&](const QString& expected) {
-      waitUntil([&] { return !tab->session.isBatchPending() && !tab->renderView->isLayoutPending(); },
-                "manual spacing completes");
+      waitForEditor();
       require(tab->session.markdownText().toString() == expected,
               "manual spacing mismatch: " + tab->session.markdownText().toString());
     };
+    waitForEditor();
     const auto start = original.indexOf("第二");
     if (source)
       tab->editor->setSelection(start + 6, start);
     else
-      tab->editorController.selectSourceRange(start, start + 6);
+      require(tab->editorController.selectSourceRange(start, start + 6), "select prose for manual spacing");
     normalize->trigger();
     QString part = original;
     part.replace("第二B段3次", "第二 B 段 3 次");
